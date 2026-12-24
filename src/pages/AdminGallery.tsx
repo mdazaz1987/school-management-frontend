@@ -1,184 +1,102 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Row, Col, Card, Form, Button, Table, Badge, Alert, Spinner, Image } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { Sidebar } from '../components/Sidebar';
+import React, { useRef, useState } from 'react';
+import { Button, Card, Col, Form, Row } from 'react-bootstrap';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Section } from '../components/Fields';
+import { Empty, Page } from '../components/Page';
+import { SecureImage } from '../components/SecureImage';
 import { useAuth } from '../contexts/AuthContext';
-import { galleryService, GalleryImage } from '../services/galleryService';
+import { useLang } from '../contexts/LangContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
+import { GalleryImage, galleryService } from '../services/galleryService';
+import { byEvent } from './Gallery';
 
 export const AdminGallery: React.FC = () => {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [images, setImages] = useState<GalleryImage[]>([]);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string>('');
-  const [form, setForm] = useState<{ title?: string; event?: string }>({ title: '', event: '' });
+  const { t } = useLang();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [event, setEvent] = useState('');
+  const [title, setTitle] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState('');
+  const [deleting, setDeleting] = useState<GalleryImage | null>(null);
+  const { data, loading, error, setError, reload } = useLoad(() => galleryService.list(), [user?.schoolId]);
+  const groups = byEvent(data || []);
 
-  const sidebarItems = useMemo(() => [
-    { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { path: '/students', label: 'Students', icon: 'bi-people' },
-    { path: '/teachers', label: 'Teachers', icon: 'bi-person-badge' },
-    { path: '/classes', label: 'Classes', icon: 'bi-door-open' },
-    { path: '/subjects', label: 'Subjects', icon: 'bi-book' },
-    { path: '/exams', label: 'Exams', icon: 'bi-clipboard-check' },
-    { path: '/fees', label: 'Fees', icon: 'bi-cash-coin' },
-    { path: '/timetable', label: 'Timetable', icon: 'bi-calendar3' },
-    { path: '/attendance', label: 'Attendance', icon: 'bi-calendar-check' },
-    { path: '/notifications', label: 'Notifications', icon: 'bi-bell' },
-    { path: '/admin/calendar', label: 'Admin Calendar', icon: 'bi-calendar-event' },
-    { path: '/admin/approvals', label: 'Approvals', icon: 'bi-check2-square' },
-    { path: '/admin/gallery', label: 'Manage Gallery', icon: 'bi-images' },
-  ], []);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true); setError('');
-        const list = await galleryService.list(user?.schoolId);
-        setImages(list);
-      } catch (e: any) {
-        setError('Failed to load gallery');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [user?.schoolId]);
-
-  const onFileChange = (f: File | null) => {
-    setFile(f);
-    setSuccess(''); setError('');
-    if (!f) { setPreview(''); return; }
-    if (!f.type.startsWith('image/')) { setError('Please select an image file'); setFile(null); return; }
-    if (f.size > 5 * 1024 * 1024) { setError('Max 5MB image'); setFile(null); return; }
-    const reader = new FileReader();
-    reader.onload = () => setPreview(reader.result as string);
-    reader.readAsDataURL(f);
-  };
-
-  const handleUpload = async (e: React.FormEvent) => {
+  const upload = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    let done = 0;
     try {
-      setLoading(true); setError(''); setSuccess('');
-      if (!file && !preview) { setError('Please select an image'); return; }
-      const created = await galleryService.create({ schoolId: user?.schoolId || '', title: form.title, event: form.event, file: file || undefined, dataUrl: preview || undefined });
-      setImages((prev) => [created, ...prev]);
-      setSuccess('Uploaded');
-      setFile(null); setPreview(''); setForm({ title: '', event: '' });
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Failed to upload');
+      for (const file of files) {
+        setProgress(`${++done} / ${files.length}`);
+        await galleryService.create({ file, title: title.trim(), event: event.trim() });
+      }
+      setTitle('');
+      setFiles([]);
+      if (fileInput.current) fileInput.current.value = '';
+    } catch (err) {
+      setError(`${files[done - 1]?.name}: ${errorText(err)}`);
     } finally {
-      setLoading(false);
+      setProgress('');
+      reload();
     }
   };
-
-  const handleDelete = async (id: string) => {
+  const remove = async () => {
+    if (!deleting) return;
+    setDeleting(null);
     try {
-      setLoading(true); setError(''); setSuccess('');
-      await galleryService.remove(id, user?.schoolId);
-      setImages((prev) => prev.filter((i) => i.id !== id));
-      setSuccess('Removed');
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Failed to remove');
-    } finally {
-      setLoading(false);
+      await galleryService.remove(deleting.id);
+      reload();
+    } catch (e) {
+      setError(errorText(e));
     }
   };
 
   return (
-    <Layout>
-      <Row>
-        <Col md={2} className="px-0">
-          <Sidebar items={sidebarItems} />
-        </Col>
-        <Col md={10}>
-          <div className="mb-4">
-            <h2>Manage Photo Gallery</h2>
-            <p className="text-muted">Upload and manage event photos</p>
-          </div>
-
-          {error && <Alert variant="danger" onClose={() => setError('')} dismissible>{error}</Alert>}
-          {success && <Alert variant="success" onClose={() => setSuccess('')} dismissible>{success}</Alert>}
-
-          <Row className="mb-4">
-            <Col md={5} className="mb-3">
-              <Card className="border-0 shadow-sm h-100">
-                <Card.Header className="bg-white">
-                  <h5 className="mb-0">Upload Image</h5>
-                </Card.Header>
-                <Card.Body>
-                  <Form onSubmit={handleUpload}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Title</Form.Label>
-                      <Form.Control value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-                    </Form.Group>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Event / Category</Form.Label>
-                      <Form.Control value={form.event} onChange={(e) => setForm({ ...form, event: e.target.value })} placeholder="e.g., Annual Day 2025" />
-                    </Form.Group>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Image</Form.Label>
-                      <Form.Control type="file" accept="image/*" onChange={(e: any) => onFileChange(e.target.files?.[0] || null)} />
-                      {preview && (
-                        <div className="mt-2">
-                          <Image src={preview} thumbnail alt="Preview" />
-                        </div>
-                      )}
-                    </Form.Group>
-                    <div className="d-grid">
-                      <Button type="submit" variant="primary" disabled={loading}>
-                        {loading ? <Spinner animation="border" size="sm" className="me-2" /> : null}
-                        Upload
-                      </Button>
-                    </div>
-                  </Form>
-                </Card.Body>
-              </Card>
+    <Page title={t('nav.photo_gallery')} error={error} onCloseError={() => setError('')} loading={loading && !data}>
+      <Section title="Add photos">
+        <Form onSubmit={upload}>
+          <Row className="g-3 align-items-end">
+            <Col md={3}>
+              <Form.Group controlId="event">
+                <Form.Label>{t('Event')}</Form.Label>
+                <Form.Control list="events" value={event} onChange={(e) => setEvent(e.target.value)} />
+                <datalist id="events">{groups.filter(([name]) => name).map(([name]) => <option key={name} value={name} />)}</datalist>
+              </Form.Group>
             </Col>
-            <Col md={7} className="mb-3">
-              <Card className="border-0 shadow-sm h-100">
-                <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-                  <h5 className="mb-0">Gallery</h5>
-                  <Badge bg="secondary">{images.length}</Badge>
-                </Card.Header>
-                <Card.Body className="p-0">
-                  {loading ? (
-                    <div className="text-center py-4"><Spinner animation="border" /></div>
-                  ) : images.length === 0 ? (
-                    <div className="text-center text-muted py-4">No images uploaded yet</div>
-                  ) : (
-                    <Table responsive hover className="mb-0">
-                      <thead>
-                        <tr>
-                          <th>Image</th>
-                          <th>Title</th>
-                          <th>Event</th>
-                          <th>Uploaded</th>
-                          <th className="text-end">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {images.map((img) => (
-                          <tr key={img.id}>
-                            <td><img src={img.url} alt={img.title || ''} style={{ height: 48 }} /></td>
-                            <td>{img.title || '-'}</td>
-                            <td><Badge bg="info">{img.event || '-'}</Badge></td>
-                            <td>{img.createdAt ? new Date(img.createdAt).toLocaleString() : '-'}</td>
-                            <td className="text-end">
-                              <Button size="sm" variant="outline-danger" onClick={() => handleDelete(img.id)}>Delete</Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </Card.Body>
-              </Card>
+            <Col md={3}><Form.Group controlId="title"><Form.Label>{t('Title')}</Form.Label><Form.Control value={title} onChange={(e) => setTitle(e.target.value)} /></Form.Group></Col>
+            <Col md={4}>
+              <Form.Group controlId="files">
+                <Form.Label>{t('Photos')}</Form.Label>
+                <Form.Control ref={fileInput} type="file" multiple required accept="image/png,image/jpeg,image/gif,image/webp" onChange={(e) => setFiles(Array.from((e.target as HTMLInputElement).files || []))} />
+              </Form.Group>
             </Col>
+            <Col md={2}><Button type="submit" className="w-100" disabled={!!progress || !files.length}>{progress || t('Upload')}</Button></Col>
           </Row>
-        </Col>
-      </Row>
-    </Layout>
+        </Form>
+      </Section>
+      {groups.length === 0 && <Empty icon="bi-images">{t('No photos yet')}</Empty>}
+      {groups.map(([name, images]) => (
+        <Section key={name} title={name || 'Other photos'}>
+          <Row className="g-3">
+            {images.map((image) => (
+              <Col key={image.id} xs={6} md={4} lg={3} xl={2}>
+                <Card className="h-100">
+                  <SecureImage src={image.url} alt={image.title || name} className="card-img-top" style={{ height: 120, objectFit: 'cover' }} />
+                  <Card.Body className="p-2 d-flex justify-content-between align-items-center">
+                    <small className="text-truncate">{image.title}</small>
+                    <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(image)}><i className="bi bi-trash"></i></Button>
+                  </Card.Body>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+        </Section>
+      ))}
+      <ConfirmDialog show={!!deleting} title={t('Delete this photo?')} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={remove}>
+        {t('This cannot be undone.')}
+      </ConfirmDialog>
+    </Page>
   );
 };

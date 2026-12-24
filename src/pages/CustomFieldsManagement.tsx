@@ -1,417 +1,140 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Table, Button, Modal, Form, Alert, Spinner, Badge } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
+import React, { useState } from 'react';
+import { Alert, Badge, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useFields } from '../components/Fields';
+import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
+import { useLang } from '../contexts/LangContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
 import { customFieldService } from '../services/customFieldService';
 import { CustomFieldConfig } from '../types';
+import { readable } from '../utils/format';
+
+const TYPES: CustomFieldConfig['fieldType'][] = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'DROPDOWN', 'CHECKBOX', 'EMAIL', 'PHONE'];
+const TYPE_LABELS: Record<string, string> = { TEXT: 'Short text', TEXTAREA: 'Long text', DROPDOWN: 'Choice from a list', CHECKBOX: 'Yes or no' };
+const typeLabel = (type: string) => TYPE_LABELS[type] || readable(type);
+
+/** The forms that show these fields. */
+const ENTITIES = [{ value: 'STUDENT', label: 'Students' }, { value: 'TEACHER', label: 'Teachers' }];
+
+type Draft = Partial<CustomFieldConfig> & { choices?: string };
 
 export const CustomFieldsManagement: React.FC = () => {
   const { user } = useAuth();
-  const [fields, setFields] = useState<CustomFieldConfig[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const [editingField, setEditingField] = useState<CustomFieldConfig | null>(null);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const { t } = useLang();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [formError, setFormError] = useState('');
+  const [deleting, setDeleting] = useState<CustomFieldConfig | null>(null);
+  const { data, loading, error, setError, reload } = useLoad(() => customFieldService.list(), [user?.schoolId]);
+  const fields = data || [];
+  const { input, select, check } = useFields(draft || ({} as Draft), (part) => setDraft((d) => d && { ...d, ...part }));
 
-  const [formData, setFormData] = useState<Partial<CustomFieldConfig>>({
-    fieldName: '',
-    fieldLabel: '',
-    fieldType: 'TEXT',
-    entityType: 'STUDENT',
-    schoolId: user?.schoolId,
-    isRequired: false,
-    isActive: true,
-    displayOrder: 0,
-    options: [],
-  });
-
-  useEffect(() => {
-    loadFields();
-  }, []);
-
-  const loadFields = async () => {
+  const edit = (d: Draft) => {
+    setFormError('');
+    setDraft({ ...d, choices: (d.options || []).join('\n') });
+  };
+  const run = async (action: () => Promise<any>) => {
     try {
-      setLoading(true);
-      const data = await customFieldService.getAllCustomFields({
-        schoolId: user?.schoolId,
-      });
-      setFields(data.sort((a, b) => a.displayOrder - b.displayOrder));
-    } catch (err) {
-      console.error('Error loading fields:', err);
-      setError('Failed to load custom fields');
-    } finally {
-      setLoading(false);
+      await action();
+      reload();
+    } catch (e) {
+      setError(errorText(e));
     }
   };
-
-  const handleShowModal = (field?: CustomFieldConfig) => {
-    if (field) {
-      setEditingField(field);
-      setFormData(field);
-    } else {
-      setEditingField(null);
-      setFormData({
-        fieldName: '',
-        fieldLabel: '',
-        fieldType: 'TEXT',
-        entityType: 'STUDENT',
-        schoolId: user?.schoolId,
-        isRequired: false,
-        isActive: true,
-        displayOrder: fields.length,
-        options: [],
-      });
-    }
-    setShowModal(true);
+  const move = (index: number, by: number) => {
+    const order = [...fields];
+    const [field] = order.splice(index, 1);
+    order.splice(index + by, 0, field);
+    run(() => customFieldService.reorder(order.map((f, i) => ({ id: f.id, displayOrder: i }))));
   };
-
-  const handleCloseModal = () => {
-    setShowModal(false);
-    setEditingField(null);
-    setError('');
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
-
-    try {
-      if (editingField) {
-        await customFieldService.updateCustomField(editingField.id, formData);
-        setSuccess('Field updated successfully');
-      } else {
-        await customFieldService.createCustomField(formData);
-        setSuccess('Field created successfully');
-      }
-      handleCloseModal();
-      loadFields();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to save field');
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this custom field?')) {
+    if (!draft) return;
+    const { choices = '', ...field } = draft;
+    const options = field.fieldType === 'DROPDOWN' ? choices.split('\n').map((x) => x.trim()).filter(Boolean) : undefined;
+    if (options && !options.length) {
+      setFormError(t('Enter at least one choice.'));
       return;
     }
-
     try {
-      await customFieldService.deleteCustomField(id);
-      setSuccess('Field deleted successfully');
-      loadFields();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to delete field');
+      // The name under which the answers are kept is made once: a new one would hide what was entered before
+      const payload = { ...field, options, fieldName: field.fieldName || `field_${Date.now().toString(36)}` };
+      await (field.id ? customFieldService.update(field.id, payload) : customFieldService.create({ ...payload, displayOrder: fields.length }));
+      setDraft(null);
+      reload();
+    } catch (err) {
+      setFormError(errorText(err));
     }
-  };
-
-  const handleToggleActive = async (id: string) => {
-    try {
-      await customFieldService.toggleActiveStatus(id);
-      loadFields();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to toggle field status');
-    }
-  };
-
-  // Reorder helpers
-  const saveNewOrder = async (updated: CustomFieldConfig[]) => {
-    try {
-      setError('');
-      await customFieldService.reorderFields(
-        updated.map((f, index) => ({ id: f.id, displayOrder: index }))
-      );
-      // Normalize local state order after save
-      setFields(updated.map((f, index) => ({ ...f, displayOrder: index })));
-      setSuccess('Field order updated');
-    } catch (err: any) {
-      console.error('Failed to reorder fields', err);
-      setError(err.response?.data?.message || 'Failed to update field order');
-    }
-  };
-
-  const moveUp = (index: number) => {
-    if (index <= 0) return;
-    const updated = [...fields];
-    [updated[index - 1], updated[index]] = [updated[index], updated[index - 1]];
-    saveNewOrder(updated);
-  };
-
-  const moveDown = (index: number) => {
-    if (index >= fields.length - 1) return;
-    const updated = [...fields];
-    [updated[index + 1], updated[index]] = [updated[index], updated[index + 1]];
-    saveNewOrder(updated);
   };
 
   return (
-    <Layout>
-      <Container fluid className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>Custom Fields Management</h2>
-                <p className="text-muted">Configure additional fields for students, teachers, and other entities</p>
-              </div>
-              <Button variant="primary" onClick={() => handleShowModal()}>
-                <i className="bi bi-plus-lg me-2"></i>
-                Add Custom Field
-              </Button>
-            </div>
-          </Col>
-        </Row>
-
-        {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
-        {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
-
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading custom fields...</p>
-              </div>
-            ) : fields.length === 0 ? (
-              <div className="text-center py-5">
-                <i className="bi bi-inbox display-1 text-muted"></i>
-                <p className="mt-3 text-muted">No custom fields configured yet</p>
-                <Button variant="primary" onClick={() => handleShowModal()}>
-                  Add First Custom Field
-                </Button>
-              </div>
-            ) : (
-              <Table responsive hover>
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Field Label</th>
-                    <th>Field Name</th>
-                    <th>Type</th>
-                    <th>Entity</th>
-                    <th>Required</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {fields.map((field, idx) => (
-                    <tr key={field.id}>
-                      <td>{field.displayOrder}</td>
-                      <td>{field.fieldLabel}</td>
-                      <td><code>{field.fieldName}</code></td>
-                      <td><Badge bg="info">{field.fieldType}</Badge></td>
-                      <td><Badge bg="secondary">{field.entityType}</Badge></td>
-                      <td>
-                        {field.isRequired ? (
-                          <Badge bg="warning">Required</Badge>
-                        ) : (
-                          <Badge bg="light" text="dark">Optional</Badge>
-                        )}
-                      </td>
-                      <td>
-                        <Badge bg={field.isActive ? 'success' : 'danger'}>
-                          {field.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </td>
-                      <td>
-                        <Button
-                          variant="outline-dark"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => moveUp(idx)}
-                          disabled={idx === 0}
-                          title="Move Up"
-                        >
-                          <i className="bi bi-arrow-up"></i>
-                        </Button>
-                        <Button
-                          variant="outline-dark"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => moveDown(idx)}
-                          disabled={idx === fields.length - 1}
-                          title="Move Down"
-                        >
-                          <i className="bi bi-arrow-down"></i>
-                        </Button>
-                        <Button
-                          variant="outline-primary"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => handleShowModal(field)}
-                          title="Edit"
-                        >
-                          <i className="bi bi-pencil"></i>
-                        </Button>
-                        <Button
-                          variant="outline-secondary"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => handleToggleActive(field.id)}
-                          title={field.isActive ? 'Mark Inactive' : 'Mark Active'}
-                        >
-                          <i className={`bi bi-${field.isActive ? 'pause' : 'play'}`}></i>
-                        </Button>
-                        <Button
-                          variant="outline-danger"
-                          size="sm"
-                          onClick={() => handleDelete(field.id)}
-                          title="Delete"
-                        >
-                          <i className="bi bi-trash"></i>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card.Body>
-        </Card>
-
-        {/* Add/Edit Modal */}
-        <Modal show={showModal} onHide={handleCloseModal} size="lg">
-          <Modal.Header closeButton>
-            <Modal.Title>{editingField ? 'Edit Custom Field' : 'Add Custom Field'}</Modal.Title>
-          </Modal.Header>
-          <Form onSubmit={handleSubmit}>
-            <Modal.Body>
-              {error && <Alert variant="danger">{error}</Alert>}
-              
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Field Label <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={formData.fieldLabel}
-                      onChange={(e) => setFormData({ ...formData, fieldLabel: e.target.value })}
-                      required
-                      placeholder="e.g., Emergency Contact"
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Field Name <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={formData.fieldName}
-                      onChange={(e) => setFormData({ ...formData, fieldName: e.target.value })}
-                      required
-                      placeholder="e.g., emergencyContact"
-                    />
-                    <Form.Text className="text-muted">
-                      Use camelCase, no spaces
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Field Type <span className="text-danger">*</span></Form.Label>
-                    <Form.Select
-                      value={formData.fieldType}
-                      onChange={(e) => setFormData({ ...formData, fieldType: e.target.value as any })}
-                      required
-                    >
-                      <option value="TEXT">Text</option>
-                      <option value="NUMBER">Number</option>
-                      <option value="DATE">Date</option>
-                      <option value="EMAIL">Email</option>
-                      <option value="PHONE">Phone</option>
-                      <option value="TEXTAREA">Text Area</option>
-                      <option value="DROPDOWN">Dropdown</option>
-                      <option value="CHECKBOX">Checkbox</option>
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Entity Type <span className="text-danger">*</span></Form.Label>
-                    <Form.Select
-                      value={formData.entityType}
-                      onChange={(e) => setFormData({ ...formData, entityType: e.target.value as any })}
-                      required
-                    >
-                      <option value="STUDENT">Student</option>
-                      <option value="TEACHER">Teacher</option>
-                      <option value="PARENT">Parent</option>
-                      <option value="CLASS">Class</option>
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Display Order</Form.Label>
-                    <Form.Control
-                      type="number"
-                      value={formData.displayOrder}
-                      onChange={(e) => setFormData({ ...formData, displayOrder: parseInt(e.target.value) })}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Placeholder</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={formData.placeholder || ''}
-                      onChange={(e) => setFormData({ ...formData, placeholder: e.target.value })}
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Help Text</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={formData.helpText || ''}
-                      onChange={(e) => setFormData({ ...formData, helpText: e.target.value })}
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={6}>
-                  <Form.Check
-                    type="checkbox"
-                    label="Required Field"
-                    checked={formData.isRequired}
-                    onChange={(e) => setFormData({ ...formData, isRequired: e.target.checked })}
-                    className="mb-3"
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Check
-                    type="checkbox"
-                    label="Active"
-                    checked={formData.isActive}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="mb-3"
-                  />
-                </Col>
-              </Row>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" onClick={handleCloseModal}>
-                Cancel
-              </Button>
-              <Button variant="primary" type="submit">
-                {editingField ? 'Update' : 'Create'} Field
-              </Button>
-            </Modal.Footer>
-          </Form>
-        </Modal>
-      </Container>
-    </Layout>
+    <Page
+      title={t('Own fields')}
+      subtitle={t('Extra questions in the forms for students and teachers.')}
+      actions={<Button onClick={() => edit({ fieldType: 'TEXT', entityType: 'STUDENT', isRequired: false, isActive: true })}><i className="bi bi-plus-lg me-2"></i>{t('Add a field')}</Button>}
+      error={error}
+      onCloseError={() => setError('')}
+      loading={loading && !data}
+    >
+      <Card className="border-0 shadow-sm">
+        {fields.length === 0 ? <Empty icon="bi-ui-checks">{t('No own fields yet')}</Empty> : (
+          <Table responsive hover className="mb-0 align-middle">
+            <thead><tr><th>{t('Name')}</th><th>{t('Form')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th></th></tr></thead>
+            <tbody>
+              {fields.map((f, i) => (
+                <tr key={f.id}>
+                  <td>{f.fieldLabel}{f.isRequired && <span className="text-danger"> *</span>}</td>
+                  <td>{t(ENTITIES.find((x) => x.value === f.entityType)?.label || readable(f.entityType))}</td>
+                  <td>{t(typeLabel(f.fieldType))}</td>
+                  <td><Badge bg={f.isActive ? 'success' : 'secondary'}>{t(f.isActive ? 'Active' : 'Inactive')}</Badge></td>
+                  <td className="text-end text-nowrap">
+                    <Button size="sm" variant="outline-secondary" className="me-1" disabled={i === 0} title={t('Up')} aria-label={t('Up')} onClick={() => move(i, -1)}><i className="bi bi-arrow-up"></i></Button>
+                    <Button size="sm" variant="outline-secondary" className="me-2" disabled={i === fields.length - 1} title={t('Down')} aria-label={t('Down')} onClick={() => move(i, 1)}><i className="bi bi-arrow-down"></i></Button>
+                    <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => customFieldService.toggleActive(f.id))}>{t(f.isActive ? 'Deactivate' : 'Activate')}</Button>
+                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => edit(f)}><i className="bi bi-pencil"></i></Button>
+                    <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+      <Modal show={!!draft} onHide={() => setDraft(null)}>
+        <Form onSubmit={save}>
+          <Modal.Header closeButton><Modal.Title>{t(draft?.id ? 'Edit' : 'Add a field')}</Modal.Title></Modal.Header>
+          <Modal.Body>
+            {formError && <Alert variant="danger">{formError}</Alert>}
+            <Row>
+              {input('fieldLabel', 'Name', { md: 12, required: true })}
+              {select('entityType', 'Form', ENTITIES, { disabled: !!draft?.id })}
+              {select('fieldType', 'Type', TYPES.map((x) => ({ value: x, label: typeLabel(x) })))}
+              {draft?.fieldType === 'DROPDOWN' && input('choices', 'Choices', { md: 12, rows: 4, required: true, hint: 'One per line' })}
+              {draft?.fieldType === 'NUMBER' && <>{input('minValue', 'Smallest', { type: 'number' })}{input('maxValue', 'Largest', { type: 'number' })}</>}
+              {input('helpText', 'Help text', { md: 12 })}
+              {check('isRequired', 'Must be filled in')}
+            </Row>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setDraft(null)}>{t('Cancel')}</Button>
+            <Button type="submit">{t('Save')}</Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+      <ConfirmDialog
+        show={!!deleting}
+        title={t('Delete "{name}"?', { name: deleting?.fieldLabel || '' })}
+        confirm={t('Delete')}
+        onHide={() => setDeleting(null)}
+        onConfirm={() => {
+          const id = deleting!.id;
+          setDeleting(null);
+          run(() => customFieldService.remove(id));
+        }}
+      >
+        {t('What was entered in it is no longer shown. To hide it for a while, deactivate it.')}
+      </ConfirmDialog>
+    </Page>
   );
 };

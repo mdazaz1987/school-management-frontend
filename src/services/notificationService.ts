@@ -19,8 +19,8 @@ const changed = <T>(result: T): T => {
 };
 
 export const notificationService = {
-  /** Everything sent in the school. For the office and for teachers. */
-  getAllNotifications: async () => ((await apiService.get<any[]>('/notifications')) || []).map(normalize),
+  /** What was sent: for the office everything in the school, for a teacher their own. */
+  getSent: async () => ((await apiService.get<any[]>('/notifications/sent')) || []).map(normalize),
   getMyNotifications: async () => ((await apiService.get<any[]>('/notifications/my-notifications')) || []).map(normalize),
   getUnreadCount: async () => (await apiService.get<{ count: number }>('/notifications/unread-count')).count || 0,
   create: (data: NotificationCreateRequest) => apiService.post<Notification>('/notifications', data),

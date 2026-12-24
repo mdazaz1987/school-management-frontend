@@ -127,6 +127,8 @@ export interface School {
 
 // Student types
 export interface Student {
+  /** The login of the student. */
+  userId?: string;
   id: string;
   admissionNumber: string;
   firstName: string;
@@ -302,6 +304,8 @@ export interface StudentUpdateRequest {
 
 // Teacher types
 export interface Teacher {
+  /** The login of the teacher. */
+  userId?: string;
   id: string;
   employeeId: string;
   firstName: string;

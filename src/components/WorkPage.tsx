@@ -46,7 +46,7 @@ export interface WorkForm {
 }
 
 /** Subjects a class can have work in: those linked to it, or all when nothing is linked. */
-function subjectsOf(cls: SchoolClass | undefined, subjects: Subject[]): Subject[] {
+export function subjectsOf(cls: SchoolClass | undefined, subjects: Subject[]): Subject[] {
   if (!cls) return [];
   const listed = cls.subjects || [];
   const linked = subjects.filter((s) => listed.includes(s.id) || listed.includes(s.name) || s.classIds?.includes(cls.id));
