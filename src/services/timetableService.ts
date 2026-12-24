@@ -1,5 +1,5 @@
 import apiService from './api';
-import { Timetable, TimetableEntry } from '../types';
+import { Timetable } from '../types';
 
 const ensureSeconds = (t?: string): string | undefined => {
   if (!t) return t;

@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Alert, Card, Col, Row, Spinner } from 'react-bootstrap';
+import { useLang } from '../contexts/LangContext';
 import { Layout } from './Layout';
 import { Sidebar } from './Sidebar';
 
@@ -18,35 +19,38 @@ interface PageProps {
 /** Menu, heading, messages and content: the frame of every signed-in page. */
 export const Page: React.FC<PageProps> = ({
   title, subtitle, actions, error, onCloseError, success, onCloseSuccess, loading, children,
-}) => (
-  <Layout>
-    <Row>
-      <Col md={2} className="px-0 d-print-none">
-        <Sidebar />
-      </Col>
-      <Col md={10} className="py-2">
-        <div className="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
-          <div>
-            <h2 className="mb-1">{title}</h2>
-            {subtitle && <p className="text-muted mb-0">{subtitle}</p>}
+}) => {
+  const { t } = useLang();
+  return (
+    <Layout>
+      <Row>
+        <Col md={2} className="px-0 d-print-none">
+          <Sidebar />
+        </Col>
+        <Col md={10} className="py-2">
+          <div className="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+              <h2 className="mb-1">{title}</h2>
+              {subtitle && <p className="text-muted mb-0">{subtitle}</p>}
+            </div>
+            {actions && <div className="d-flex flex-wrap gap-2 d-print-none">{actions}</div>}
           </div>
-          {actions && <div className="d-flex flex-wrap gap-2 d-print-none">{actions}</div>}
-        </div>
-        {error && (
-          <Alert variant="danger" dismissible={!!onCloseError} onClose={onCloseError}>
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert variant="success" dismissible={!!onCloseSuccess} onClose={onCloseSuccess}>
-            {success}
-          </Alert>
-        )}
-        {loading ? <Loading /> : children}
-      </Col>
-    </Row>
-  </Layout>
-);
+          {error && (
+            <Alert variant="danger" dismissible={!!onCloseError} onClose={onCloseError}>
+              {t(error)}
+            </Alert>
+          )}
+          {success && (
+            <Alert variant="success" dismissible={!!onCloseSuccess} onClose={onCloseSuccess}>
+              {t(success)}
+            </Alert>
+          )}
+          {loading ? <Loading /> : children}
+        </Col>
+      </Row>
+    </Layout>
+  );
+};
 
 export const Loading: React.FC = () => (
   <div className="text-center py-5">

@@ -110,6 +110,7 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
 
 const Dashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLang();
   switch (mainRole(user?.roles)) {
     case 'ADMIN':
       return <AdminDashboard />;
@@ -122,7 +123,7 @@ const Dashboard: React.FC = () => {
     default:
       return (
         <Page title="">
-          <Alert variant="warning">This account has no role. Ask the school office to correct it.</Alert>
+          <Alert variant="warning">{t('This account has no role. Ask the school office to correct it.')}</Alert>
         </Page>
       );
   }

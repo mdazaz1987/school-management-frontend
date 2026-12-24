@@ -72,7 +72,7 @@ export const AdminReports: React.FC = () => {
   ];
 
   return (
-    <Page title={t('nav.reports')} error={error} onCloseError={() => setError('')} loading={loading}>
+    <Page title={t('nav.admin_reports')} error={error} onCloseError={() => setError('')} loading={loading}>
       <Nav variant="tabs" className="mb-3" activeKey={report} onSelect={(k) => { setReport(k as Report); setResult(null); }}>
         {([['class-stats', 'Class'], ['teacher-stats', 'Teacher'], ['finance-summary', 'nav.fees']] as const).map(([key, label]) => (
           <Nav.Item key={key}><Nav.Link eventKey={key}>{t(label)}</Nav.Link></Nav.Item>

@@ -48,7 +48,7 @@ export const EmailSettings: React.FC = () => {
 };
 
 export const InstallationSettings: React.FC = () => {
-  const { hasRole, setUser } = useAuth();
+  const { hasRole, logout } = useAuth();
   const { t } = useLang();
   const saver = useSaver();
   const superAdmin = hasRole('SUPER_ADMIN');
@@ -68,8 +68,7 @@ export const InstallationSettings: React.FC = () => {
           e.preventDefault();
           saver.run(async () => {
             await setupService.claimSuperAdmin(password);
-            setUser(null);
-            window.location.assign('/dashboard');
+            logout(); // the new rights come with the next sign-in
           });
         }}>
           <Form.Group className="mb-3" controlId="claimPassword" style={{ maxWidth: 420 }}>
