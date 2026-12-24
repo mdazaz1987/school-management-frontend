@@ -41,7 +41,7 @@ export const ParentChildren: React.FC = () => {
                   ))}
                 </dl>
                 <div className="d-flex flex-wrap gap-2">
-                  {[['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['fees', 'nav.fees'], ['leave', 'Leave']].map(([page, label]) => (
+                  {[['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['fees', 'nav.fees'], ['leave', 'Leave'], ['diary', 'Class diary'], ['documents', 'Documents'], ['meetings', 'Parent-teacher meetings'], ['requests', 'Requests'], ['health', 'Health']].map(([page, label]) => (
                     <Button key={page} size="sm" variant="outline-primary" onClick={() => navigate(`/parent/${page}?child=${c.id}`)}>{t(label)}</Button>
                   ))}
                 </div>

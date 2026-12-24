@@ -72,3 +72,104 @@ code {
 .public-page {
   background: linear-gradient(135deg, rgba(var(--school-color-rgb, 13, 110, 253), 0.75), rgba(var(--school-color-rgb, 13, 110, 253), 0.35));
 }
+
+/* A document of the school: the same white sheet on the screen, in dark mode and on paper */
+.paper {
+  background: #fff;
+  color: #212529;
+  border: 1px solid #dee2e6;
+  padding: 24px;
+  max-width: 800px;
+  margin-bottom: 24px;
+}
+
+.paper h1, .paper h2, .paper h3, .paper h4, .paper h5, .paper p, .paper .table {
+  color: inherit !important;
+}
+
+.paper .text-muted {
+  color: #6c757d !important;
+}
+
+.id-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The size of a bank card, standing up */
+.id-card {
+  width: 54mm;
+  height: 86mm;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+  font-size: 8pt;
+  line-height: 1.25;
+  border-radius: 3mm;
+  display: flex;
+  flex-direction: column;
+  break-inside: avoid;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.id-card header {
+  background: var(--school-color, #0d6efd);
+  color: #fff;
+  padding: 2mm;
+  font-weight: 600;
+}
+
+.id-card footer {
+  margin-top: auto;
+  padding: 1mm 2mm;
+  font-size: 6pt;
+  border-top: 1px solid #dee2e6;
+}
+
+.certificate-text {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+
+.chat {
+  height: 55vh;
+  overflow-y: auto;
+}
+
+.chat-bubble {
+  max-width: 80%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  /* The menu is not printed, so the page may use its place */
+  .page-content {
+    width: 100%;
+  }
+
+  /* A sheet has a heading of its own */
+  body:has(.paper) .page-heading {
+    display: none !important;
+  }
+
+  .paper {
+    border: 0;
+    padding: 0;
+    max-width: none;
+    break-after: page;
+  }
+
+  .paper:last-child {
+    break-after: auto;
+  }
+
+  .id-card {
+    border: 1px solid #adb5bd;
+    max-width: 54mm;
+    break-after: auto;
+  }
+}

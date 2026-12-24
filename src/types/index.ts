@@ -94,6 +94,20 @@ export interface SchoolRules {
   gstRate?: number; // 0.18 is 18%
   principalName?: string;
   principalSignatureUrl?: string;
+  idCardNote?: string;
+  hallTicketInstructions?: string;
+  gatePassNumberFormat: string;
+  certificateNumberFormat: string;
+  certificateTemplates: CertificateTemplate[];
+  parentMessagesEnabled: boolean;
+}
+
+/** A certificate parents can ask for; the text holds {name}, {class} and the like. */
+export interface CertificateTemplate {
+  name: string;
+  text: string;
+  /** Given when a student leaves the school. */
+  leaving: boolean;
 }
 
 /** What is saved in Settings: like the rules, but anything may be missing. */

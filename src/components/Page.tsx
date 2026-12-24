@@ -27,8 +27,8 @@ export const Page: React.FC<PageProps> = ({
         <Col md={2} className="px-0 d-print-none">
           <Sidebar />
         </Col>
-        <Col md={10} className="py-2">
-          <div className="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <Col md={10} className="page-content py-2">
+          <div className="page-heading mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
               <h2 className="mb-1">{title}</h2>
               {subtitle && <p className="text-muted mb-0">{subtitle}</p>}

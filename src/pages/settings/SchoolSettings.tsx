@@ -10,7 +10,7 @@ import { useSchool } from '../../contexts/SchoolContext';
 import { useLoad } from '../../hooks/useLoad';
 import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
-import { School, SchoolConfiguration, SchoolRules } from '../../types';
+import { CertificateTemplate, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
@@ -20,6 +20,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => ({
   value: String(i + 1),
   label: new Date(2000, i, 1).toLocaleDateString('en', { month: 'long' }),
 }));
+/** The same as in OfficeRequestService of the backend. */
+const CERTIFICATE_WORDS = ['name', 'class', 'rollNumber', 'admissionNumber', 'admissionDate', 'dateOfBirth', 'father', 'mother', 'academicYear', 'school', 'date', 'reason'];
 const MARKED_BY = [
   { value: 'FIRST_PERIOD_TEACHER', label: 'The teacher of the first lesson' },
   { value: 'CLASS_TEACHER', label: 'The class teacher' },
@@ -314,7 +316,51 @@ const Office: React.FC<PartProps> = (props) => {
   );
 };
 
-const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office };
+const Documents: React.FC<PartProps> = (props) => {
+  const { t } = useLang();
+  const saver = useSaver();
+  const { form, change, input, check } = useConfig(props);
+  const templates = form.certificateTemplates || [];
+  const template = (i: number, part: Partial<CertificateTemplate>) => change({ certificateTemplates: templates.map((x, n) => (n === i ? { ...x, ...part } : x)) });
+  return (
+    <Form onSubmit={(e) => {
+      e.preventDefault();
+      const { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } = form;
+      saver.run(() => props.save({ configuration: { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } }));
+    }}>
+      <Section title="Messages">
+        <Row>{check('parentMessagesEnabled', 'Parents and teachers may write to each other', 'Only they can read the messages; the office cannot.')}</Row>
+      </Section>
+      <Section title="ID card and hall ticket">
+        <Row>
+          {input('idCardNote', 'Text at the foot of the ID card', { md: 12, maxLength: 120, hint: 'For example where to return a lost card. Empty: phone and city of the school.' })}
+          {input('hallTicketInstructions', 'Instructions on the hall ticket', { md: 12, rows: 4 })}
+        </Row>
+      </Section>
+      <Section title="Gate passes and certificates" hint="{YYYY} is the year, {YY} its last two digits, {MM} the month, {SEQ} the next number and {SEQ:6} the same with six digits.">
+        <Row>
+          {input('gatePassNumberFormat', 'Number of a gate pass', { required: true })}
+          {input('certificateNumberFormat', 'Number of a certificate', { required: true })}
+        </Row>
+        <p className="small text-muted">{t('Words the app fills in')}: {CERTIFICATE_WORDS.map((w) => `{${w}}`).join(' ')}</p>
+        {templates.map((x, i) => (
+          <div key={i} className="border rounded p-3 mb-3">
+            <div className="d-flex gap-2 mb-2">
+              <Form.Control required aria-label={t('Certificate')} placeholder={t('Certificate')} value={x.name} onChange={(e) => template(i, { name: e.target.value })} />
+              <Button variant="outline-danger" aria-label={t('Remove')} title={t('Remove')} onClick={() => change({ certificateTemplates: templates.filter((_, n) => n !== i) })}><i className="bi bi-trash"></i></Button>
+            </div>
+            <Form.Control as="textarea" rows={4} required aria-label={t('Text of the certificate')} placeholder={t('Text of the certificate')} value={x.text} onChange={(e) => template(i, { text: e.target.value })} />
+            <Form.Check className="mt-2" id={`leaving-${i}`} checked={x.leaving} onChange={(e) => template(i, { leaving: e.target.checked })} label={t('Given when a student leaves the school')} />
+          </div>
+        ))}
+        <Button size="sm" variant="outline-primary" onClick={() => change({ certificateTemplates: [...templates, { name: '', text: '', leaving: false }] })}>{t('Add a certificate')}</Button>
+      </Section>
+      <SaveBar saver={saver} />
+    </Form>
+  );
+};
+
+const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office, documents: Documents };
 export type SchoolPart = keyof typeof PARTS;
 
 /** Loads the school for one of its settings forms. */
