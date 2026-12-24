@@ -443,13 +443,17 @@ export interface Exam {
   schoolId: string;
   classId: string;
   subjectId: string;
+  subjectName?: string;
   examDate: string;
-  startTime: string;
-  endTime: string;
+  startTime?: string;
+  endTime?: string;
+  venue?: string;
+  instructions?: string;
   totalMarks: number;
-  passingMarks: number;
-  academicYear: string;
-  term: string;
+  /** Not set: the pass percentage of the school counts. */
+  passingMarks?: number;
+  academicYear?: string;
+  term?: string;
   isPublished: boolean;
 }
 

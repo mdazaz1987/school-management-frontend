@@ -1,74 +1,42 @@
 import React from 'react';
-import { Card, ListGroup, Badge, Spinner } from 'react-bootstrap';
-import { useAuth } from '../contexts/AuthContext';
-import { calendarService, CalendarEvent } from '../services/calendarService';
+import { Badge, Card, ListGroup } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { calendarService } from '../services/calendarService';
+import { leaveDays } from './LeaveTable';
 
-interface Props {
-  title?: string;
-  days?: number;
-  schoolId?: string;
-}
-
-export const CalendarWidget: React.FC<Props> = ({ title = 'School Calendar', days = 60, schoolId }) => {
-  const { user } = useAuth();
-  const [events, setEvents] = React.useState<CalendarEvent[]>([]);
-  const [loading, setLoading] = React.useState(true);
-
-  React.useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const sid = schoolId || (user as any)?.schoolId;
-        const list = await calendarService.upcoming(sid, days);
-        setEvents(list);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, [user?.schoolId, schoolId, days]);
-
-  const fmtRange = (e: CalendarEvent) => {
-    const sd = new Date(e.startDate);
-    const ed = e.endDate ? new Date(e.endDate) : sd;
-    const same = sd.toDateString() === ed.toDateString();
-    const toShort = (d: Date) => d.toLocaleDateString();
-    return same ? toShort(sd) : `${toShort(sd)} → ${toShort(ed)}`;
-  };
+/** The next holidays and events of the school. */
+export const CalendarWidget: React.FC<{ limit?: number }> = ({ limit = 5 }) => {
+  const { t } = useLang();
+  const { rules } = useSchool();
+  const { data, loading, error } = useLoad(() => calendarService.upcoming(90, rules?.timezone), [rules?.timezone]);
+  const events = data || [];
 
   return (
     <Card className="border-0 shadow-sm h-100">
       <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-        <h5 className="mb-0">{title}</h5>
-        <Badge bg="secondary">{events.length}</Badge>
+        <h5 className="mb-0">{t('Holidays and events')}</h5>
+        <Link to="/holidays" className="small">{t('View all')}</Link>
       </Card.Header>
-      <Card.Body className="p-0">
-        {loading ? (
-          <div className="text-center py-4"><Spinner animation="border" /></div>
-        ) : events.length === 0 ? (
-          <div className="text-center text-muted py-4">No upcoming holidays or events</div>
-        ) : (
-          <ListGroup variant="flush">
-            {events.map((e) => (
-              <ListGroup.Item key={e.id}>
-                <div className="d-flex align-items-start">
-                  <div className="bg-primary bg-opacity-10 p-2 rounded me-3">
-                    <i className={`bi ${e.type === 'HOLIDAY' ? 'bi-umbrella' : 'bi-calendar-event'} text-primary`}></i>
-                  </div>
-                  <div className="flex-grow-1">
-                    <div className="d-flex justify-content-between">
-                      <strong>{e.title}</strong>
-                      <Badge bg={e.type === 'HOLIDAY' ? 'success' : 'info'}>{e.type}</Badge>
-                    </div>
-                    <small className="text-muted">{fmtRange(e)}</small>
-                    {e.description && <div className="text-muted small mt-1">{e.description}</div>}
-                  </div>
-                </div>
-              </ListGroup.Item>
-            ))}
-          </ListGroup>
-        )}
-      </Card.Body>
+      {loading || error || events.length === 0 ? (
+        <Card.Body className="text-center text-muted py-4">{loading ? t('Loading...') : error || t('Nothing planned')}</Card.Body>
+      ) : (
+        <ListGroup variant="flush">
+          {events.slice(0, limit).map((e) => (
+            <ListGroup.Item key={e.id} className="d-flex align-items-start">
+              <i className={`bi ${e.type === 'HOLIDAY' ? 'bi-sun' : 'bi-calendar-event'} text-primary fs-5 me-3`}></i>
+              <div className="flex-grow-1">
+                <strong>{e.title}</strong>
+                <div className="small text-muted">{leaveDays({ startDate: e.startDate, endDate: e.endDate || e.startDate })}</div>
+                {e.description && <div className="small text-muted">{e.description}</div>}
+              </div>
+              <Badge bg={e.type === 'HOLIDAY' ? 'success' : 'info'}>{t(e.type === 'HOLIDAY' ? 'Holiday' : 'Event')}</Badge>
+            </ListGroup.Item>
+          ))}
+        </ListGroup>
+      )}
     </Card>
   );
 };

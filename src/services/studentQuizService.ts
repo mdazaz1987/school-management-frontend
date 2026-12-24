@@ -1,26 +1,52 @@
 import apiService from './api';
 
+export interface QuizListItem {
+  id: string;
+  title: string;
+  type: 'QUIZ' | 'EXAM';
+  subject?: string;
+  dueDate?: string;
+  attempts: number;
+  maxAttempts?: number | null;
+  closed: boolean;
+  alreadySubmitted: boolean;
+  optional: boolean;
+}
+
+export interface QuizAttempt {
+  submissionId: string;
+  attemptNo: number;
+  expiresAtEpochMs?: number;
+  quiz: any;
+}
+
+export interface QuizResult {
+  attemptNo: number;
+  score: number;
+  totalPoints: number;
+  passed?: boolean;
+  submittedAt?: string;
+}
+
+export interface QuizStats {
+  resultsPending?: boolean;
+  totalPoints: number;
+  participants: number;
+  myBest: number;
+  rank: number;
+  myPercentage?: number;
+  topPercentage?: number;
+  avgPercentage?: number;
+}
+
+const base = (studentId: string) => `/students/${studentId}/quizzes`;
+
 export const studentQuizService = {
-  async list(studentId: string, params?: { classId?: string; section?: string }): Promise<any[]> {
-    const query = new URLSearchParams();
-    if (params?.classId) query.append('classId', params.classId);
-    if (params?.section) query.append('section', params.section);
-    return apiService.get(`/students/${studentId}/quizzes?${query.toString()}`);
-  },
-
-  async start(studentId: string, quizId: string): Promise<{ submissionId: string; attemptNo: number; expiresAt?: string; expiresAtEpochMs?: number; quiz: any }> {
-    return apiService.post(`/students/${studentId}/quizzes/${quizId}/start`, {});
-  },
-
-  async submit(studentId: string, quizId: string, submissionId: string, payload: { answers: Array<{ questionId: string; selected: number[]; timeSpentSeconds?: number }> }): Promise<any> {
-    return apiService.post(`/students/${studentId}/quizzes/${quizId}/submit/${submissionId}`, payload);
-  },
-
-  async getResults(studentId: string, quizId: string): Promise<Array<{ attemptNo: number; score: number; totalPoints: number; passed?: boolean; submittedAt?: string }>> {
-    return apiService.get(`/students/${studentId}/quizzes/${quizId}/results`);
-  },
-
-  async getStats(studentId: string, quizId: string): Promise<{ totalPoints: number; participants: number; averageScore: number; topScore: number; myBest: number; rank: number; myPercentage?: number; topPercentage?: number; avgPercentage?: number; percentile?: number }>{
-    return apiService.get(`/students/${studentId}/quizzes/${quizId}/stats`);
-  },
+  list: (studentId: string) => apiService.get<QuizListItem[]>(base(studentId)),
+  start: (studentId: string, quizId: string) => apiService.post<QuizAttempt>(`${base(studentId)}/${quizId}/start`, {}),
+  submit: (studentId: string, quizId: string, submissionId: string, answers: { questionId: string; selected: number[] }[]) =>
+    apiService.post<{ resultsPending?: boolean; score?: number; totalPoints?: number; passed?: boolean }>(
+      `${base(studentId)}/${quizId}/submit/${submissionId}`, { answers }),
+  getResults: (studentId: string, quizId: string) => apiService.get<QuizResult[]>(`${base(studentId)}/${quizId}/results`),
+  getStats: (studentId: string, quizId: string) => apiService.get<QuizStats>(`${base(studentId)}/${quizId}/stats`),
 };

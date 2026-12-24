@@ -1,0 +1,83 @@
+import React from 'react';
+import { Alert, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { feeService } from '../services/feeService';
+import { formatDate, readable } from '../utils/format';
+import { Empty, Loading, StatCard } from './Page';
+import { StatusBadge } from './StatusBadge';
+
+/** Fees of one student: what is open, how to pay and the receipts. Used by the student and by the parents. */
+export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
+  const { t } = useLang();
+  const { money, rules } = useSchool();
+  const [year, setYear] = React.useState('');
+  const { data, loading, error } = useLoad(() => feeService.listByStudent(studentId), [studentId]);
+
+  if (loading) return <Loading />;
+  if (error) return <Alert variant="danger">{error}</Alert>;
+  const all = data || [];
+  const years = Array.from(new Set(all.map((f) => f.academicYear).filter(Boolean))).sort().reverse();
+  const fees = all.filter((f) => !year || f.academicYear === year);
+  const due = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum + f.balance, 0);
+  const paid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
+
+  return (
+    <>
+      <Row className="g-3 mb-4">
+        <Col md={4}><StatCard label={t('Still to pay')} value={money(due)} icon="bi-exclamation-circle" color={due > 0 ? 'danger' : 'success'} /></Col>
+        <Col md={4}><StatCard label={t('Paid')} value={money(paid)} icon="bi-check-circle" color="success" /></Col>
+        <Col md={4}><StatCard label={t('Overdue')} value={fees.filter((f) => f.status === 'OVERDUE').length} icon="bi-clock" color="warning" /></Col>
+      </Row>
+      {due > 0 && (
+        <Alert variant="info">
+          <strong>{t('How to pay')}</strong>
+          <div style={{ whiteSpace: 'pre-wrap' }}>{rules?.paymentInstructions || t('Pay at the school office. The receipt appears here afterwards.')}</div>
+        </Alert>
+      )}
+      <Card className="border-0 shadow-sm">
+        {years.length > 1 && (
+          <Card.Header className="bg-white">
+            <Form.Select aria-label={t('Academic year')} style={{ maxWidth: 220 }} value={year} onChange={(e) => setYear(e.target.value)}>
+              <option value="">{t('All years')}</option>
+              {years.map((y) => <option key={y}>{y}</option>)}
+            </Form.Select>
+          </Card.Header>
+        )}
+        {fees.length === 0 ? (
+          <Empty icon="bi-cash-coin">{t('No fees')}</Empty>
+        ) : (
+          <Table responsive hover className="mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>{t('Fee')}</th><th>{t('Due date')}</th><th className="text-end">{t('Amount')}</th><th className="text-end">{t('Paid')}</th>
+                <th className="text-end">{t('Balance')}</th><th>{t('Status')}</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {fees.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <strong>{f.feeDescription || t(readable(f.feeType))}</strong>
+                    <div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div>
+                  </td>
+                  <td>{formatDate(f.dueDate)}</td>
+                  <td className="text-end">
+                    {money(f.netAmount)}
+                    {!!f.discountAmount && <div className="small text-success">{t('Discount')} {money(f.discountAmount)}</div>}
+                  </td>
+                  <td className="text-end">{money(f.paidAmount)}</td>
+                  <td className="text-end">{money(f.status === 'WAIVED' ? 0 : f.balance)}</td>
+                  <td><StatusBadge status={f.status} /></td>
+                  <td className="text-end">{(f.paidAmount || 0) > 0 && <Link to={`/fees/${f.id}/receipt`}>{t('Receipt')}</Link>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+    </>
+  );
+};

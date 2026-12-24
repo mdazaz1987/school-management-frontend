@@ -6,7 +6,11 @@ export interface AttendanceSummary {
   presentDays: number;
   absentDays: number;
   lateDays: number;
-  attendancePercentage: number;
+  halfDays: number;
+  excusedDays: number;
+  /** Null while nothing has been marked. */
+  attendancePercentage?: number | null;
+  minAttendancePercentage?: number;
 }
 
 export const attendanceService = {

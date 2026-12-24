@@ -1,74 +1,33 @@
 import apiService from './api';
+import { daysUntil } from '../utils/format';
 
 export interface CalendarEvent {
   id: string;
-  schoolId: string;
   title: string;
   type: 'HOLIDAY' | 'EVENT';
-  startDate: string; // ISO date (YYYY-MM-DD)
-  endDate?: string;  // ISO date (YYYY-MM-DD)
+  startDate: string; // YYYY-MM-DD
+  endDate?: string;
   description?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
-const storageKey = (schoolId?: string) => `calendar_events_${schoolId || 'default'}`;
+export type CalendarEventInput = Omit<CalendarEvent, 'id'>;
 
-function fromLocal(schoolId?: string): CalendarEvent[] {
-  try {
-    const raw = localStorage.getItem(storageKey(schoolId));
-    if (!raw) return [];
-    const list = JSON.parse(raw);
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
+/** Holidays typed in Settings are shown in the calendar, but changed in Settings. */
+export const isFromSettings = (event: CalendarEvent) => event.id.startsWith('settings:');
 
-function toLocal(schoolId: string | undefined, list: CalendarEvent[]) {
-  try { localStorage.setItem(storageKey(schoolId), JSON.stringify(list)); } catch {}
-}
+const byStart = (a: CalendarEvent, b: CalendarEvent) => a.startDate.localeCompare(b.startDate);
 
 export const calendarService = {
-  async list(schoolId?: string): Promise<CalendarEvent[]> {
-    try {
-      return await apiService.get('/calendar', schoolId ? { schoolId } : undefined);
-    } catch {
-      return fromLocal(schoolId);
-    }
+  list: async () => ((await apiService.get<CalendarEvent[]>('/calendar')) || []).sort(byStart),
+
+  /** What is going on now or starts within the given days. */
+  async upcoming(days = 60, timeZone?: string): Promise<CalendarEvent[]> {
+    return (await this.list()).filter(
+      (e) => (daysUntil(e.endDate || e.startDate, timeZone) ?? -1) >= 0 && (daysUntil(e.startDate, timeZone) ?? days + 1) <= days
+    );
   },
 
-  async upcoming(schoolId?: string, days = 60): Promise<CalendarEvent[]> {
-    const today = new Date();
-    const end = new Date(today.getTime() + days * 86400000);
-    const items = await this.list(schoolId);
-    return items.filter((e) => {
-      const sd = new Date(e.startDate);
-      const ed = e.endDate ? new Date(e.endDate) : sd;
-      return ed >= today && sd <= end;
-    }).sort((a, b) => (a.startDate > b.startDate ? 1 : a.startDate < b.startDate ? -1 : 0));
-  },
-
-  async create(event: Omit<CalendarEvent, 'id' | 'createdAt' | 'updatedAt'>): Promise<CalendarEvent> {
-    try {
-      return await apiService.post('/calendar', event);
-    } catch {
-      // Fallback to local storage
-      const schoolId = event.schoolId;
-      const list = fromLocal(schoolId);
-      const created: CalendarEvent = { ...event, id: `${Date.now()}`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-      list.push(created);
-      toLocal(schoolId, list);
-      return created;
-    }
-  },
-
-  async remove(id: string, schoolId?: string): Promise<void> {
-    try {
-      await apiService.delete(`/calendar/${id}`);
-    } catch {
-      const list = fromLocal(schoolId);
-      toLocal(schoolId, list.filter((e) => e.id !== id));
-    }
-  },
+  create: (event: CalendarEventInput) => apiService.post<CalendarEvent>('/calendar', event),
+  update: (id: string, event: CalendarEventInput) => apiService.put<CalendarEvent>(`/calendar/${id}`, event),
+  remove: (id: string) => apiService.delete<void>(`/calendar/${id}`),
 };

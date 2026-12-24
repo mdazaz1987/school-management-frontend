@@ -1093,7 +1093,8 @@ type Ctx = {
   lang: Lang;
   setLang: (l: Lang) => void;
   dir: 'ltr' | 'rtl';
-  t: (key: string) => string;
+  /** The text for a key, or the English text itself; {name} in it is replaced from `values`. */
+  t: (key: string, values?: Record<string, string | number>) => string;
 };
 
 const LangContext = createContext<Ctx | undefined>(undefined);
@@ -1117,9 +1118,9 @@ export const LangProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const dir: 'ltr' | 'rtl' = lang === 'ur' ? 'rtl' : 'ltr';
 
   const t = useMemo(() => {
-    return (key: string) => {
-      const d = dicts[lang] || en;
-      return d[key] ?? en[key] ?? key;
+    return (key: string, values?: Record<string, string | number>) => {
+      const text = dicts[lang]?.[key] ?? en[key] ?? key;
+      return values ? text.replace(/\{(\w+)\}/g, (whole, name) => String(values[name] ?? whole)) : text;
     };
   }, [lang]);
 

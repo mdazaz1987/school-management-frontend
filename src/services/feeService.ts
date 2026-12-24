@@ -1,133 +1,72 @@
 import apiService from './api';
-import { Fee } from '../types';
+import { Fee, FeeItem } from '../types';
 
 const normalizeFee = (f: any): Fee => {
+  const net = Number(f.finalAmount ?? f.amount ?? 0);
+  const paid = Number(f.paidAmount ?? 0);
   return {
-    id: f.id,
-    studentId: f.studentId,
-    schoolId: f.schoolId,
-    classId: f.classId,
-    feeType: f.feeType || f.type || '',
+    ...f,
+    feeType: f.feeType || '',
     amount: Number(f.amount ?? 0),
-    discountAmount: f.discount ?? f.discountAmount ?? 0,
-    discountReason: f.remarks ?? f.discountReason,
-    netAmount: Number(f.finalAmount ?? f.netAmount ?? 0),
-    status: f.status || 'PENDING',
-    dueDate: f.dueDate,
-    paidAmount: f.paidAmount,
-    paidDate: f.paidDate,
-    paymentMethod: f.paymentMethod,
-    receiptNumber: f.receiptNumber,
-    academicYear: f.academicYear,
-    term: f.term,
-  } as Fee;
+    discountAmount: Number(f.discount ?? 0),
+    discountReason: f.remarks,
+    netAmount: net,
+    paidAmount: paid,
+    balance: Number(f.balance ?? Math.max(0, net - paid)),
+    payments: f.payments || [],
+    feeItems: f.feeItems || [],
+  };
 };
 
+export interface FeeOptions {
+  currency: string;
+  paymentMethods: string[];
+  paymentInstructions?: string;
+  terms: string[];
+  admissionFeeItems: FeeItem[];
+  academicYear: string;
+}
+
+export interface FeeSummary {
+  totalDue: number;
+  totalPaid: number;
+  pendingCount: number;
+  totalFees: number;
+}
+
+const toPayload = (data: Partial<Fee>) => ({
+  studentId: data.studentId,
+  classId: data.classId,
+  feeType: (data.feeType || '').toUpperCase(),
+  feeDescription: data.feeDescription,
+  amount: data.amount,
+  discount: data.discountAmount,
+  dueDate: data.dueDate || undefined,
+  term: data.term,
+  academicYear: data.academicYear,
+  feeItems: data.feeItems,
+  remarks: data.discountReason,
+});
+
+const list = async (url: string, params?: any) => ((await apiService.get<any[]>(url, params)) || []).map(normalizeFee);
+
 export const feeService = {
-  async list(params?: { schoolId?: string; classId?: string; status?: string }): Promise<Fee[]> {
-    const data = await apiService.get<any[]>('/fees', params);
-    return (data || []).map(normalizeFee);
-  },
-
-  async getById(id: string): Promise<Fee> {
-    const data = await apiService.get<any>(`/fees/${id}`);
-    return normalizeFee(data);
-  },
-
-  async listByStudent(studentId: string, params?: { status?: string; academicYear?: string }): Promise<Fee[]> {
-    const query: any = {};
-    if (params?.status) query.status = params.status;
-    if (params?.academicYear) query.academicYear = params.academicYear;
-    const data = await apiService.get<any[]>(`/fees/student/${studentId}`, query);
-    return (data || []).map(normalizeFee);
-  },
-
-  async create(data: Partial<Fee>): Promise<Fee> {
-    const payload: any = {
-      studentId: data.studentId,
-      schoolId: data.schoolId,
-      classId: data.classId,
-      feeType: (data.feeType || '').toString().toUpperCase(),
-      feeDescription: (data as any).feeDescription,
-      amount: data.amount,
-      discount: data.discountAmount,
-      dueDate: data.dueDate,
-      term: data.term,
-      academicYear: data.academicYear,
-      feeItems: (data as any).feeItems,
-      remarks: data.discountReason,
-      status: data.status,
-    };
-    const created = await apiService.post<any>('/fees', payload);
-    return normalizeFee(created);
-  },
-
-  async update(id: string, data: Partial<Fee>): Promise<Fee> {
-    const payload: any = {
-      feeType: data.feeType,
-      feeDescription: (data as any).feeDescription,
-      amount: data.amount,
-      discount: data.discountAmount,
-      dueDate: data.dueDate,
-      term: data.term,
-      feeItems: (data as any).feeItems,
-      remarks: data.discountReason,
-    };
-    const updated = await apiService.put<any>(`/fees/${id}`, payload);
-    return normalizeFee(updated);
-  },
-
-  async remove(id: string): Promise<{ success: boolean; message: string }> {
-    return apiService.delete(`/fees/${id}`);
-  },
-
-  async pay(id: string, data: { paymentMethod: string; transactionId?: string }): Promise<Fee> {
-    const updated = await apiService.post<any>(`/fees/${id}/pay`, data);
-    return normalizeFee(updated);
-  },
-
-  async applyDiscount(id: string, data: { discount: number; reason?: string }): Promise<Fee> {
-    const updated = await apiService.post<any>(`/fees/${id}/discount`, data);
-    return normalizeFee(updated);
-  },
-
-  async overdue(): Promise<Fee[]> {
-    const data = await apiService.get<any[]>('/fees/overdue');
-    return (data || []).map(normalizeFee);
-  },
-
-  async schoolStats(schoolId: string): Promise<any> {
-    return apiService.get(`/fees/school/${schoolId}/stats`);
-  },
-
-  async studentSummary(studentId: string, options?: { academicYear?: string }): Promise<any> {
-    const params: any = {};
-    if (options?.academicYear) params.academicYear = options.academicYear;
-    return apiService.get(`/fees/student/${studentId}/summary`, params);
-  },
-
-  // Admin tools: create admission fee
-  async createAdmissionFee(data: {
-    studentId: string;
-    schoolId: string;
-    classId: string;
-    academicYear: string;
-    term: string;
-    feeItems?: Array<{ itemName: string; itemAmount: number; description?: string }>;
-    discount?: number;
-    dueDate?: string;
-  }): Promise<any> {
-    return apiService.post('/fees/admission', data);
-  },
-
-  // Admin tools: seed sample fees for a student
-  async seedForStudent(data: {
-    studentId: string;
-    schoolId: string;
-    classId: string;
-    academicYear: string;
-    term: string;
-  }): Promise<{ success: boolean; created: number }> {
-    return apiService.post('/fees/seed', data);
-  },
+  options: () => apiService.get<FeeOptions>('/fees/options'),
+  list: (params?: { classId?: string; status?: string }) => list('/fees', params),
+  listByStudent: (studentId: string, params?: { status?: string; academicYear?: string }) =>
+    list(`/fees/student/${studentId}`, params),
+  getById: async (id: string) => normalizeFee(await apiService.get<any>(`/fees/${id}`)),
+  create: async (data: Partial<Fee>) => normalizeFee(await apiService.post<any>('/fees', toPayload(data))),
+  update: async (id: string, data: Partial<Fee>) => normalizeFee(await apiService.put<any>(`/fees/${id}`, toPayload(data))),
+  remove: (id: string) => apiService.delete<void>(`/fees/${id}`),
+  /** Records money the office received. No amount means all that is still open. */
+  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string }) =>
+    normalizeFee(await apiService.post<any>(`/fees/${id}/pay`, data)),
+  applyDiscount: async (id: string, data: { discount: number; reason?: string }) =>
+    normalizeFee(await apiService.post<any>(`/fees/${id}/discount`, data)),
+  studentSummary: (studentId: string, params?: { academicYear?: string }) =>
+    apiService.get<FeeSummary>(`/fees/student/${studentId}/summary`, params),
+  createAdmissionFee: async (data: {
+    studentId: string; academicYear?: string; term?: string; feeItems?: FeeItem[]; discount?: number; dueDate?: string;
+  }) => normalizeFee(await apiService.post<any>('/fees/admission', data)),
 };
