@@ -1,416 +1,114 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Table, Button, Form, InputGroup, Badge, Pagination, Spinner, Alert, Modal } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { Sidebar } from '../components/Sidebar';
-import { Avatar } from '../components/Avatar';
-import { studentService } from '../services/studentService';
-import { Student, PageResponse } from '../types';
+import React, { useEffect, useState } from 'react';
+import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { Avatar } from '../components/Avatar';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Empty, Page } from '../components/Page';
+import { Pager } from '../components/Pager';
+import { useAuth } from '../contexts/AuthContext';
+import { useLang } from '../contexts/LangContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
+import { classService } from '../services/classService';
+import { studentService } from '../services/studentService';
+import { Student } from '../types';
+import { classLabel, fullName } from '../utils/format';
+
+const PAGE_SIZE = 25;
 
 export const StudentList: React.FC = () => {
+  const { user } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
-  
-  const [students, setStudents] = useState<Student[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('active');
-  
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalElements, setTotalElements] = useState(0);
-  const [pageSize] = useState(10);
-  
-  // Delete confirmation
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const [classId, setClassId] = useState('');
+  const [status, setStatus] = useState<'active' | 'inactive' | ''>('active');
+  const [page, setPage] = useState(0);
+  const [leaving, setLeaving] = useState<Student | null>(null);
 
   useEffect(() => {
-    loadStudents();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, filterStatus]);
+    const id = window.setTimeout(() => { setQuery(text.trim()); setPage(0); }, 300);
+    return () => window.clearTimeout(id);
+  }, [text]);
 
-  const loadStudents = async () => {
+  const classes = useLoad(() => classService.getAllClasses(), [user?.schoolId]);
+  const { data, loading, error, setError, reload } = useLoad(
+    () => studentService.list({ page, size: PAGE_SIZE, query: query || undefined, classId: classId || undefined, active: status ? status === 'active' : undefined }),
+    [user?.schoolId, page, query, classId, status]
+  );
+
+  const setActive = async (student: Student, active: boolean) => {
+    setLeaving(null);
     try {
-      setLoading(true);
-      setError('');
-      
-      const response: PageResponse<Student> = await studentService.getAllStudents({
-        page: currentPage,
-        size: pageSize,
-        sort: 'firstName,asc'
-      });
-      
-      // Filter by status if needed
-      let filteredStudents = response.content;
-      if (filterStatus === 'active') {
-        filteredStudents = filteredStudents.filter(s => s.isActive);
-      } else if (filterStatus === 'inactive') {
-        filteredStudents = filteredStudents.filter(s => !s.isActive);
-      }
-      
-      setStudents(filteredStudents);
-      setTotalPages(response.totalPages);
-      setTotalElements(response.totalElements);
-    } catch (err: any) {
-      console.error('Error loading students:', err);
-      setError(err.response?.data?.message || 'Failed to load students');
-    } finally {
-      setLoading(false);
+      await studentService.updateStatus(student.id, active);
+      reload();
+    } catch (e) {
+      setError(errorText(e));
     }
-  };
-
-  const handleSearch = async () => {
-    if (!searchTerm.trim()) {
-      loadStudents();
-      return;
-    }
-
-    try {
-      setLoading(true);
-      setError('');
-      const results = await studentService.searchStudents(searchTerm);
-      setStudents(results);
-      setTotalPages(1);
-      setTotalElements(results.length);
-    } catch (err: any) {
-      console.error('Error searching students:', err);
-      setError('Failed to search students');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!studentToDelete) return;
-
-    try {
-      setDeleting(true);
-      await studentService.deactivateStudent(studentToDelete.id);
-      setShowDeleteModal(false);
-      setStudentToDelete(null);
-      loadStudents(); // Reload the list
-    } catch (err: any) {
-      console.error('Error deleting student:', err);
-      setError(err.response?.data?.message || 'Failed to delete student');
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const handleActivate = async (student: Student) => {
-    try {
-      await studentService.updateStatus(student.id, !student.isActive);
-      loadStudents(); // Reload the list
-    } catch (err: any) {
-      console.error('Error updating student status:', err);
-      setError(err.response?.data?.message || 'Failed to update student status');
-    }
-  };
-
-  const confirmDelete = (student: Student) => {
-    setStudentToDelete(student);
-    setShowDeleteModal(true);
-  };
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  const getFullName = (student: Student) => {
-    return `${student.firstName} ${student.lastName}`;
-  };
-
-  const getClassName = (student: Student) => {
-    // Use className field populated by backend, fallback to classId if not available
-    return student.className || student.classId || 'N/A';
   };
 
   return (
-    <Layout>
-      <Row>
-        <Col md={2} className="px-0">
-          <Sidebar />
+    <Page
+      title={t('nav.students')}
+      subtitle={data ? t('{count} students', { count: data.totalElements }) : ''}
+      actions={<Button onClick={() => navigate('/students/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a student')}</Button>}
+      error={error}
+      onCloseError={() => setError('')}
+      loading={loading && !data}
+    >
+      <Row className="g-2 mb-3">
+        <Col md={6}><Form.Control type="search" aria-label={t('Search')} placeholder={t('Name or admission number')} value={text} onChange={(e) => setText(e.target.value)} /></Col>
+        <Col md={3}>
+          <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(0); }}>
+            <option value="">{t('All classes')}</option>
+            {classes.data?.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+          </Form.Select>
         </Col>
-        <Col md={10}>
-      <Container fluid className="py-4">
-        {/* Header */}
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>Student Management</h2>
-                <p className="text-muted">Manage all students in the system</p>
-              </div>
-              <Button 
-                variant="primary" 
-                size="lg"
-                onClick={() => navigate('/students/new')}
-              >
-                <i className="bi bi-person-plus me-2"></i>
-                Add New Student
-              </Button>
-            </div>
-          </Col>
-        </Row>
-
-        {/* Error Alert */}
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            <i className="bi bi-exclamation-triangle me-2"></i>
-            {error}
-          </Alert>
-        )}
-
-        {/* Filters and Search */}
-        <Row className="mb-4">
-          <Col md={6}>
-            <InputGroup>
-              <Form.Control
-                placeholder="Search by name or admission number..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-              />
-              <Button variant="primary" onClick={handleSearch}>
-                <i className="bi bi-search"></i> Search
-              </Button>
-              {searchTerm && (
-                <Button 
-                  variant="outline-secondary" 
-                  onClick={() => {
-                    setSearchTerm('');
-                    loadStudents();
-                  }}
-                >
-                  Clear
-                </Button>
-              )}
-            </InputGroup>
-          </Col>
-          <Col md={3}>
-            <Form.Select 
-              value={filterStatus} 
-              onChange={(e) => setFilterStatus(e.target.value as any)}
-            >
-              <option value="all">All Students</option>
-              <option value="active">Active Only</option>
-              <option value="inactive">Inactive Only</option>
-            </Form.Select>
-          </Col>
-          <Col md={3} className="text-end">
-            <Button variant="outline-primary" onClick={loadStudents}>
-              <i className="bi bi-arrow-clockwise me-2"></i>
-              Refresh
-            </Button>
-          </Col>
-        </Row>
-
-        {/* Students Table */}
-        <Card className="border-0 shadow-sm">
-          <Card.Header className="bg-white">
-            <h5 className="mb-0">
-              Students List 
-              <Badge bg="primary" className="ms-2">{totalElements} Total</Badge>
-            </h5>
-          </Card.Header>
-          <Card.Body className="p-0">
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2 text-muted">Loading students...</p>
-              </div>
-            ) : students.length === 0 ? (
-              <div className="text-center py-5">
-                <i className="bi bi-inbox display-1 text-muted"></i>
-                <p className="mt-3 text-muted">No students found</p>
-                <Button variant="primary" onClick={() => navigate('/students/new')}>
-                  Add First Student
-                </Button>
-              </div>
-            ) : (
-              <>
-                <Table hover responsive className="mb-0">
-                  <thead className="bg-light">
-                    <tr>
-                      <th>Admission No.</th>
-                      <th>Name</th>
-                      <th>Class</th>
-                      <th>Email</th>
-                      <th>Phone</th>
-                      <th>Status</th>
-                      <th className="text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {students.map((student) => (
-                      <tr key={student.id}>
-                        <td>
-                          <strong>{student.admissionNumber}</strong>
-                        </td>
-                        <td>
-                          <div className="d-flex align-items-center">
-                            <Avatar
-                              src={student.profilePicture ? `${process.env.REACT_APP_API_URL}/profile/photo/${student.profilePicture}` : undefined}
-                              size={32}
-                              className="me-2"
-                            />
-                            <div>
-                              <strong>{getFullName(student)}</strong>
-                              {student.rollNumber && (
-                                <div className="small text-muted">Roll: {student.rollNumber}</div>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td>{getClassName(student)}</td>
-                        <td>{student.email}</td>
-                        <td>{student.phone || '-'}</td>
-                        <td>
-                          {student.isActive ? (
-                            <Badge bg="success">Active</Badge>
-                          ) : (
-                            <Badge bg="secondary">Inactive</Badge>
-                          )}
-                        </td>
-                        <td className="text-center">
-                          <Button
-                            variant="outline-primary"
-                            size="sm"
-                            className="me-1"
-                            onClick={() => navigate(`/students/${student.id}`)}
-                            title="View Details"
-                          >
-                            <i className="bi bi-eye"></i>
-                          </Button>
-                          <Button
-                            variant="outline-warning"
-                            size="sm"
-                            className="me-1"
-                            onClick={() => navigate(`/students/${student.id}/edit`)}
-                            title="Edit"
-                          >
-                            <i className="bi bi-pencil"></i>
-                          </Button>
-                          {student.isActive ? (
-                            <Button
-                              variant="outline-danger"
-                              size="sm"
-                              onClick={() => confirmDelete(student)}
-                              title="Deactivate"
-                            >
-                              <i className="bi bi-trash"></i>
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="outline-success"
-                              size="sm"
-                              onClick={() => handleActivate(student)}
-                              title="Activate"
-                            >
-                              <i className="bi bi-check-circle"></i>
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-
-                {/* Pagination */}
-                {totalPages > 1 && (
-                  <div className="d-flex justify-content-between align-items-center p-3">
-                    <div className="text-muted">
-                      Showing {currentPage * pageSize + 1} to {Math.min((currentPage + 1) * pageSize, totalElements)} of {totalElements} students
-                    </div>
-                    <Pagination className="mb-0">
-                      <Pagination.First 
-                        onClick={() => handlePageChange(0)} 
-                        disabled={currentPage === 0}
-                      />
-                      <Pagination.Prev 
-                        onClick={() => handlePageChange(currentPage - 1)} 
-                        disabled={currentPage === 0}
-                      />
-                      
-                      {[...Array(totalPages)].map((_, index) => (
-                        <Pagination.Item
-                          key={index}
-                          active={index === currentPage}
-                          onClick={() => handlePageChange(index)}
-                        >
-                          {index + 1}
-                        </Pagination.Item>
-                      ))}
-                      
-                      <Pagination.Next 
-                        onClick={() => handlePageChange(currentPage + 1)} 
-                        disabled={currentPage === totalPages - 1}
-                      />
-                      <Pagination.Last 
-                        onClick={() => handlePageChange(totalPages - 1)} 
-                        disabled={currentPage === totalPages - 1}
-                      />
-                    </Pagination>
-                  </div>
-                )}
-              </>
-            )}
-          </Card.Body>
-        </Card>
-
-        {/* Delete Confirmation Modal */}
-        <Modal show={showDeleteModal} onHide={() => setShowDeleteModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>Confirm Deactivation</Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {studentToDelete && (
-              <>
-                <p>Are you sure you want to deactivate this student?</p>
-                <div className="alert alert-warning">
-                  <strong>{getFullName(studentToDelete)}</strong>
-                  <br />
-                  Admission No: {studentToDelete.admissionNumber}
-                </div>
-                <p className="text-muted small">
-                  Note: The student will be marked as inactive but not permanently deleted. You can reactivate them later.
-                </p>
-              </>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button 
-              variant="secondary" 
-              onClick={() => setShowDeleteModal(false)}
-              disabled={deleting}
-            >
-              Cancel
-            </Button>
-            <Button 
-              variant="danger" 
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Deactivating...
-                </>
-              ) : (
-                <>
-                  <i className="bi bi-trash me-2"></i>
-                  Deactivate
-                </>
-              )}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-      </Container>
+        <Col md={3}>
+          <Form.Select aria-label={t('Status')} value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPage(0); }}>
+            <option value="active">{t('At the school')}</option>
+            <option value="inactive">{t('Left the school')}</option>
+            <option value="">{t('All')}</option>
+          </Form.Select>
         </Col>
       </Row>
-    </Layout>
+      <Card className="border-0 shadow-sm">
+        {!data?.content.length ? <Empty icon="bi-people">{t('No students')}</Empty> : (
+          <>
+            <Table responsive hover className="mb-0 align-middle">
+              <thead><tr><th>{t('Admission number')}</th><th>{t('Name')}</th><th>{t('Class')}</th><th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
+              <tbody>
+                {data.content.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.admissionNumber}</td>
+                    <td>
+                      <div className="d-flex align-items-center">
+                        <Avatar src={s.profilePicture} size={32} className="me-2" />
+                        <div><strong>{fullName(s)}</strong>{s.rollNumber && <div className="small text-muted">{t('Roll number')}: {s.rollNumber}</div>}</div>
+                      </div>
+                    </td>
+                    <td>{s.className || '-'}</td>
+                    <td><div>{s.phone || '-'}</div><div className="small text-muted">{s.email}</div></td>
+                    <td><Badge bg={s.isActive ? 'success' : 'secondary'}>{t(s.isActive ? 'Active' : 'Inactive')}</Badge></td>
+                    <td className="text-end text-nowrap">
+                      <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/students/${s.id}`)}>{t('View')}</Button>
+                      <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/students/${s.id}/edit`)}><i className="bi bi-pencil"></i></Button>
+                      {s.isActive
+                        ? <Button size="sm" variant="outline-danger" title={t('Deactivate')} aria-label={t('Deactivate')} onClick={() => setLeaving(s)}><i className="bi bi-person-dash"></i></Button>
+                        : <Button size="sm" variant="outline-success" title={t('Activate')} aria-label={t('Activate')} onClick={() => setActive(s, true)}><i className="bi bi-person-check"></i></Button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+            <Pager page={page} pages={data.totalPages} onChange={setPage} />
+          </>
+        )}
+      </Card>
+      <ConfirmDialog show={!!leaving} title={t('Deactivate {name}?', { name: fullName(leaving) })} confirm={t('Deactivate')} onHide={() => setLeaving(null)} onConfirm={() => leaving && setActive(leaving, false)}>
+        {t('The student can no longer sign in and disappears from class lists. Marks, fees and attendance are kept, and you can activate the student again.')}
+      </ConfirmDialog>
+    </Page>
   );
 };

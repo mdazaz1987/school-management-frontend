@@ -1,7 +1,8 @@
 import apiService from './api';
+import { Credential } from '../components/CredentialsModal';
 import { storedUser } from './session';
 import { uploadFile } from './uploads';
-import { Student, StudentCreateRequest, StudentUpdateRequest, PageResponse, PageRequest } from '../types';
+import { Student, StudentCreateRequest, StudentUpdateRequest, PageResponse } from '../types';
 
 // Helpers to build nested payloads expected by backend
 const buildAddress = (d: Partial<StudentCreateRequest | StudentUpdateRequest>) => {
@@ -69,24 +70,32 @@ const buildAcademicInfo = (d: Partial<StudentCreateRequest | StudentUpdateReques
   };
 };
 
-export const studentService = {
-  /**
-   * Get all students with pagination
-   */
-  async getAllStudents(params?: PageRequest): Promise<PageResponse<Student>> {
-    const page = await apiService.get<PageResponse<any>>('/students', params);
-    return {
-      ...page,
-      content: (page.content || []).map(normalizeStudent),
-    } as PageResponse<Student>;
-  },
+/** The part of the form that belongs to the student record, in the shape of the backend. */
+const studentFields = (d: Partial<StudentCreateRequest>) => ({
+  admissionNumber: d.admissionNumber,
+  admissionDate: d.admissionDate || undefined,
+  phone: d.phone,
+  dateOfBirth: d.dateOfBirth || undefined,
+  gender: d.gender || undefined,
+  bloodGroup: d.bloodGroup,
+  religion: d.religion,
+  nationality: d.nationality,
+  classId: d.classId,
+  rollNumber: d.rollNumber,
+  address: buildAddress(d),
+  parentInfo: buildParentInfo(d),
+  academicInfo: buildAcademicInfo(d),
+  aadhaarNumber: d.aadhaarNumber,
+  apaarId: d.apaarId,
+  birthCertificateNumber: d.birthCertificateNumber,
+  customFields: d.customFields,
+});
 
-  /**
-   * Get students by school ID
-   */
-  async getStudentsBySchool(schoolId: string): Promise<Student[]> {
-    const data = await apiService.get<any[]>(`/students/school/${schoolId}`);
-    return data.map(normalizeStudent);
+export const studentService = {
+  /** One page of the school's students, narrowed down by what is given. */
+  async list(params: { page: number; size: number; query?: string; classId?: string; active?: boolean }): Promise<PageResponse<Student>> {
+    const page = await apiService.get<PageResponse<any>>('/students', params);
+    return { ...page, content: (page.content || []).map(normalizeStudent) };
   },
 
   /**
@@ -146,111 +155,33 @@ export const studentService = {
    */
   async createStudentWithCredentials(options: {
     student: StudentCreateRequest;
-    passwordMode: 'CUSTOM' | 'GENERATE' | 'NONE';
+    /** Not given: one is made up. */
     studentPassword?: string;
-    parentPassword?: string;
-    sendEmailToStudent: boolean;
-    sendEmailToParents: boolean;
     createParentAccount?: boolean;
     parentAccountType?: 'father' | 'mother' | 'guardian';
-  }): Promise<{
-    student: Student;
-    credentialsCreated: Array<{
-      email: string;
-      password?: string;
-      role: string;
-      name: string;
-    }>;
-  }> {
-    // Split data into student and user objects as per new backend model
-    const studentPayload: any = {
-      admissionNumber: options.student.admissionNumber,
-      phone: options.student.phone,
-      dateOfBirth: options.student.dateOfBirth,
-      gender: options.student.gender,
-      bloodGroup: options.student.bloodGroup,
-      religion: options.student.religion,
-      nationality: options.student.nationality,
-      schoolId: options.student.schoolId,
-      classId: options.student.classId,
-      section: options.student.section,
-      rollNumber: options.student.rollNumber,
-      parentId: options.student.parentId,
-      address: buildAddress(options.student),
-      parentInfo: buildParentInfo(options.student),
-      academicInfo: buildAcademicInfo(options.student),
-      isActive: options.student.isActive !== undefined ? options.student.isActive : true,
-      admissionDate: options.student.admissionDate,
-      aadhaarNumber: options.student.aadhaarNumber,
-      apaarId: options.student.apaarId,
-      birthCertificateNumber: (options.student as any).birthCertificateNumber,
-      customFields: (options.student as any).customFields || undefined,
-    };
-
-    const userPayload: any = {
-      firstName: options.student.firstName,
-      lastName: options.student.lastName,
-      email: options.student.email,
-      schoolId: options.student.schoolId,
-      password: options.studentPassword,
-    };
-
-    const payload = {
-      student: studentPayload,
-      user: userPayload,
-      createParentAccount: options.createParentAccount ?? false,
-      parentAccountType: options.parentAccountType || 'father',
+    parentPassword?: string;
+    sendEmailToParents?: boolean;
+  }): Promise<{ student: Student; credentialsCreated: Credential[] }> {
+    const { firstName, lastName, email, schoolId } = options.student;
+    const response = await apiService.post<any>('/students', {
+      student: { ...studentFields(options.student), schoolId },
+      user: { firstName, lastName, email, schoolId, password: options.studentPassword },
+      createParentAccount: !!options.createParentAccount,
+      parentAccountType: options.parentAccountType,
       parentPassword: options.parentPassword,
-      sendEmailToParent: options.sendEmailToParents ?? false,
-    };
-
-    const resp = await apiService.post<any>('/students', payload);
-    
-    return {
-      student: normalizeStudent(resp.student as any),
-      credentialsCreated: resp.credentialsCreated || []
-    };
+      sendEmailToParent: !!options.sendEmailToParents,
+    });
+    return { student: normalizeStudent(response.student), credentialsCreated: response.credentialsCreated || [] };
   },
 
-  /**
-   * Update student (full update)
-   */
-  async updateStudent(id: string, data: Student): Promise<Student> {
-    const resp = await apiService.put<Student>(`/students/${id}`, data);
-    return normalizeStudent(resp as any);
-  },
+  /** Gives the father, mother or guardian a login, or adds the student to the one they have. */
+  addParentAccount: (id: string, parentAccountType: string) =>
+    apiService.post<{ credentialsCreated: Credential[] }>(`/students/${id}/parent-account`, { parentAccountType, sendEmailToParent: true }),
 
-  /**
-   * Partial update student
-   */
+  /** Changes what is given; the rest stays. */
   async partialUpdateStudent(id: string, data: StudentUpdateRequest): Promise<Student> {
-    const payload: any = {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      email: data.email,
-      phone: data.phone,
-      dateOfBirth: data.dateOfBirth,
-      gender: data.gender,
-      bloodGroup: data.bloodGroup,
-      religion: data.religion,
-      nationality: data.nationality,
-      classId: data.classId,
-      section: data.section,
-      rollNumber: data.rollNumber,
-      parentId: data.parentId,
-      address: buildAddress(data),
-      parentInfo: buildParentInfo(data),
-      academicInfo: buildAcademicInfo(data),
-      isActive: data.isActive,
-      active: data.isActive,
-      profilePicture: data.profilePicture,
-      aadhaarNumber: data.aadhaarNumber,
-      apaarId: data.apaarId,
-      birthCertificateNumber: (data as any).birthCertificateNumber,
-      customFields: (data as any).customFields,
-    };
-    const resp = await apiService.patch<Student>(`/students/${id}`, payload);
-    return normalizeStudent(resp as any);
+    const { firstName, lastName, email, isActive } = data;
+    return normalizeStudent(await apiService.patch<any>(`/students/${id}`, { ...studentFields(data), firstName, lastName, email, isActive }));
   },
 
   /**
@@ -278,20 +209,6 @@ export const studentService = {
       const refreshed = await this.getStudentById(id).catch(() => ({ id, isActive: false } as any));
       return normalizeStudent({ ...refreshed, isActive: false } as any);
     }
-  },
-
-  /**
-   * Transfer student to another class
-   */
-  async transferStudent(id: string, data: { newClassId: string; newSection?: string; newRollNumber?: string }): Promise<Student> {
-    return apiService.put<Student>(`/students/${id}/transfer`, data);
-  },
-
-  /**
-   * Get student profile (public info only)
-   */
-  async getStudentProfile(id: string): Promise<any> {
-    return apiService.get<any>(`/students/${id}/profile`);
   },
 
   getStudentDashboard(id: string): Promise<{

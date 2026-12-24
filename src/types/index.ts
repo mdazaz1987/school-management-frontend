@@ -295,6 +295,9 @@ export interface StudentUpdateRequest {
   aadhaarNumber?: string;
   apaarId?: string;
   birthCertificateNumber?: string;
+  admissionNumber?: string;
+  admissionDate?: string;
+  customFields?: Record<string, any>;
 }
 
 // Teacher types
@@ -346,49 +349,6 @@ export interface EmploymentInfo {
   bankName?: string;
   ifscCode?: string;
   panNumber?: string;
-}
-
-export interface TeacherCreateRequest {
-  employeeId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string;
-  dateOfBirth?: string;
-  gender?: string;
-  bloodGroup?: string;
-  nationality?: string;
-  maritalStatus?: string;
-  schoolId: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  highestDegree?: string;
-  university?: string;
-  yearOfPassing?: number;
-  certifications?: string[];
-  specializations?: string[];
-  percentage?: number;
-  designation?: string;
-  department?: string;
-  salary?: number;
-  employmentType?: string;
-  totalExperience?: number;
-  previousSchoolEmployment?: string;
-  achievements?: string[];
-  bankAccountNumber?: string;
-  bankName?: string;
-  ifscCode?: string;
-  panNumber?: string;
-  subjectIds?: string[];
-  classIds?: string[];
-  joiningDate?: string;
-  passwordMode?: 'GENERATE' | 'CUSTOM' | 'NONE';
-  teacherPassword?: string;
-  sendEmailToTeacher?: boolean;
-  customFields?: Record<string, any>;
 }
 
 // Class types
