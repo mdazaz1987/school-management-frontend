@@ -14,7 +14,7 @@ import { StatusBadge } from './StatusBadge';
 const STATUSES: Attendance['status'][] = ['PRESENT', 'ABSENT', 'LATE', 'HALF_DAY', 'EXCUSED'];
 
 /** Attendance of one student, with asking for a correction. Used by the student and by the parents. */
-export const AttendanceView: React.FC<{ studentId: string }> = ({ studentId }) => {
+export const AttendanceView: React.FC<{ studentId: string; readOnly?: boolean }> = ({ studentId, readOnly }) => {
   const { t } = useLang();
   const { rules, today } = useSchool();
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -73,7 +73,7 @@ export const AttendanceView: React.FC<{ studentId: string }> = ({ studentId }) =
       <Card className="border-0 shadow-sm mb-4">
         <Card.Header className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
           <Form.Control type="month" aria-label={t('Month')} style={{ maxWidth: 200 }} max={today.slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          <Button size="sm" variant="outline-primary" onClick={() => ask(today)}>{t('Ask for a correction')}</Button>
+          {!readOnly && <Button size="sm" variant="outline-primary" onClick={() => ask(today)}>{t('Ask for a correction')}</Button>}
         </Card.Header>
         {days.loading ? <Loading /> : records.length === 0 ? (
           <Empty icon="bi-calendar-check">{t('No attendance in this month')}</Empty>
@@ -88,7 +88,7 @@ export const AttendanceView: React.FC<{ studentId: string }> = ({ studentId }) =
                   <td><StatusBadge status={r.status} /></td>
                   <td>{r.remarks || '-'}</td>
                   <td className="text-end">
-                    {r.status !== 'PRESENT' && <Button size="sm" variant="link" onClick={() => ask(r.date)}>{t('Ask for a correction')}</Button>}
+                    {!readOnly && r.status !== 'PRESENT' && <Button size="sm" variant="link" onClick={() => ask(r.date)}>{t('Ask for a correction')}</Button>}
                   </td>
                 </tr>
               ))}

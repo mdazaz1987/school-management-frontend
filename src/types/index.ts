@@ -395,6 +395,8 @@ export interface TeacherCreateRequest {
 export interface SchoolClass {
   id: string;
   className: string;
+  /** Class with section. */
+  fullClassName?: string;
   name?: string;
   grade?: string;
   section: string;

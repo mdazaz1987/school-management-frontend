@@ -306,7 +306,7 @@ export const teacherService = {
     return apiService.put(`/teacher/attendance/${attendanceId}`, attendance);
   },
 
-  async checkAttendanceAuthorization(classId: string, date: string): Promise<{ allowed: boolean; firstPeriod?: any }> {
+  async checkAttendanceAuthorization(classId: string, date: string): Promise<{ allowed: boolean; rule?: string; firstPeriod?: any }> {
     const params = new URLSearchParams({ date });
     return apiService.get(`/teacher/classes/${classId}/attendance/authorization?${params.toString()}`);
   },

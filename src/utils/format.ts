@@ -82,3 +82,9 @@ export function saveBlob(blob: Blob, filename: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** A class with its section, such as "5 - A". */
+export function classLabel(c?: { fullClassName?: string; className?: string; name?: string; grade?: string; section?: string } | null): string {
+  if (!c) return '';
+  return c.fullClassName || [c.className || c.name || c.grade, c.section].filter(Boolean).join(' - ');
+}
