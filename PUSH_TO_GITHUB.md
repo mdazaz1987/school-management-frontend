@@ -174,7 +174,7 @@ git config user.email
 
 # Update if needed
 git config user.name "Mohammad Azaz"
-git config user.email "rahat.azaz1@gmail.com"
+git config user.email "you@example.com"
 ```
 
 ---
