@@ -1,5 +1,6 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { API_ORIGIN, API_URL } from '../config';
+import { PageResponse } from '../types';
 import { activeSchoolId } from './session';
 
 /** Turns an address the backend gives ("/api/...") into one the browser can load. */
@@ -83,3 +84,9 @@ class ApiService {
 
 export const apiService = new ApiService();
 export default apiService;
+
+/** One page of a list, whichever way the server writes the numbers. */
+export function toPage<T>(raw: any, map: (item: any) => T = (x) => x): PageResponse<T> {
+  const { content = [], page = raw } = raw || {};
+  return { content: content.map(map), totalElements: page.totalElements ?? content.length, totalPages: page.totalPages ?? 1, number: page.number ?? 0, size: page.size ?? content.length };
+}

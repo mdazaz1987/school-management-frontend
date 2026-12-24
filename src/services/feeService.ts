@@ -46,6 +46,7 @@ const toPayload = (data: Partial<Fee>) => ({
   academicYear: data.academicYear,
   feeItems: data.feeItems,
   remarks: data.discountReason,
+  status: data.status,
 });
 
 const list = async (url: string, params?: any) => ((await apiService.get<any[]>(url, params)) || []).map(normalizeFee);

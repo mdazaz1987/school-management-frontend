@@ -728,6 +728,7 @@ export const byEnglishText: Record<string, [string, string]> = {
   'View all': ['सब देखें', 'سب دیکھیں'],
   'Waiting for you': ['आपके पास लंबित', 'آپ کے پاس زیر التوا'],
   'Waived': ['माफ़', 'معاف'],
+  'Waived: nothing has to be paid': ['माफ़: कुछ नहीं देना है', 'معاف: کچھ ادا نہیں کرنا'],
   'Website': ['वेबसाइट', 'ویب سائٹ'],
   'Wednesday': ['बुधवार', 'بدھ'],
   'Weekly off': ['साप्ताहिक अवकाश', 'ہفتہ وار تعطیل'],

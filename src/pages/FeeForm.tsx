@@ -59,7 +59,8 @@ export const FeeForm: React.FC = () => {
     setSaving(t('Saving...'));
     try {
       if (id) {
-        await feeService.update(id, form);
+        // The items no longer add up when the amount was changed
+        await feeService.update(id, form.amount === data?.fee?.amount ? form : { ...form, feeItems: undefined });
       } else if (target === 'student') {
         await feeService.create({ ...form, studentId: student!.id, classId: student!.classId });
       } else {
@@ -119,6 +120,12 @@ export const FeeForm: React.FC = () => {
               {terms.length ? select('term', 'Term', terms, { md: 4, empty: 'None' }) : input('term', 'Term', { md: 4 })}
               {input('academicYear', 'Academic year', { md: 4 })}
             </Row>
+            {data.fee && !data.fee.paidAmount && (
+              <Form.Check
+                type="switch" id="waived" className="mb-3" label={t('Waived: nothing has to be paid')} checked={form.status === 'WAIVED'}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.checked ? 'WAIVED' : 'PENDING' }))}
+              />
+            )}
             {suggestion && (
               <Button variant="link" className="p-0 mb-2" onClick={() => setForm((f) => ({ ...f, amount: suggestion }))}>
                 {t('Use the fee of the class: {amount}', { amount: money(suggestion) })}

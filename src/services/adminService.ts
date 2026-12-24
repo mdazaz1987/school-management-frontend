@@ -1,5 +1,5 @@
-import apiService from './api';
-import { PageResponse, UserRole } from '../types';
+import apiService, { toPage } from './api';
+import { UserRole } from '../types';
 
 export interface AdminStats {
   totalStudents: number;
@@ -63,8 +63,8 @@ export const adminService = {
     }
   },
 
-  listUsers: (params: { page?: number; size?: number; role?: string; isActive?: boolean }) =>
-    apiService.get<PageResponse<UserAccount>>('/admin/users', params),
+  listUsers: async (params: { page?: number; size?: number; role?: string; isActive?: boolean }) =>
+    toPage<UserAccount>(await apiService.get<any>('/admin/users', params)),
   createUser: (data: UserAccountInput) => apiService.post<any>('/admin/users', data),
   updateUser: (id: string, data: Partial<UserAccountInput>) => apiService.put<any>(`/admin/users/${id}`, data),
   setUserActive: (id: string, active: boolean) =>
