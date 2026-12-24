@@ -5,7 +5,9 @@ pipeline {
         APP_PORT = '4001'
         DEPLOY_DIR = '/var/www/school-frontend'
         APP_NAME = 'school-management-frontend'
-        REACT_APP_API_URL = 'http://141.148.218.230:9090/api'  // Backend API URL
+        // Leave empty to use port 9090 of the server the site is opened from.
+        // Set SMS_API_URL in Jenkins when the backend has another address.
+        REACT_APP_API_URL = "${env.SMS_API_URL ?: ''}"
         PATH = "/usr/local/bin:/usr/bin:/bin:${env.PATH}"  // Ensure node/npm are in PATH
     }
     
@@ -70,6 +72,13 @@ pipeline {
         }
         
         stage('Deploy to Oracle Cloud') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Deploying application to Oracle Cloud...'
                 script {
@@ -154,6 +163,13 @@ pipeline {
         }
         
         stage('Health Check') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Performing application health check...'
                 script {
@@ -220,6 +236,13 @@ pipeline {
         }
         
         stage('Cleanup Old Builds') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Cleaning up old backup builds...'
                 sh """
@@ -240,7 +263,7 @@ pipeline {
         
         success {
             echo '✅ Pipeline completed successfully!'
-            echo "Frontend deployed and running on port ${APP_PORT}"
+            echo "Build finished for ${env.GIT_BRANCH} (only develop is deployed, on port ${APP_PORT})"
             
             // Send success notification (optional)
             script {

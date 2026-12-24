@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { byEnglishText } from '../i18n/byEnglishText';
 
 type Dict = Record<string, string>;
 
@@ -246,7 +247,7 @@ const en: Dict = {
   'nav.photo_gallery': 'Photo Gallery',
   'nav.holidays': 'Holidays',
 
-  'admin.reports.subtitle': 'Download Class, Teacher and Finance summaries (CSV). Excel/PDF coming next.',
+  'admin.reports.subtitle': 'Download Class, Teacher and Finance summaries (CSV).',
   'admin.reports.class_stats': 'Class-wise Statistics',
   'admin.reports.teacher_report': 'Teacher Report',
   'admin.reports.finance_summary': 'Finance Summary',
@@ -412,7 +413,7 @@ const en: Dict = {
 
   // Student Timetable
   'timetable.student.title': 'My Timetable',
-  'timetable.student.subtitle': 'Your weekly class schedule for Academic Year 2024-2025',
+  'timetable.student.subtitle': 'Your weekly class schedule',
   'timetable.student.today_holiday': 'Today is a declared holiday. Regular classes are not held.',
   'timetable.student.info': 'This is your class section timetable for the current academic year.',
   'table.time': 'Time',
@@ -661,7 +662,7 @@ const hi: Dict = {
   'nav.photo_gallery': 'फोटो गैलरी',
   'nav.holidays': 'अवकाश',
 
-  'admin.reports.subtitle': 'कक्षा, शिक्षक और वित्त सारांश (CSV) डाउनलोड करें। एक्सेल/पीडीएफ जल्द ही।',
+  'admin.reports.subtitle': 'कक्षा, शिक्षक और वित्त सारांश (CSV) डाउनलोड करें।',
   'admin.reports.class_stats': 'कक्षा-वार सांख्यिकी',
   'admin.reports.teacher_report': 'शिक्षक रिपोर्ट',
   'admin.reports.finance_summary': 'वित्त सारांश',
@@ -1005,7 +1006,7 @@ const ur: Dict = {
   'nav.photo_gallery': 'فوٹو گیلری',
   'nav.holidays': 'چھٹیاں',
 
-  'admin.reports.subtitle': 'کلاس، استاد اور مالی خلاصے (CSV) ڈاؤن لوڈ کریں۔ ایکسل/پی ڈی ایف جلد آرہے ہیں۔',
+  'admin.reports.subtitle': 'کلاس، استاد اور مالی خلاصے (CSV) ڈاؤن لوڈ کریں۔',
   'admin.reports.class_stats': 'کلاس وار اعدادوشمار',
   'admin.reports.teacher_report': 'استاد رپورٹ',
   'admin.reports.finance_summary': 'مالی خلاصہ',
@@ -1080,6 +1081,11 @@ const ur: Dict = {
   'student.quizzes.avg': 'اوسط {avg}%',
   'student.quizzes.top': 'سرفہرست {top}%',
 };
+
+for (const [text, [hindi, urdu]] of Object.entries(byEnglishText)) {
+  hi[text] = hindi;
+  ur[text] = urdu;
+}
 
 const dicts: Record<Lang, Dict> = { en, hi, ur };
 
