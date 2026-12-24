@@ -96,7 +96,9 @@ class ApiService {
     this.api.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        // A 401 from the login call means a wrong password: let the login page show the message
+        const isLoginCall = error.config?.url?.endsWith('/auth/login');
+        if (error.response?.status === 401 && !isLoginCall) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           window.location.href = '/login';

@@ -1,6 +1,18 @@
 import apiService from './api';
 import { AuthResponse, LoginRequest, RegisterRequest, User } from '../types';
 
+// True when the token is missing, unreadable or past its expiry time
+function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(base64));
+    return typeof exp === 'number' && exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 export const authService = {
   async login(credentials: LoginRequest): Promise<{ user: User; token: string; passwordChangeRequired?: boolean }> {
     // First, login to get token
@@ -66,6 +78,12 @@ export const authService = {
   },
 
   getStoredUser(): User | null {
+    // An expired login must lead to the login page, not to pages with no data
+    if (isTokenExpired(localStorage.getItem('token'))) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      return null;
+    }
     const userStr = localStorage.getItem('user');
     return userStr ? JSON.parse(userStr) : null;
   },
