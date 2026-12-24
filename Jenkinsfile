@@ -8,6 +8,7 @@ pipeline {
         // Leave empty to use port 9090 of the server the site is opened from.
         // Set SMS_API_URL in Jenkins when the backend has another address.
         REACT_APP_API_URL = "${env.SMS_API_URL ?: ''}"
+        // Build e-mails go to SMS_NOTIFY_EMAIL (set it in Jenkins), else to Jenkins' own default recipients.
         PATH = "/usr/local/bin:/usr/bin:/bin:${env.PATH}"  // Ensure node/npm are in PATH
     }
     
@@ -114,6 +115,8 @@ pipeline {
                         # Copy new build
                         echo "Copying new build files..."
                         cp -r build ${DEPLOY_DIR}/
+                        # Settings of this server, if any, win over the empty ones in the build
+                        [ -f "${DEPLOY_DIR}/config.js" ] && cp "${DEPLOY_DIR}/config.js" "${DEPLOY_DIR}/build/config.js"
                         
                         # Check if serve is installed
                         if ! which serve > /dev/null 2>&1; then
@@ -278,7 +281,7 @@ pipeline {
                             <p><strong>Application URL:</strong> http://localhost:${APP_PORT}</p>
                             <p><strong>Build URL:</strong> <a href='${env.BUILD_URL}'>${env.BUILD_URL}</a></p>
                         """,
-                        to: 'rahat.azaz1@gmail.com',
+                        to: env.SMS_NOTIFY_EMAIL ?: '$DEFAULT_RECIPIENTS',
                         mimeType: 'text/html'
                     )
                 } catch (Exception e) {
@@ -320,7 +323,7 @@ pipeline {
                             <p><strong>Branch:</strong> ${env.GIT_BRANCH}</p>
                             <p><strong>Console Output:</strong> <a href='${env.BUILD_URL}console'>${env.BUILD_URL}console</a></p>
                         """,
-                        to: 'rahat.azaz1@gmail.com',
+                        to: env.SMS_NOTIFY_EMAIL ?: '$DEFAULT_RECIPIENTS',
                         mimeType: 'text/html'
                     )
                 } catch (Exception e) {
