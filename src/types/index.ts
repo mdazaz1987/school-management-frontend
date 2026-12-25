@@ -100,6 +100,26 @@ export interface SchoolRules {
   certificateNumberFormat: string;
   certificateTemplates: CertificateTemplate[];
   parentMessagesEnabled: boolean;
+  /** In order, without section: LKG, UKG, 1, 2. */
+  classNames: string[];
+  lessonMinutes: number;
+}
+
+/** How far a new school goes; decides the classes it starts with. */
+export type SchoolLevel = 'PRIMARY' | 'MIDDLE' | 'HIGH' | 'SENIOR_SECONDARY';
+
+/** A class whose name is not in the standard form. */
+export interface UntidyClass {
+  id: string;
+  academicYear?: string;
+  students: number;
+  oldClass: string;
+  oldSection?: string;
+  newClass?: string;
+  newSection?: string;
+  newName?: string;
+  /** Why it cannot be renamed by itself. */
+  problem?: string;
 }
 
 /** A certificate parents can ask for; the text holds {name}, {class} and the like. */

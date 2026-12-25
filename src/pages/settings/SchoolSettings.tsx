@@ -12,6 +12,7 @@ import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
 import { CertificateTemplate, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { formatDate, readable, shortTime } from '../../utils/format';
+import { schoolDay } from '../../utils/schoolDay';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
@@ -108,6 +109,7 @@ const Academic: React.FC<PartProps> = (props) => {
   const { rules, school } = props;
   const saver = useSaver();
   const { form, change, input, select } = useConfig(props, {
+    classes: (rules.classNames || []).join('\n'),
     academicYear: school.configuration?.academicYear || '', academicYearStartMonth: String(school.configuration?.academicYearStartMonth || rules.academicYearStartMonth),
   });
   const [bands, setBands] = useState((form.gradeScale || []).map((b) => ({ grade: b.grade, min: String(b.minPercentage) })));
@@ -116,6 +118,7 @@ const Academic: React.FC<PartProps> = (props) => {
     <Form onSubmit={(e) => {
       e.preventDefault();
       saver.run(() => props.save({ configuration: {
+        classNames: String(form.classes).split('\n').map((x) => x.trim()).filter(Boolean),
         academicYear: form.academicYear, academicYearStartMonth: Number(form.academicYearStartMonth), passPercentage: form.passPercentage,
         lateSubmissionGraceDays: form.lateSubmissionGraceDays, gradeScale: bands.map((b) => ({ grade: b.grade.trim(), minPercentage: Number(b.min) })),
       } }));
@@ -125,6 +128,9 @@ const Academic: React.FC<PartProps> = (props) => {
           {select('academicYearStartMonth', 'Starts in', MONTHS, { md: 6 })}
           {input('academicYear', 'Current academic year', { placeholder: rules.academicYear, hint: 'Leave empty to follow the calendar.' })}
         </Row>
+      </Section>
+      <Section title="Classes" hint="The section is entered with each class. The app makes the name from both, such as LKG-A.">
+        <Row>{input('classes', 'Classes of the school, in order', { md: 6, rows: 8, required: true, hint: 'One per line, without the section, for example LKG or 1' })}</Row>
       </Section>
       <Section title="Marks and grades" hint="The lowest grade starts at 0%.">
         <Row>
@@ -155,13 +161,14 @@ const Days: React.FC<PartProps> = (props) => {
     halfDayPercent: Math.round((own?.halfDayValue ?? props.rules.halfDayValue) * 100),
     ...Object.fromEntries(['workingStartTime', 'workingEndTime', 'defaultBreakStartTime', 'defaultBreakEndTime'].map((k) => [k, shortTime((own as any)?.[k])])),
   });
+  const plan = schoolDay(form, Number(form.lessonMinutes));
   const zones = codes('timeZone');
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { timezone, weekendDays, holidays, workingStartTime, workingEndTime, defaultBreakStartTime, defaultBreakEndTime, maxDailyMinutes, attendanceMarkedBy, minAttendancePercentage, lateCountsAsPresent } = form;
+      const { timezone, weekendDays, holidays, workingStartTime, workingEndTime, defaultBreakStartTime, defaultBreakEndTime, lessonMinutes, maxDailyMinutes, attendanceMarkedBy, minAttendancePercentage, lateCountsAsPresent } = form;
       saver.run(() => props.save({ configuration: {
-        timezone, weekendDays, holidays, workingStartTime, workingEndTime, defaultBreakStartTime, defaultBreakEndTime, maxDailyMinutes,
+        timezone, weekendDays, holidays, workingStartTime, workingEndTime, defaultBreakStartTime, defaultBreakEndTime, lessonMinutes, maxDailyMinutes,
         attendanceMarkedBy, minAttendancePercentage, lateCountsAsPresent, halfDayValue: form.halfDayPercent / 100,
       } }));
     }}>
@@ -174,12 +181,19 @@ const Days: React.FC<PartProps> = (props) => {
               {input('workingEndTime', 'School ends at', { type: 'time' })}
               {input('defaultBreakStartTime', 'Break starts at', { type: 'time' })}
               {input('defaultBreakEndTime', 'Break ends at', { type: 'time' })}
+              {input('lessonMinutes', 'Minutes per lesson', { type: 'number', min: 10, max: 240, required: true })}
               {input('maxDailyMinutes', 'Most lesson minutes in a day', { type: 'number', min: 60, max: 1440, required: true })}
               {input('timezone', 'Time zone', { required: true, list: 'zones' })}
               <datalist id="zones">{zones.map((z) => <option key={z} value={z} />)}</datalist>
             </Row>
           </Col>
         </Row>
+        {plan.length > 0 && (
+          <div className="mb-3">
+            <div className="mb-1">{t('{count} lessons a day. A new timetable begins with them.', { count: plan.filter((p) => !p.isBreak).length })}</div>
+            {plan.map((p) => <Badge key={p.startTime} bg={p.isBreak ? 'secondary' : 'primary'} className="me-1 mb-1 fw-normal">{p.isBreak && `${t('Break')} `}{p.startTime}-{p.endTime}</Badge>)}
+          </div>
+        )}
         <p className="mb-1">{t('Holidays')}: <Link to="/admin/calendar">{t('Enter them in the calendar')}</Link></p>
         {form.holidays?.map((day) => (
           <Badge key={day} bg="secondary" className="me-2">
