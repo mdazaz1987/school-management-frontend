@@ -26,8 +26,9 @@ export const Login: React.FC = () => {
     setBusy(true);
     try {
       await login(email.trim(), password);
-    } catch (err) {
-      setError(errorText(err, t('Sign-in failed. Check your email and password.')));
+    } catch (err: any) {
+      const minutes = err?.response?.status === 429 && /\d+/.exec(err.response.data?.message || '')?.[0];
+      setError(minutes ? t('Too many wrong passwords. Try again in {minutes} minutes, or ask the school office for a new password.', { minutes }) : errorText(err, t('Sign-in failed. Check your email and password.')));
       setBusy(false);
     }
   };

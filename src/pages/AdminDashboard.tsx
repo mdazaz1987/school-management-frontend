@@ -13,10 +13,11 @@ import { leaveService } from '../services/leaveService';
 import { notificationService } from '../services/notificationService';
 import { reportService } from '../services/reportService';
 import { subjectService } from '../services/subjectService';
+import { BackupWarning } from './settings/BackupSettings';
 import { formatDateTime, formatPercent } from '../utils/format';
 
 export const AdminDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { money, school } = useSchool();
   const navigate = useNavigate();
@@ -47,6 +48,7 @@ export const AdminDashboard: React.FC = () => {
       error={error}
       loading={loading}
     >
+      {hasRole('SUPER_ADMIN') && <BackupWarning onOpen={() => navigate('/settings?tab=backups')} />}
       {data && (
         <Row className="g-3 mb-4">
           <Col sm={6} xl={3}><StatCard label={t('nav.students')} value={data.stats.totalStudents} icon="bi-people" onClick={() => navigate('/students')} /></Col>
