@@ -1,5 +1,4 @@
-import apiService from './api';
-import { saveBlob } from '../utils/format';
+import apiService, { resolveUrl } from './api';
 
 export interface Backup {
   name: string;
@@ -23,7 +22,15 @@ export interface BackupStatus {
 export const backupService = {
   status: () => apiService.get<BackupStatus>('/admin/backups'),
   create: () => apiService.post<Backup>('/admin/backups'),
-  download: async (name: string) => saveBlob(await apiService.blob(`/admin/backups/${name}`), name),
+  /** The browser saves the file itself: loading it into the page first fails when the computer's disk is nearly full. */
+  download: async (name: string) => {
+    const { url } = await apiService.post<{ url: string }>(`/admin/backups/${name}/download-link`);
+    const link = document.createElement('a');
+    link.href = resolveUrl(url);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  },
   restore: (name: string, password: string) =>
     apiService.post<{ message: string }>(`/admin/backups/${name}/restore`, { password }),
 };
