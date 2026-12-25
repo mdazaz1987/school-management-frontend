@@ -1,105 +1,115 @@
-import React from 'react';
-import { Button, Card, Col, Row, Table } from 'react-bootstrap';
+import React, { useState } from 'react';
+import { Alert, Button, Form } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../components/Page';
-import { StatusBadge } from '../components/StatusBadge';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { resolveUrl } from '../services/api';
 import { feeService } from '../services/feeService';
 import { studentService } from '../services/studentService';
+import { Fee, FeePayment, Student } from '../types';
+import { amountInWords } from '../utils/amountInWords';
 import { formatDate, fullName, readable } from '../utils/format';
+
+/** Every payment has a receipt of its own. Fees paid in older versions have no list of payments: they were paid in one go. */
+function paymentsOf(fee: Fee): FeePayment[] {
+  if (fee.payments?.length) return fee.payments;
+  if (!fee.paidAmount) return [];
+  return [{ amount: fee.paidAmount, method: fee.paymentMethod, receiptNumber: fee.receiptNumber, date: fee.paidDate || '' }];
+}
+
+const Receipt: React.FC<{ fee: Fee; student: Student; payment: FeePayment; paidSoFar: number }> = ({ fee, student, payment, paidSoFar }) => {
+  const { t } = useLang();
+  const { school, rules, money } = useSchool();
+  const a = school?.address;
+  const parents = student.parentInfo;
+  const name = [fee.feeDescription || t(readable(fee.feeType)), fee.term && `(${fee.term})`].filter(Boolean).join(' ');
+  const whole = payment.amount === fee.netAmount;
+  const rows: [string, number][] = whole
+    ? [
+      ...(fee.feeItems?.length ? fee.feeItems.map((i): [string, number] => [i.itemName, i.itemAmount]) : [[name, fee.amount] as [string, number]]),
+      ...(fee.discountAmount ? [[t('Discount'), -fee.discountAmount] as [string, number]] : []),
+    ]
+    : [[`${name} - ${t('part payment')}`, payment.amount]];
+  // The amounts include the tax; it is only shown separately
+  const tax = rules?.gstin && rules.gstRate ? payment.amount - payment.amount / (1 + rules.gstRate) : 0;
+  const details: [string, string | undefined][] = [
+    ['Transaction ID', payment.transactionId], ['Transaction date', formatDate(payment.date)],
+    ['Name of the student', fullName(student)], ['Receipt number', payment.receiptNumber],
+    ['Father', parents?.fatherName || (parents?.motherName ? '' : parents?.guardianName)], ['Admission number', student.admissionNumber],
+    ['Mother', parents?.motherName], ['Class', student.className],
+    ['Roll number', student.rollNumber], ['Academic year', fee.academicYear || rules?.academicYear],
+  ];
+  return (
+    <article className="paper fee-receipt" data-bs-theme="light">
+      <header>
+        <div className="receipt-logo">{school?.logo && <img src={resolveUrl(school.logo)} alt="" />}</div>
+        <div className="receipt-school">
+          <h1>{school?.name}</h1>
+          <strong>{[[a?.street, a?.city, a?.state].filter(Boolean).join(', '), a?.zipCode].filter(Boolean).join(' - ')}</strong>
+          {rules?.gstin && <div>{t('Tax number')}: {rules.gstin}</div>}
+        </div>
+      </header>
+      <h2>{t('Fee receipt')}</h2>
+      <dl>
+        {details.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value || '-'}</dd></div>)}
+      </dl>
+      <table>
+        <thead><tr><th className="receipt-number">{t('S. no.')}</th><th>{t('Particulars')}</th><th className="receipt-amount">{t('Amount')}</th></tr></thead>
+        <tbody>
+          {rows.map(([label, amount], i) => <tr key={i}><td>{i + 1}</td><td>{label}</td><td>{money(amount)}</td></tr>)}
+          <tr><th colSpan={2} className="text-end">{t('Total amount')}</th><th>{money(payment.amount)}</th></tr>
+          {tax > 0 && <tr><td colSpan={2} className="text-end">{t('Includes tax of {rate}%', { rate: Math.round((rules?.gstRate || 0) * 10000) / 100 })}</td><td>{money(tax)}</td></tr>}
+          <tr><th colSpan={3}>{t('Received amount in words')}: {amountInWords(payment.amount, rules?.currency)}</th></tr>
+        </tbody>
+      </table>
+      <p>
+        {payment.method && <>{t('Received by {method}', { method: t(readable(payment.method)) })}<br /></>}
+        {[payment.transactionId && `${t('Reference')}: ${payment.transactionId}`, payment.date && `${t('Date')}: ${formatDate(payment.date)}`].filter(Boolean).join(', ')}
+        {!whole && <><br />{t('Fee')}: {money(fee.netAmount)}, {t('Paid so far')}: {money(paidSoFar)}, {t('Balance')}: {money(Math.max(0, fee.netAmount - paidSoFar))}</>}
+      </p>
+      <div className="receipt-sign">{t('Cashier / Manager')}</div>
+      {rules?.receiptNote && <footer>{t('Note')}: {rules.receiptNote}</footer>}
+    </article>
+  );
+};
 
 export const FeeReceipt: React.FC = () => {
   const { id = '' } = useParams();
   const { t } = useLang();
-  const { school, rules, money } = useSchool();
+  const { money } = useSchool();
   const navigate = useNavigate();
+  const [chosen, setChosen] = useState<number | null>(null);
   const { data, loading, error } = useLoad(async () => {
     const fee = await feeService.getById(id);
     return { fee, student: await studentService.getStudentById(fee.studentId) };
   }, [id]);
-  const fee = data?.fee;
-  const student = data?.student;
-  const a = school?.address;
-  const items = fee?.feeItems?.length ? fee.feeItems : fee ? [{ itemName: fee.feeDescription || t(readable(fee.feeType)), itemAmount: fee.amount }] : [];
-  // The amounts include the tax; it is only shown separately
-  const tax = fee && rules?.gstin && rules.gstRate ? fee.netAmount - fee.netAmount / (1 + rules.gstRate) : 0;
+  const payments = data ? paymentsOf(data.fee) : [];
+  const shown = chosen ?? payments.length - 1;
+  const payment = payments[shown];
+  // Counted back from the total, which may hold more than the list of payments
+  const later = payments.slice(shown + 1).reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <Page
       title={<span className="d-print-none">{t('Receipt')}</span>}
       actions={
         <>
+          {payments.length > 1 && (
+            <Form.Select className="w-auto" aria-label={t('Payment')} value={shown} onChange={(e) => setChosen(Number(e.target.value))}>
+              {payments.map((p, i) => <option key={i} value={i}>{[formatDate(p.date), money(p.amount), p.receiptNumber].filter(Boolean).join(' • ')}</option>)}
+            </Form.Select>
+          )}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>
-          <Button onClick={() => window.print()}><i className="bi bi-printer me-2"></i>{t('Print')}</Button>
+          <Button disabled={!payment} onClick={() => window.print()}><i className="bi bi-printer me-2"></i>{t('Print')}</Button>
         </>
       }
       error={error}
       loading={loading}
     >
-      {fee && student && (
-        <Card className="border-0 shadow-sm" style={{ maxWidth: 800 }}>
-          <Card.Body className="p-4">
-            <div className="d-flex align-items-center gap-3 border-bottom pb-3 mb-3">
-              {school?.logo && <img src={resolveUrl(school.logo)} alt="" height={64} />}
-              <div className="flex-grow-1">
-                <h4 className="mb-0">{school?.name}</h4>
-                <div className="small text-muted">{[a?.street, a?.city, a?.state, a?.zipCode, a?.country].filter(Boolean).join(', ')}</div>
-                <div className="small text-muted">{[school?.contactInfo?.phone, school?.contactInfo?.email].filter(Boolean).join(' • ')}</div>
-                {rules?.gstin && <div className="small text-muted">{t('Tax number')}: {rules.gstin}</div>}
-              </div>
-              <h5 className="mb-0 text-uppercase">{t('Fee receipt')}</h5>
-            </div>
-            <Row className="mb-3">
-              <Col xs={7}>
-                <div><strong>{fullName(student)}</strong></div>
-                <div>{t('Class')}: {student.className || '-'}</div>
-                <div>{t('Admission number')}: {student.admissionNumber}</div>
-              </Col>
-              <Col xs={5} className="text-end">
-                <div>{t('Receipt number')}: <strong>{fee.receiptNumber || '-'}</strong></div>
-                <div>{t('Date')}: {formatDate(fee.paidDate || fee.payments[fee.payments.length - 1]?.date)}</div>
-                <div>{[fee.term, fee.academicYear].filter(Boolean).join(' • ')}</div>
-              </Col>
-            </Row>
-            <Table bordered>
-              <thead><tr><th>{t('Description')}</th><th className="text-end">{t('Amount')}</th></tr></thead>
-              <tbody>
-                {items.map((i, n) => <tr key={n}><td>{i.itemName}</td><td className="text-end">{money(i.itemAmount)}</td></tr>)}
-                {!!fee.discountAmount && <tr><td>{t('Discount')}</td><td className="text-end">- {money(fee.discountAmount)}</td></tr>}
-                <tr><th>{t('Total')}</th><th className="text-end">{money(fee.netAmount)}</th></tr>
-                {tax > 0 && <tr><td>{t('Includes tax of {rate}%', { rate: Math.round((rules?.gstRate || 0) * 10000) / 100 })}</td><td className="text-end">{money(tax)}</td></tr>}
-              </tbody>
-            </Table>
-            {fee.payments.length > 0 && (
-              <Table size="sm">
-                <thead><tr><th>{t('Payment')}</th><th>{t('Method')}</th><th>{t('Reference')}</th><th>{t('Receipt number')}</th><th className="text-end">{t('Amount')}</th></tr></thead>
-                <tbody>
-                  {fee.payments.map((p, n) => (
-                    <tr key={n}>
-                      <td>{formatDate(p.date)}</td><td>{t(readable(p.method))}</td><td>{p.transactionId || '-'}</td><td>{p.receiptNumber || '-'}</td>
-                      <td className="text-end">{money(p.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-            <div className="d-flex justify-content-between align-items-end mt-4">
-              <div>
-                <div>{t('Paid')}: <strong>{money(fee.paidAmount)}</strong></div>
-                <div>{t('Balance')}: <strong>{money(fee.balance)}</strong></div>
-                <StatusBadge status={fee.status} />
-              </div>
-              <div className="text-center" style={{ minWidth: 200 }}>
-                {rules?.principalSignatureUrl && <img src={resolveUrl(rules.principalSignatureUrl)} alt="" height={48} />}
-                <div className="border-top pt-1">{rules?.principalName || t('Signature')}</div>
-              </div>
-            </div>
-          </Card.Body>
-        </Card>
-      )}
+      {data && !payment && <Alert variant="info">{t('Nothing has been paid for this fee yet.')}</Alert>}
+      {data && payment && <Receipt fee={data.fee} student={data.student} payment={payment} paidSoFar={(data.fee.paidAmount || 0) - later} />}
     </Page>
   );
 };
