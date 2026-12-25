@@ -1,6 +1,6 @@
 import apiService from './api';
 import { uploadFile } from './uploads';
-import { PublicSchool, School } from '../types';
+import { PublicSchool, School, SchoolLevel } from '../types';
 
 export interface EmailConfig {
   smtpHost?: string;
@@ -16,7 +16,7 @@ export interface EmailConfig {
 
 export const schoolService = {
   list: () => apiService.get<School[]>('/admin/schools'),
-  create: (data: Partial<School>) => apiService.post<School>('/admin/schools', data),
+  create: (data: Partial<School>, level: SchoolLevel) => apiService.post<School>(`/admin/schools?level=${level}`, data),
   update: (id: string, data: Partial<School>) => apiService.put<School>(`/admin/schools/${id}`, data),
   remove: (id: string) => apiService.delete<void>(`/admin/schools/${id}`),
 

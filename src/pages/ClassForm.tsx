@@ -12,7 +12,7 @@ import { classService } from '../services/classService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
 import { SchoolClass } from '../types';
-import { fullName } from '../utils/format';
+import { classLabel, fullName } from '../utils/format';
 
 const FEE_PERIODS = [{ value: 'ANNUAL', label: 'Annual' }, { value: 'TERM', label: 'Term' }, { value: 'MONTHLY', label: 'Monthly' }];
 
@@ -25,7 +25,8 @@ export const ClassForm: React.FC = () => {
   const [form, setForm] = useState<Partial<SchoolClass>>({ isActive: true, feesType: 'ANNUAL', subjects: [] });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const { input, select, check } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
+  const { input, select, check } = useFields(form, (part) =>
+    setForm((f) => ({ ...f, ...part, ...(part.section === undefined ? {} : { section: part.section.toUpperCase() }) })));
 
   const { data, loading, error } = useLoad(async () => {
     const [subjects, teachers, cls] = await Promise.all([
@@ -74,20 +75,19 @@ export const ClassForm: React.FC = () => {
         <Form onSubmit={save}>
           <Section title="Class">
             <Row>
-              {input('className', 'Class', { md: 4, required: true, placeholder: '5' })}
-              {input('section', 'Section', { md: 4, required: true, placeholder: 'A' })}
+              {select('className', 'Class', rules?.classNames || [], { md: 4, required: true, empty: 'Choose a class' })}
+              {input('section', 'Section', { md: 4, required: true, placeholder: 'A', maxLength: 20, hint: 'Only the letter or the name of the section, such as A.' })}
               {input('academicYear', 'Academic year', { md: 4, required: true })}
               {select('teacherId', 'Class teacher', data.teachers.filter((x) => x.isActive).map((x) => ({ value: x.id, label: fullName(x) })), { md: 4, empty: 'None' })}
               {input('room', 'Room', { md: 4 })}
               {input('capacity', 'Places', { md: 4, type: 'number', min: 1, hint: 'Leave empty for no limit.' })}
-              {input('name', 'Display name', { md: 4 })}
-              {input('grade', 'Level', { md: 4 })}
               {input('durationMonths', 'Duration in months', { md: 4, type: 'number', min: 1 })}
               {input('description', 'Description', { md: 12, rows: 2 })}
               <Col md={12}>
                 <CheckList id="subject" label="Subjects" options={data.subjects.map((s) => ({ value: s.id, label: s.name }))} selected={form.subjects} onChange={(subjects) => setForm((f) => ({ ...f, subjects }))} />
               </Col>
             </Row>
+            {form.className && form.section && <p className="mb-0">{t('Shown everywhere as')} <strong>{classLabel({ className: form.className, section: form.section.trim() })}</strong></p>}
           </Section>
           <Section title="Fee">
             <Row>

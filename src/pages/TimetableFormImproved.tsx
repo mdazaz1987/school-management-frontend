@@ -17,6 +17,7 @@ import { teacherService } from '../services/teacherService';
 import { timetableService } from '../services/timetableService';
 import { DayOfWeek, PeriodType, TimetableEntry } from '../types';
 import { classLabel, fullName, readable, shortTime } from '../utils/format';
+import { clock, minutes, schoolDay } from '../utils/schoolDay';
 
 type Lesson = Omit<TimetableEntry, 'day' | 'period' | 'startTime' | 'endTime'>;
 /** One line of the plan: a time, and what each day has then. */
@@ -29,9 +30,6 @@ interface Slot {
 const TYPES: PeriodType[] = ['LECTURE', 'PRACTICAL', 'SPORTS', 'LIBRARY', 'ASSEMBLY', 'BREAK', 'LUNCH'];
 const NEEDS_SUBJECT: PeriodType[] = ['LECTURE', 'PRACTICAL'];
 const isBreak = (l?: Lesson) => !!l && ['BREAK', 'LUNCH'].includes(l.periodType);
-
-const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-const clock = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 
 function toSlots(entries: TimetableEntry[]): Slot[] {
   const slots = new Map<string, Slot>();
@@ -114,25 +112,18 @@ export const TimetableFormImproved: React.FC = () => {
       const start = all.length ? all[all.length - 1].endTime : shortTime(rules?.workingStartTime) || '09:00';
       return [...all, { startTime: start, endTime: clock(Math.min(minutes(start) + (Number(length) || 45), 1439)), lessons: {} }];
     });
-  /** Fills the working hours of the school with lessons of the same length. */
-  const fillDay = () => {
-    const size = Number(length);
-    if (!size || size < 10 || !rules?.workingStartTime || !rules.workingEndTime) return;
-    const end = minutes(rules.workingEndTime);
-    const pause = rules.defaultBreakStartTime && rules.defaultBreakEndTime ? [minutes(rules.defaultBreakStartTime), minutes(rules.defaultBreakEndTime)] : null;
-    const made: Slot[] = [];
-    let now = minutes(rules.workingStartTime);
-    while (now + size <= end) {
-      if (pause && now < pause[1] && now + size > pause[0]) {
-        made.push({ startTime: clock(pause[0]), endTime: clock(pause[1]), lessons: Object.fromEntries(days.map((d) => [d, { periodType: 'BREAK' as PeriodType }])) });
-        now = pause[1];
-      } else {
-        made.push({ startTime: clock(now), endTime: clock(now + size), lessons: {} });
-        now += size;
-      }
-    }
-    setSlots(made);
-  };
+  /** The day as set in Settings; the admin then only fills in the lessons. */
+  const fillDay = (size: number) =>
+    setSlots(schoolDay(rules, size).map(({ startTime, endTime, isBreak: pause }) => ({
+      startTime, endTime, lessons: pause ? Object.fromEntries(days.map((d) => [d, { periodType: 'BREAK' as PeriodType }])) : {},
+    })));
+  useEffect(() => {
+    if (!rules) return;
+    setLength(String(rules.lessonMinutes || 45));
+    if (!id) fillDay(rules.lessonMinutes || 45);
+    // Only once the rules are known; later changes of the plan belong to the person
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, !rules]);
 
   const openCell = (slot: number, day: string) =>
     setCell({ slot, day, lesson: slots[slot].lessons[day] || { periodType: 'LECTURE', room: cls?.room || '' } });
@@ -207,7 +198,7 @@ export const TimetableFormImproved: React.FC = () => {
               <div className="d-flex align-items-center gap-2">
                 <Form.Label htmlFor="length" className="mb-0 small">{t('Minutes per lesson')}</Form.Label>
                 <Form.Control id="length" type="number" size="sm" min={10} max={240} style={{ width: 80 }} value={length} onChange={(e) => setLength(e.target.value)} />
-                {!slots.length && rules?.workingStartTime && rules.workingEndTime && <Button size="sm" onClick={fillDay}>{t('Fill the school day')}</Button>}
+                {!slots.length && rules?.workingStartTime && rules.workingEndTime && <Button size="sm" onClick={() => fillDay(Number(length))}>{t('Fill the school day')}</Button>}
                 <Button size="sm" variant="outline-primary" onClick={addSlot}>{t('Add a line')}</Button>
               </div>
             }

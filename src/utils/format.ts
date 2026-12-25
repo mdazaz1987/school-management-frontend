@@ -83,8 +83,8 @@ export function saveBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** A class with its section, such as "5 - A". */
-export function classLabel(c?: { fullClassName?: string; className?: string; name?: string; grade?: string; section?: string } | null): string {
+/** A class with its section, such as "5-A". The server makes the name; the rest is for lists that lack it. */
+export function classLabel(c?: { fullClassName?: string; className?: string; section?: string } | null): string {
   if (!c) return '';
-  return c.fullClassName || [c.className || c.name || c.grade, c.section].filter(Boolean).join(' - ');
+  return c.fullClassName || [c.className, c.section].filter(Boolean).join('-');
 }
