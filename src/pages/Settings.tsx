@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
+import { BackupSettings } from './settings/BackupSettings';
 import { NotificationSettings, PasswordSettings, PreferenceSettings } from './settings/PersonalSettings';
 import { SchoolSettings } from './settings/SchoolSettings';
 import { EmailSettings, InstallationSettings } from './settings/SystemSettings';
@@ -30,11 +31,16 @@ const OFFICE: Tab[] = [
   { key: 'installation', label: 'Installation', content: <InstallationSettings /> },
 ];
 
+const SUPER: Tab[] = [
+  { key: 'backups', label: 'Backups', content: <BackupSettings /> },
+];
+
 export const Settings: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
   const [params, setParams] = useSearchParams();
-  const tabs = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN') ? [...OFFICE, ...PERSONAL] : PERSONAL;
+  const tabs = hasRole('SUPER_ADMIN') ? [...OFFICE, ...SUPER, ...PERSONAL]
+    : hasRole('ADMIN', 'SCHOOL_ADMIN') ? [...OFFICE, ...PERSONAL] : PERSONAL;
   const active = tabs.find((x) => x.key === params.get('tab')) || tabs[0];
   return (
     <Page title={t('nav.settings')}>

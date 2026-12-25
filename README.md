@@ -29,6 +29,17 @@ npm run build      # makes the folder build/
 Put `build/` on any web server that sends unknown addresses to `index.html`, for example
 `npx serve -s build -l 4001`, or use the container: `BACKEND_URL=http://your-backend:9090 docker compose up -d`.
 
+### https on your own domain
+
+On an Ubuntu server where the frontend and the backend already run, point the domain's DNS to the server and run once:
+
+```bash
+sudo bash https-setup.sh school.example.com you@example.com
+```
+
+It installs nginx with a free Let's Encrypt certificate that renews itself, and passes `/api` on to the backend. It stops
+without changing anything when another program uses port 80 or 443.
+
 ### Where the backend is
 
 The first of these that is set is used:
