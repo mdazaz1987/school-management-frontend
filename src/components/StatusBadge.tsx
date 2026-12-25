@@ -8,7 +8,7 @@ const COLORS: Record<string, string> = {
   ADMIN_APPROVED: 'success', TEACHER_APPROVED: 'info', PRINCIPAL_APPROVED: 'info', PARENT_APPROVED: 'info',
   ABSENT: 'danger', FAIL: 'danger', FAILED: 'danger', OVERDUE: 'danger', REJECTED: 'danger',
   LATE: 'warning', LATE_SUBMISSION: 'warning', PENDING: 'warning', PARTIAL: 'warning',
-  EXCUSED: 'info', SUBMITTED: 'info', RESUBMITTED: 'info',
+  USED: 'info', EXCUSED: 'info', SUBMITTED: 'info', RESUBMITTED: 'info',
 };
 
 export const StatusBadge: React.FC<{ status?: string | null; className?: string }> = ({ status, className }) => {

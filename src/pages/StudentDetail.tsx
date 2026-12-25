@@ -8,6 +8,7 @@ import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { ExamResultsTable } from '../components/ExamResultsTable';
 import { FeeOverview } from '../components/FeeOverview';
 import { Facts, Section } from '../components/Fields';
+import { HealthDetails } from '../components/HealthDetails';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -144,6 +145,7 @@ export const StudentDetail: React.FC = () => {
           </Tab>
           <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>
           <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>
+          <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>
           {office && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
         </Tabs>
       )}

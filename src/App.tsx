@@ -72,6 +72,12 @@ import { AdminCalendar } from './pages/AdminCalendar';
 import { AdminApprovals } from './pages/AdminApprovals';
 import { AdminGallery } from './pages/AdminGallery';
 import { Gallery } from './pages/Gallery';
+import { ClassDiary, ParentDiary, StudentDiary } from './pages/ClassDiary';
+import { Documents, ParentDocuments, StudentDocuments } from './pages/Documents';
+import { Meetings, ParentMeetings } from './pages/Meetings';
+import { ParentRequests, Requests, StudentRequests, TeacherGatePasses } from './pages/Requests';
+import { Messages } from './pages/Messages';
+import { ParentHealth, StudentHealth } from './pages/Health';
 import { Holidays } from './pages/Holidays';
 import { GalleryEvent } from './pages/GalleryEvent';
 import './App.css';
@@ -177,7 +183,12 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/admin/custom-fields', page: <CustomFieldsManagement />, roles: ADMIN },
   { path: '/admin/schools', page: <Schools />, roles: ['SUPER_ADMIN'] },
 
+  { path: '/requests', page: <Requests />, roles: ADMIN },
+
   // School office and teachers
+  { path: '/diary', page: <ClassDiary />, roles: STAFF },
+  { path: '/documents', page: <Documents />, roles: STAFF },
+  { path: '/meetings', page: <Meetings />, roles: ADMIN },
   { path: '/exams', page: <ExamList />, roles: STAFF },
   { path: '/exams/new', page: <ExamForm />, roles: STAFF },
   { path: '/exams/:id/edit', page: <ExamForm />, roles: STAFF },
@@ -187,6 +198,8 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   // The receipt is for the office and for the family that paid
   { path: '/fees/:id/receipt', page: <FeeReceipt />, roles: [...ADMIN, 'STUDENT', 'PARENT'] },
 
+  { path: '/messages', page: <Messages />, roles: [...TEACHER, ...PARENT] },
+
   { path: '/teacher/my-classes', page: <TeacherMyClasses />, roles: TEACHER },
   { path: '/teacher/assignments', page: <TeacherAssignments />, roles: TEACHER },
   { path: '/teacher/study-materials', page: <TeacherStudyMaterials />, roles: TEACHER },
@@ -195,6 +208,8 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/teacher/grading', page: <TeacherGrading />, roles: TEACHER },
   { path: '/teacher/timetable', page: <TeacherTimetable />, roles: TEACHER },
   { path: '/teacher/students', page: <TeacherStudents />, roles: TEACHER },
+  { path: '/teacher/meetings', page: <Meetings />, roles: TEACHER },
+  { path: '/teacher/gate-passes', page: <TeacherGatePasses />, roles: TEACHER },
   { path: '/teacher/approvals', page: <TeacherApprovals />, roles: TEACHER },
 
   { path: '/student/assignments', page: <StudentAssignments />, roles: STUDENT },
@@ -203,6 +218,10 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/student/exams', page: <StudentExams />, roles: STUDENT },
   { path: '/student/attendance', page: <StudentAttendance />, roles: STUDENT },
   { path: '/student/timetable', page: <StudentTimetable />, roles: STUDENT },
+  { path: '/student/diary', page: <StudentDiary />, roles: STUDENT },
+  { path: '/student/documents', page: <StudentDocuments />, roles: STUDENT },
+  { path: '/student/requests', page: <StudentRequests />, roles: STUDENT },
+  { path: '/student/health', page: <StudentHealth />, roles: STUDENT },
   { path: '/student/fees', page: <StudentFees />, roles: STUDENT },
 
   { path: '/parent/dashboard', page: <ParentDashboard />, roles: PARENT },
@@ -210,6 +229,11 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/parent/attendance', page: <ParentAttendance />, roles: PARENT },
   { path: '/parent/performance', page: <ParentPerformance />, roles: PARENT },
   { path: '/parent/fees', page: <ParentFees />, roles: PARENT },
+  { path: '/parent/diary', page: <ParentDiary />, roles: PARENT },
+  { path: '/parent/documents', page: <ParentDocuments />, roles: PARENT },
+  { path: '/parent/meetings', page: <ParentMeetings />, roles: PARENT },
+  { path: '/parent/requests', page: <ParentRequests />, roles: PARENT },
+  { path: '/parent/health', page: <ParentHealth />, roles: PARENT },
   { path: '/parent/leave', page: <ParentLeave />, roles: PARENT },
 ];
 
