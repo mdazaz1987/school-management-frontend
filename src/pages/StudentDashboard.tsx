@@ -14,6 +14,7 @@ import { useLoad } from '../hooks/useLoad';
 import apiService, { errorText } from '../services/api';
 import { leaveService } from '../services/leaveService';
 import { studentService } from '../services/studentService';
+import { isOn } from '../utils/features';
 import { daysUntil, formatDate, formatPercent, readable, shortTime } from '../utils/format';
 
 export const StudentDashboard: React.FC = () => {
@@ -41,6 +42,8 @@ export const StudentDashboard: React.FC = () => {
   const { day, time } = schoolClock(rules?.timezone);
   const lessons = holiday ? [] : (data?.periods || []).filter((p) => p.day === day).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const d = data?.dashboard;
+  const isQuiz = (type?: string) => type === 'QUIZ' || type === 'EXAM';
+  const pending = (d?.pendingAssignments || []).filter((a) => isOn(rules, 'onlineLearning') || !isQuiz(a.type));
   const low = d?.attendancePercentage != null && d.attendancePercentage < (d.minAttendancePercentage ?? 0);
 
   const withdraw = async (id: string) => {
@@ -115,15 +118,15 @@ export const StudentDashboard: React.FC = () => {
                   <h5 className="mb-0">{t('Work to hand in')}</h5>
                   <Link to="/student/assignments" className="small">{t('View all')}</Link>
                 </Card.Header>
-                {d.pendingAssignments.length === 0 ? (
+                {pending.length === 0 ? (
                   <Empty icon="bi-check2-circle">{t('Nothing to hand in')}</Empty>
                 ) : (
                   <Table hover responsive className="mb-0 align-middle">
                     <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Due date')}</th><th></th></tr></thead>
                     <tbody>
-                      {d.pendingAssignments.map((a) => {
+                      {pending.map((a) => {
                         const left = daysUntil(a.dueDate, rules?.timezone);
-                        const quiz = a.type === 'QUIZ' || a.type === 'EXAM';
+                        const quiz = isQuiz(a.type);
                         return (
                           <tr key={a.id}>
                             <td>{a.title}</td>

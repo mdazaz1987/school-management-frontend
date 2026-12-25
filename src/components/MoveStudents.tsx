@@ -25,11 +25,18 @@ export const MoveStudents: React.FC<{
     e.preventDefault();
     let done = 0;
     setMoved(0);
+    setFailure('');
     try {
+      const capacity = classes.find((c) => c.id === target)?.capacity;
+      const room = capacity ? capacity - (await classService.getClassStudents(target)).length : students.length;
+      if (room < students.length) {
+        setFailure(t('The class has room for {count} more students. Move its own students first or raise its capacity.', { count: Math.max(0, room) }));
+        setMoved(null);
+        return;
+      }
       for (const student of students) {
         await classService.addStudent(target, student.id);
-        done += 1;
-        setMoved(done);
+        setMoved(done += 1);
       }
       onDone(t('{count} students are in {class} now.', { count: done, class: classLabel(classes.find((c) => c.id === target)) }));
     } catch (err) {

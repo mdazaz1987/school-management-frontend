@@ -11,6 +11,7 @@ import { useLoad } from '../hooks/useLoad';
 import { leaveService } from '../services/leaveService';
 import { notificationService } from '../services/notificationService';
 import { parentService } from '../services/parentService';
+import { isOn } from '../utils/features';
 import { formatDateTime, formatPercent } from '../utils/format';
 
 export const ParentDashboard: React.FC = () => {
@@ -63,7 +64,7 @@ export const ParentDashboard: React.FC = () => {
                 <div className="d-flex flex-wrap gap-3 small mt-3">
                   {!!c.upcomingExams && <Link to={`/parent/performance?child=${c.studentId}&tab=upcoming`}><i className="bi bi-clipboard-check me-1"></i>{t('Upcoming exams')}: {c.upcomingExams}</Link>}
                   <Link to={`/parent/timetable?child=${c.studentId}`}><i className="bi bi-calendar3 me-1"></i>{t('nav.timetable')}</Link>
-                  <Link to={`/parent/diary?child=${c.studentId}`}><i className="bi bi-journal-text me-1"></i>{t('Class diary')}</Link>
+                  {isOn(rules, 'diary') && <Link to={`/parent/diary?child=${c.studentId}`}><i className="bi bi-journal-text me-1"></i>{t('Class diary')}</Link>}
                 </div>
               </Card.Body>
             </Card>

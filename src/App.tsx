@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Alert, Button, Container, Spinner } from 'react-bootstrap';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SchoolProvider } from './contexts/SchoolContext';
+import { SchoolProvider, useSchool } from './contexts/SchoolContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LangProvider, useLang } from './contexts/LangContext';
 import { mainRole } from './navigation/sidebarConfig';
@@ -80,12 +80,14 @@ import { Messages } from './pages/Messages';
 import { ParentHealth, StudentHealth } from './pages/Health';
 import { Holidays } from './pages/Holidays';
 import { GalleryAlbumPage } from './pages/GalleryAlbumPage';
+import { pageIsOn } from './utils/features';
 import './App.css';
 
 /** Asks for a sign-in, for a new password when the current one was made up by the school, and for the right role. */
 const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> = ({ roles, children }) => {
   const { isAuthenticated, isLoading, mustChangePassword, passwordChanged, hasRole, logout } = useAuth();
   const { t } = useLang();
+  const { rules } = useSchool();
   const { pathname, search } = useLocation();
 
   if (isLoading) {
@@ -102,6 +104,13 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
         <ChangePasswordForm onChanged={passwordChanged} />
         <Button variant="link" className="mt-3 p-0" onClick={logout}>{t('Sign out')}</Button>
       </PublicPage>
+    );
+  }
+  if (!pageIsOn(rules, pathname)) {
+    return (
+      <Page title={t('Not in use')}>
+        <Alert variant="info">{t('Your school has switched this part of the app off.')}</Alert>
+      </Page>
     );
   }
   if (roles && !hasRole(...roles)) {

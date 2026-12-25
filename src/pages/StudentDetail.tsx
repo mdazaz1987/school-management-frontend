@@ -12,17 +12,20 @@ import { HealthDetails } from '../components/HealthDetails';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import apiService, { errorText } from '../services/api';
 import { customFieldService } from '../services/customFieldService';
 import { examService } from '../services/examService';
 import { studentService } from '../services/studentService';
+import { isOn } from '../utils/features';
 import { formatDate, fullName, readable } from '../utils/format';
 
 export const StudentDetail: React.FC = () => {
   const { id = '' } = useParams();
   const { hasRole } = useAuth();
   const { t } = useLang();
+  const { rules } = useSchool();
   const navigate = useNavigate();
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [message, setMessage] = useState('');
@@ -145,7 +148,7 @@ export const StudentDetail: React.FC = () => {
           </Tab>
           <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>
           <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>
-          <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>
+          {isOn(rules, 'health') && <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>}
           {office && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
         </Tabs>
       )}

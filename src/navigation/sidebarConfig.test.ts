@@ -1,0 +1,27 @@
+import { SchoolRules } from '../types';
+import { getSidebar, isGroup, SidebarEntry } from './sidebarConfig';
+
+const paths = (entries: SidebarEntry[]) => entries.flatMap((e) => (isGroup(e) ? e.items : [e])).map((i) => i.path);
+const rules = (off: string[], messages = true) => ({ disabledFeatures: off, parentMessagesEnabled: messages } as unknown as SchoolRules);
+
+test('the menu is short and names every page once', () => {
+  (['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] as const).forEach((role) => {
+    const menu = getSidebar([role]);
+    expect(menu.length).toBeLessThanOrEqual(11);
+    expect(new Set(paths(menu)).size).toBe(paths(menu).length);
+  });
+});
+
+test('what the school has switched off is not in the menu', () => {
+  const off = ['diary', 'meetings', 'requests', 'health', 'gallery', 'onlineLearning'];
+  (['ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] as const).forEach((role) => {
+    const left = paths(getSidebar([role], rules(off, false))).join(' ');
+    expect(left).not.toMatch(/diary|meetings|requests|gate-passes|health|gallery|quiz|study-materials|messages/);
+    expect(left).toMatch(/attendance/);
+  });
+});
+
+test('a group with one page left becomes that page', () => {
+  const menu = getSidebar(['ADMIN'], rules(['requests']));
+  expect(menu.some((e) => !isGroup(e) && e.path === '/admin/approvals')).toBe(true);
+});

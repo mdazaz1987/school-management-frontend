@@ -13,6 +13,7 @@ import { schoolService } from '../../services/schoolService';
 import { CertificateTemplate, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
+import { FeatureSettings } from './FeatureSettings';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
@@ -333,18 +334,15 @@ const Office: React.FC<PartProps> = (props) => {
 const Documents: React.FC<PartProps> = (props) => {
   const { t } = useLang();
   const saver = useSaver();
-  const { form, change, input, check } = useConfig(props);
+  const { form, change, input } = useConfig(props);
   const templates = form.certificateTemplates || [];
   const template = (i: number, part: Partial<CertificateTemplate>) => change({ certificateTemplates: templates.map((x, n) => (n === i ? { ...x, ...part } : x)) });
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } = form;
-      saver.run(() => props.save({ configuration: { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } }));
+      const { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates } = form;
+      saver.run(() => props.save({ configuration: { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates } }));
     }}>
-      <Section title="Messages">
-        <Row>{check('parentMessagesEnabled', 'Parents and teachers may write to each other', 'Only they can read the messages; the office cannot.')}</Row>
-      </Section>
       <Section title="ID card and hall ticket">
         <Row>
           {input('idCardNote', 'Text at the foot of the ID card', { md: 12, maxLength: 120, hint: 'For example where to return a lost card. Empty: phone and city of the school.' })}
@@ -374,7 +372,7 @@ const Documents: React.FC<PartProps> = (props) => {
   );
 };
 
-const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office, documents: Documents };
+const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office, documents: Documents, features: FeatureSettings };
 export type SchoolPart = keyof typeof PARTS;
 
 /** Loads the school for one of its settings forms. */

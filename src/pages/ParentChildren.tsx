@@ -4,13 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { parentService } from '../services/parentService';
+import { pageIsOn } from '../utils/features';
 import { formatDate, fullName, readable } from '../utils/format';
 
 export const ParentChildren: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLang();
+  const { rules } = useSchool();
   const navigate = useNavigate();
   const { data, loading, error } = useLoad(() => parentService.getMyChildren(), [user?.id]);
 
@@ -41,7 +44,7 @@ export const ParentChildren: React.FC = () => {
                   ))}
                 </dl>
                 <div className="d-flex flex-wrap gap-2">
-                  {[['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['timetable', 'nav.timetable'], ['fees', 'nav.fees'], ['leave', 'Leave'], ['diary', 'Class diary'], ['documents', 'Documents'], ['meetings', 'Parent-teacher meetings'], ['requests', 'Requests'], ['health', 'Health']].map(([page, label]) => (
+                  {[['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['timetable', 'nav.timetable'], ['fees', 'nav.fees'], ['leave', 'Leave'], ['diary', 'Class diary'], ['documents', 'Documents'], ['meetings', 'Parent-teacher meetings'], ['requests', 'Requests'], ['health', 'Health']].filter(([page]) => pageIsOn(rules, `/parent/${page}`)).map(([page, label]) => (
                     <Button key={page} size="sm" variant="outline-primary" onClick={() => navigate(`/parent/${page}?child=${c.id}`)}>{t(label)}</Button>
                   ))}
                 </div>
