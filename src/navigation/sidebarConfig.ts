@@ -28,7 +28,7 @@ const admin: SidebarItem[] = [
   { path: '/meetings', label: 'Parent-teacher meetings', icon: 'bi-calendar-heart' },
   { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' },
   { path: '/admin/calendar', label: 'nav.admin_calendar', icon: 'bi-calendar-event' },
-  { path: '/admin/gallery', label: 'nav.manage_gallery', icon: 'bi-images' },
+  { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' },
   { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
   { path: '/admin/users', label: 'User Accounts', icon: 'bi-person-gear' },
   { path: '/settings', label: 'nav.settings', icon: 'bi-gear' },

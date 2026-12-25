@@ -1,12 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import apiService from '../services/api';
 
-/** A picture that only signed-in people may load: the browser cannot send the login with a plain <img>. */
-export const SecureImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement> & { src: string }> = ({ src, alt, ...rest }) => {
+/**
+ * A picture that only signed-in people may load: the browser cannot send the login with a plain <img>.
+ * With lazy it is loaded when it comes near the screen.
+ */
+export const SecureImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement> & { src: string; lazy?: boolean }> = ({ src, alt, lazy, ...rest }) => {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
+  const [wanted, setWanted] = useState(!lazy || !('IntersectionObserver' in window));
+  const place = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (wanted || !place.current) return;
+    const observer = new IntersectionObserver((seen) => seen.some((x) => x.isIntersecting) && setWanted(true), { rootMargin: '300px' });
+    observer.observe(place.current);
+    return () => observer.disconnect();
+  }, [wanted]);
+
+  useEffect(() => {
+    if (!wanted) return;
     let current = true;
     let made = '';
     setFailed(false);
@@ -27,11 +40,11 @@ export const SecureImage: React.FC<React.ImgHTMLAttributes<HTMLImageElement> & {
       current = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [src]);
+  }, [src, wanted]);
 
   if (failed || !url) {
     return (
-      <div className="d-flex align-items-center justify-content-center bg-light text-muted" style={{ minHeight: 120, ...rest.style }}>
+      <div ref={place} className="d-flex align-items-center justify-content-center bg-light text-muted" style={{ minHeight: 120, ...rest.style }}>
         <i className={`bi ${failed ? 'bi-exclamation-triangle' : 'bi-image'} fs-2`}></i>
       </div>
     );

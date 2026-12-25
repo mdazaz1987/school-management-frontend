@@ -71,7 +71,6 @@ import { ContactSupport } from './pages/ContactSupport';
 import { AdminReports } from './pages/AdminReports';
 import { AdminCalendar } from './pages/AdminCalendar';
 import { AdminApprovals } from './pages/AdminApprovals';
-import { AdminGallery } from './pages/AdminGallery';
 import { Gallery } from './pages/Gallery';
 import { ClassDiary, ParentDiary, StudentDiary } from './pages/ClassDiary';
 import { Documents, ParentDocuments, StudentDocuments } from './pages/Documents';
@@ -80,7 +79,7 @@ import { ParentRequests, Requests, StudentRequests, TeacherGatePasses } from './
 import { Messages } from './pages/Messages';
 import { ParentHealth, StudentHealth } from './pages/Health';
 import { Holidays } from './pages/Holidays';
-import { GalleryEvent } from './pages/GalleryEvent';
+import { GalleryAlbumPage } from './pages/GalleryAlbumPage';
 import './App.css';
 
 /** Asks for a sign-in, for a new password when the current one was made up by the school, and for the right role. */
@@ -151,7 +150,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/notifications', page: <Notifications /> },
   { path: '/holidays', page: <Holidays /> },
   { path: '/gallery', page: <Gallery /> },
-  { path: '/gallery/event/:slug', page: <GalleryEvent /> },
+  { path: '/gallery/album/:id', page: <GalleryAlbumPage /> },
 
   // School office
   { path: '/students', page: <StudentList />, roles: ADMIN },
@@ -179,7 +178,6 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/admin/reports', page: <AdminReports />, roles: ADMIN },
   { path: '/admin/calendar', page: <AdminCalendar />, roles: ADMIN },
   { path: '/admin/approvals', page: <AdminApprovals />, roles: ADMIN },
-  { path: '/admin/gallery', page: <AdminGallery />, roles: ADMIN },
   { path: '/admin/users', page: <UserAccounts />, roles: ADMIN },
   { path: '/admin/custom-fields', page: <CustomFieldsManagement />, roles: ADMIN },
   { path: '/admin/schools', page: <Schools />, roles: ['SUPER_ADMIN'] },
@@ -259,6 +257,7 @@ function App() {
                 <Route path="/student/notifications" element={<Navigate to="/notifications" replace />} />
                 <Route path="/parent/notifications" element={<Navigate to="/notifications" replace />} />
                 <Route path="/principal/approvals" element={<Navigate to="/teacher/approvals" replace />} />
+                <Route path="/admin/gallery" element={<Navigate to="/gallery" replace />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>
             </Router>
