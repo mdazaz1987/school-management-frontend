@@ -68,7 +68,8 @@ export function readable(code?: string | null): string {
   return (code || '')
     .toLowerCase()
     .replace(/_/g, ' ')
-    .replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+    .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+    .replace(/\bUpi\b/, 'UPI');
 }
 
 /** Gives a file the browser already holds to the person. */
