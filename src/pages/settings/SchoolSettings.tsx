@@ -57,6 +57,7 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
   const saver = useSaver();
   const [form, setForm] = useState({
     name: school.name || '', logo: school.logo || '', ...school.contactInfo, ...school.address, primaryColor: school.branding?.primaryColor || '#0d6efd',
+    secondaryColor: school.branding?.secondaryColor || '#c08a2b', affiliation: school.configuration?.affiliation || '', motto: school.configuration?.motto || '',
   });
   const { input } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
   const logo = (file?: File) => file && saver.run(async () => {
@@ -67,12 +68,13 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { name, phone, email, website, street, city, state, zipCode, country, primaryColor } = form;
+      const { name, phone, email, website, street, city, state, zipCode, country, primaryColor, secondaryColor, affiliation, motto } = form;
       saver.run(() => save({
         name,
         contactInfo: { ...school.contactInfo, phone, email, website },
         address: { street, city, state, zipCode, country },
-        branding: { ...school.branding, primaryColor },
+        branding: { ...school.branding, primaryColor, secondaryColor },
+        configuration: { affiliation, motto },
       }));
     }}>
       <Section title="School profile" hint="Shown on the login page, on receipts and to parents.">
@@ -87,7 +89,10 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
               </div>
             </Form.Group>
           </Col>
-          {input('primaryColor', 'School colour', { type: 'color' })}
+          {input('primaryColor', 'School colour', { md: 3, type: 'color' })}
+          {input('secondaryColor', 'Second colour', { md: 3, type: 'color', hint: 'For the lines on the ID card.' })}
+          {input('affiliation', 'Affiliation', { md: 6, maxLength: 60, placeholder: 'Affiliated to CBSE, New Delhi', hint: 'Shown on ID cards.' })}
+          {input('motto', 'Motto', { md: 6, maxLength: 40, hint: 'Shown on ID cards.' })}
           {input('phone', 'Phone', { md: 4, type: 'tel' })}
           {input('email', 'Email', { md: 4, type: 'email' })}
           {input('website', 'Website', { md: 4 })}
@@ -209,6 +214,7 @@ const Fees: React.FC<PartProps> = (props) => {
     terms: (own?.feeTerms || []).join('\n'),
     gstPercent: own?.gstRate ? Math.round(own.gstRate * 10000) / 100 : 0,
     paymentInstructions: own?.paymentInstructions || '',
+    receiptNote: props.rules.receiptNote || '',
     gstin: own?.gstin || '',
   });
   const [other, setOther] = useState('');
@@ -224,7 +230,7 @@ const Fees: React.FC<PartProps> = (props) => {
     <Form onSubmit={(e) => {
       e.preventDefault();
       saver.run(() => props.save({ configuration: {
-        currency: form.currency?.toUpperCase(), paymentInstructions: form.paymentInstructions, paymentMethods: form.paymentMethods, gstin: form.gstin,
+        currency: form.currency?.toUpperCase(), paymentInstructions: form.paymentInstructions, receiptNote: form.receiptNote, paymentMethods: form.paymentMethods, gstin: form.gstin,
         gstRate: (form.gstPercent || 0) / 100,
         feeTerms: String(form.terms).split('\n').map((x) => x.trim()).filter(Boolean),
         admissionFeeItems: items.map((x) => ({ itemName: x.itemName.trim(), itemAmount: Number(x.itemAmount) })),
@@ -245,6 +251,7 @@ const Fees: React.FC<PartProps> = (props) => {
           </Col>
           {input('terms', 'Fee terms', { rows: 5, hint: 'One per line, for example Term 1 or April' })}
           {input('paymentInstructions', 'How to pay', { md: 12, rows: 3, hint: 'Shown to parents with their open fees, for example the bank account or the office hours.' })}
+          {input('receiptNote', 'Note on the receipt', { md: 12, rows: 3, maxLength: 400 })}
         </Row>
       </Section>
       <Section title="Admission fee" hint="These items are suggested when a new student is entered.">
@@ -290,7 +297,7 @@ const Office: React.FC<PartProps> = (props) => {
           {input('receiptNumberFormat', 'Receipt number', { md: 4, required: true })}
         </Row>
       </Section>
-      <Section title="Principal" hint="Shown on receipts and certificates.">
+      <Section title="Principal" hint="Shown on ID cards and certificates.">
         <Row>
           {input('principalName', 'Name')}
           <Col md={6}>
@@ -319,21 +326,22 @@ const Office: React.FC<PartProps> = (props) => {
 const Documents: React.FC<PartProps> = (props) => {
   const { t } = useLang();
   const saver = useSaver();
-  const { form, change, input, check } = useConfig(props);
+  const { form, change, input, check } = useConfig(props, { idCardInstructions: props.rules.idCardInstructions || '' });
   const templates = form.certificateTemplates || [];
   const template = (i: number, part: Partial<CertificateTemplate>) => change({ certificateTemplates: templates.map((x, n) => (n === i ? { ...x, ...part } : x)) });
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } = form;
-      saver.run(() => props.save({ configuration: { idCardNote, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } }));
+      const { idCardNote, idCardInstructions, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } = form;
+      saver.run(() => props.save({ configuration: { idCardNote, idCardInstructions, hallTicketInstructions, gatePassNumberFormat, certificateNumberFormat, certificateTemplates, parentMessagesEnabled } }));
     }}>
       <Section title="Messages">
         <Row>{check('parentMessagesEnabled', 'Parents and teachers may write to each other', 'Only they can read the messages; the office cannot.')}</Row>
       </Section>
       <Section title="ID card and hall ticket">
         <Row>
-          {input('idCardNote', 'Text at the foot of the ID card', { md: 12, maxLength: 120, hint: 'For example where to return a lost card. Empty: phone and city of the school.' })}
+          {input('idCardNote', 'Text at the foot of the ID card', { md: 12, maxLength: 120, hint: 'For example where to return a lost card. Empty: that the card belongs to the school.' })}
+          {input('idCardInstructions', 'Instructions on the back of the ID card', { md: 12, rows: 4, maxLength: 260, hint: 'One per line.' })}
           {input('hallTicketInstructions', 'Instructions on the hall ticket', { md: 12, rows: 4 })}
         </Row>
       </Section>

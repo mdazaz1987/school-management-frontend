@@ -94,6 +94,9 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       root.style.removeProperty('--school-color');
       root.style.removeProperty('--school-color-rgb');
     }
+    const accent = shown?.branding?.secondaryColor;
+    if (hexToRgb(accent)) root.style.setProperty('--school-accent', accent!);
+    else root.style.removeProperty('--school-accent');
   }, [appName, shown]);
 
   const rules = school?.configuration || null;

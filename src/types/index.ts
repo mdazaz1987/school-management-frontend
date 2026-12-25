@@ -95,6 +95,11 @@ export interface SchoolRules {
   principalName?: string;
   principalSignatureUrl?: string;
   idCardNote?: string;
+  /** One per line, on the back of the card. */
+  idCardInstructions?: string;
+  affiliation?: string;
+  motto?: string;
+  receiptNote?: string;
   hallTicketInstructions?: string;
   gatePassNumberFormat: string;
   certificateNumberFormat: string;
