@@ -14,6 +14,8 @@ import { UserRole } from '../types';
 import { fullName, readable } from '../utils/format';
 
 const FILTERS = ['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'];
+/** Only another super admin may change the account of a super admin. */
+const isSuper = (u: UserAccount) => (u.roles?.length ? u.roles : [u.role]).some((r) => r === 'SUPER_ADMIN');
 type Draft = UserAccountInput & { id?: string };
 
 export const UserAccounts: React.FC = () => {
@@ -104,7 +106,7 @@ export const UserAccounts: React.FC = () => {
                     <td>{(u.roles?.length ? u.roles : [u.role]).map((r) => t(readable(r))).join(', ')}</td>
                     <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge></td>
                     <td className="text-end text-nowrap">
-                      {u.id === user?.id ? <span className="text-muted">{t('You')}</span> : (
+                      {u.id === user?.id ? <span className="text-muted">{t('You')}</span> : isSuper(u) && !hasRole('SUPER_ADMIN') ? null : (
                         <>
                           <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setResetting(u)}>{t('New password')}</Button>
                           <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => adminService.setUserActive(u.id, !u.active))}>{t(u.active ? 'Deactivate' : 'Activate')}</Button>

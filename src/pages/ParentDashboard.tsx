@@ -60,7 +60,11 @@ export const ParentDashboard: React.FC = () => {
                   {fact(t('Fees to pay'), money(c.pendingFees), `/parent/fees?child=${c.studentId}`, (c.pendingFees || 0) > 0)}
                   {fact(t('Work to hand in'), c.pendingAssignments, `/parent/performance?child=${c.studentId}`)}
                 </Row>
-                {!!c.upcomingExams && <p className="small text-muted mt-3 mb-0"><i className="bi bi-clipboard-check me-1"></i>{t('Upcoming exams')}: {c.upcomingExams}</p>}
+                <div className="d-flex flex-wrap gap-3 small mt-3">
+                  {!!c.upcomingExams && <Link to={`/parent/performance?child=${c.studentId}&tab=upcoming`}><i className="bi bi-clipboard-check me-1"></i>{t('Upcoming exams')}: {c.upcomingExams}</Link>}
+                  <Link to={`/parent/timetable?child=${c.studentId}`}><i className="bi bi-calendar3 me-1"></i>{t('nav.timetable')}</Link>
+                  <Link to={`/parent/diary?child=${c.studentId}`}><i className="bi bi-journal-text me-1"></i>{t('Class diary')}</Link>
+                </div>
               </Card.Body>
             </Card>
           </Col>

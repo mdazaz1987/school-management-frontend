@@ -54,6 +54,7 @@ import { StudentTimetable } from './pages/StudentTimetable';
 import { StudentFees } from './pages/StudentFees';
 import { ParentChildren } from './pages/ParentChildren';
 import { ParentAttendance } from './pages/ParentAttendance';
+import { ParentTimetable } from './pages/ParentTimetable';
 import { ParentPerformance } from './pages/ParentPerformance';
 import { ParentFees } from './pages/ParentFees';
 import { ParentLeave } from './pages/ParentLeave';
@@ -228,6 +229,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/parent/children', page: <ParentChildren />, roles: PARENT },
   { path: '/parent/attendance', page: <ParentAttendance />, roles: PARENT },
   { path: '/parent/performance', page: <ParentPerformance />, roles: PARENT },
+  { path: '/parent/timetable', page: <ParentTimetable />, roles: PARENT },
   { path: '/parent/fees', page: <ParentFees />, roles: PARENT },
   { path: '/parent/diary', page: <ParentDiary />, roles: PARENT },
   { path: '/parent/documents', page: <ParentDocuments />, roles: PARENT },

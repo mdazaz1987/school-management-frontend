@@ -80,6 +80,7 @@ const parent: SidebarItem[] = [
   { path: '/parent/diary', label: 'Class diary', icon: 'bi-journal-text' },
   { path: '/parent/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
   { path: '/parent/performance', label: 'nav.performance', icon: 'bi-star' },
+  { path: '/parent/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
   { path: '/parent/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
   { path: '/parent/leave', label: 'Leave', icon: 'bi-calendar-x' },
   { path: '/messages', label: 'Messages', icon: 'bi-chat-dots' },

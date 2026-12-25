@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ExamPapers, newPaper, Paper } from '../components/ExamPapers';
 import { Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
 import { subjectsOf } from '../components/WorkPage';
@@ -30,7 +31,11 @@ export const ExamForm: React.FC = () => {
   const [form, setForm] = useState<Partial<Exam>>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part, ...('classId' in part ? { subjectId: '' } : {}) })));
+  const [papers, setPapers] = useState<Paper[]>(() => [newPaper()]);
+  const { input, select } = useFields(form, (part) => {
+    setForm((f) => ({ ...f, ...part, ...('classId' in part ? { subjectId: '' } : {}) }));
+    if ('classId' in part) setPapers((all) => all.map((p) => ({ ...p, subjectId: '' })));
+  });
 
   const { data, loading, error } = useLoad(async () => {
     const [classes, subjects, exam] = await Promise.all([loadExamClasses(office), subjectService.getAllSubjects(), id ? examService.getById(id) : null]);
@@ -45,7 +50,7 @@ export const ExamForm: React.FC = () => {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (form.startTime && form.endTime && form.startTime >= form.endTime) {
+    if ((id ? [form] : papers).some((p) => p.startTime && p.endTime && p.startTime >= p.endTime)) {
       setSaveError(t('The end time must be after the start time.'));
       return;
     }
@@ -53,11 +58,14 @@ export const ExamForm: React.FC = () => {
     setSaveError('');
     try {
       const { name, classId, subjectId, examDate, startTime, endTime, totalMarks, passingMarks, academicYear, term, venue, instructions } = form;
-      const payload = {
-        name, classId, subjectId, examDate, totalMarks, passingMarks, academicYear, term, venue, instructions,
-        startTime: startTime || undefined, endTime: endTime || undefined,
-      };
-      await (id ? examService.update(id, payload) : examService.create(payload));
+      const common = { name, classId, academicYear, term, venue, instructions };
+      if (id) {
+        await examService.update(id, {
+          ...common, subjectId, examDate, totalMarks, passingMarks, startTime: startTime || undefined, endTime: endTime || undefined,
+        });
+      } else {
+        await examService.createAll(papers.map(({ key, ...p }) => ({ ...common, ...p, startTime: p.startTime || undefined, endTime: p.endTime || undefined })));
+      }
       navigate('/exams', { replace: true });
     } catch (err) {
       setSaveError(errorText(err));
@@ -86,16 +94,22 @@ export const ExamForm: React.FC = () => {
               {input('term', 'Term', { md: 3 })}
               {input('academicYear', 'Academic year', { md: 3 })}
               {select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: classLabel(c) })), { required: true, disabled: !!id, empty: 'Choose a class' })}
-              {select('subjectId', 'Subject', options, { required: true, disabled: !form.classId, empty: 'Choose a subject' })}
-              {input('examDate', 'Date', { md: 4, type: 'date', required: true })}
-              {input('startTime', 'Starts at', { md: 4, type: 'time' })}
-              {input('endTime', 'Ends at', { md: 4, type: 'time' })}
-              {input('totalMarks', 'Total marks', { md: 4, type: 'number', min: 1, required: true })}
-              {input('passingMarks', 'Marks needed to pass', { md: 4, type: 'number', min: 0, max: form.totalMarks, hint: 'Leave empty to use the pass percentage of the school.' })}
-              {input('venue', 'Room', { md: 4 })}
+              {input('venue', 'Room', { md: 6 })}
+              {id && select('subjectId', 'Subject', options, { required: true, disabled: !form.classId, empty: 'Choose a subject' })}
+              {id && input('examDate', 'Date', { md: 4, type: 'date', required: true })}
+              {id && input('startTime', 'Starts at', { md: 4, type: 'time' })}
+              {id && input('endTime', 'Ends at', { md: 4, type: 'time' })}
+              {id && input('totalMarks', 'Total marks', { md: 4, type: 'number', min: 1, required: true })}
+              {id && input('passingMarks', 'Marks needed to pass', { md: 4, type: 'number', min: 0, max: form.totalMarks, hint: 'Leave empty to use the pass percentage of the school.' })}
               {input('instructions', 'Instructions for the students', { md: 12, rows: 3 })}
             </Row>
           </Section>
+          {!id && (
+            <Section title="Papers" hint="One line for each subject. The students and parents get one message about all of them.">
+              <ExamPapers papers={papers} subjects={options} disabled={!form.classId} onChange={setPapers} />
+              <Form.Text className="text-muted">{t('The pass percentage of the school decides who passes. It can be changed for a paper later.')}</Form.Text>
+            </Section>
+          )}
           <div className="d-flex gap-2 mb-4">
             <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</Button>
             <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Cancel')}</Button>

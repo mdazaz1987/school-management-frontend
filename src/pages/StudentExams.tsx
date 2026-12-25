@@ -1,14 +1,15 @@
 import React from 'react';
-import { Card, Col, Row, Tab, Table, Tabs } from 'react-bootstrap';
-import { Empty, Page, StatCard } from '../components/Page';
+import { Card, Col, Row, Tab, Tabs } from 'react-bootstrap';
+import { Page, StatCard } from '../components/Page';
 import { ExamResultsTable } from '../components/ExamResultsTable';
+import { UpcomingExamsTable } from '../components/UpcomingExamsTable';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { examService } from '../services/examService';
 import { studentService } from '../services/studentService';
-import { daysUntil, formatDate, formatPercent, shortTime } from '../utils/format';
+import { daysUntil, formatPercent } from '../utils/format';
 
 export const StudentExams: React.FC = () => {
   const { user } = useAuth();
@@ -39,28 +40,7 @@ export const StudentExams: React.FC = () => {
         <Card.Body>
           <Tabs defaultActiveKey="upcoming" className="mb-3">
             <Tab eventKey="upcoming" title={t('Upcoming exams')}>
-              {!data?.upcoming.length ? (
-                <Empty icon="bi-calendar-event">{t('No upcoming exams')}</Empty>
-              ) : (
-                <Table responsive hover className="align-middle">
-                  <thead><tr><th>{t('Exam')}</th><th>{t('Subject')}</th><th>{t('Date')}</th><th>{t('Time')}</th><th>{t('Room')}</th><th>{t('Marks')}</th></tr></thead>
-                  <tbody>
-                    {data.upcoming.map((e) => (
-                      <tr key={e.id}>
-                        <td>
-                          <strong>{e.name}</strong>
-                          {(e.description || e.instructions) && <div className="small text-muted">{[e.description, e.instructions].filter(Boolean).join(' • ')}</div>}
-                        </td>
-                        <td>{e.subjectName || '-'}</td>
-                        <td>{formatDate(e.examDate)}</td>
-                        <td>{[shortTime(e.startTime), shortTime(e.endTime)].filter(Boolean).join(' - ') || '-'}</td>
-                        <td>{e.venue || '-'}</td>
-                        <td>{e.totalMarks}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
+              <UpcomingExamsTable exams={data?.upcoming || []} />
             </Tab>
             <Tab eventKey="results" title={t('Results')}>
               <ExamResultsTable results={data?.results || []} />

@@ -5,7 +5,6 @@ import { TimetableGrid } from '../components/TimetableGrid';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
-import apiService from '../services/api';
 import { studentService } from '../services/studentService';
 
 export const StudentTimetable: React.FC = () => {
@@ -13,11 +12,7 @@ export const StudentTimetable: React.FC = () => {
   const { t } = useLang();
   const { data, loading, error } = useLoad(async () => {
     const me = await studentService.getMe();
-    const timetable = await apiService.get<any>(`/students/${me.id}/portal/timetable`).catch((e) => {
-      if (e?.response?.status === 404) return null;
-      throw e;
-    });
-    return { className: me.className, year: timetable?.academicYear, entries: timetable?.entries || [] };
+    return { className: me.className, ...(await studentService.getTimetable(me.id)) };
   }, [user?.id]);
 
   return (
