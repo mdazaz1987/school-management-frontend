@@ -173,3 +173,9 @@ code {
     break-after: auto;
   }
 }
+
+/* An album in the gallery looks like a pile of photos */
+.photo-stack {
+  box-shadow: 5px 5px 0 -1px var(--bs-body-bg), 5px 5px 0 0 var(--bs-border-color),
+    10px 10px 0 -1px var(--bs-body-bg), 10px 10px 0 0 var(--bs-border-color);
+}

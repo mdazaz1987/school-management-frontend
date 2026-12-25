@@ -243,7 +243,6 @@ const en: Dict = {
   'nav.admin_reports': 'Admin Reports',
   'nav.admin_calendar': 'Admin Calendar',
   'nav.approvals': 'Approvals',
-  'nav.manage_gallery': 'Manage Gallery',
   'nav.photo_gallery': 'Photo Gallery',
   'nav.holidays': 'Holidays',
 
@@ -658,7 +657,6 @@ const hi: Dict = {
   'nav.admin_reports': 'एडमिन रिपोर्ट्स',
   'nav.admin_calendar': 'एडमिन कैलेंडर',
   'nav.approvals': 'अनुमोदन',
-  'nav.manage_gallery': 'गैलरी प्रबंधन',
   'nav.photo_gallery': 'फोटो गैलरी',
   'nav.holidays': 'अवकाश',
 
@@ -1002,7 +1000,6 @@ const ur: Dict = {
   'nav.admin_reports': 'ایڈمن رپورٹس',
   'nav.admin_calendar': 'ایڈمن کیلنڈر',
   'nav.approvals': 'منظوریاں',
-  'nav.manage_gallery': 'گیلری نظم کریں',
   'nav.photo_gallery': 'فوٹو گیلری',
   'nav.holidays': 'چھٹیاں',
 
