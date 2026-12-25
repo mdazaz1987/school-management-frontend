@@ -87,7 +87,7 @@ export const BackupSettings: React.FC = () => {
                     : <><td>{b.records}</td><td>{b.files}</td></>}
                   <td>{size(b.size)}</td>
                   <td className="text-end text-nowrap">
-                    <Button size="sm" variant="outline-primary" className="me-2" disabled={saver.busy} onClick={() => run(() => backupService.download(b.name), 'The backup has been downloaded.')}>
+                    <Button size="sm" variant="outline-primary" className="me-2" disabled={saver.busy} onClick={() => run(() => backupService.download(b.name), 'The download has started. Look for the file in your Downloads folder.')}>
                       {t('Download')}
                     </Button>
                     <Button size="sm" variant="outline-danger" disabled={saver.busy || b.records == null} onClick={() => setChosen(b)}>
