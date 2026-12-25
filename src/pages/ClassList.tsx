@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
+import { TidyNames } from '../components/TidyNames';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -19,12 +20,13 @@ export const ClassList: React.FC = () => {
   const { money } = useSchool();
   const navigate = useNavigate();
   const [status, setStatus] = useState('active');
+  const [tidying, setTidying] = useState(false);
   const [deleting, setDeleting] = useState<SchoolClass | null>(null);
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [classes, teachers] = await Promise.all([classService.getAllClasses(), teacherService.list()]);
+    const [classes, teachers, untidy] = await Promise.all([classService.getAllClasses(), teacherService.list(), classService.untidyNames().catch(() => [])]);
     const names = new Map<string, string>();
     teachers.forEach((x: any) => [x.id, x.userId].forEach((key) => key && names.set(key, fullName(x))));
-    return { classes: classes.sort((a, b) => classLabel(a).localeCompare(classLabel(b), undefined, { numeric: true })), names };
+    return { classes, names, untidy };
   }, [user?.schoolId]);
   const classes = (data?.classes || []).filter((c) => !status || c.isActive === (status === 'active'));
 
@@ -53,6 +55,12 @@ export const ClassList: React.FC = () => {
       onCloseError={() => setError('')}
       loading={loading && !data}
     >
+      {!!data?.untidy.length && (
+        <Alert variant="warning" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          {t('The names of {count} classes are not in the usual form, such as LKG-A.', { count: data.untidy.length })}
+          <Button size="sm" variant="warning" onClick={() => setTidying(true)}>{t('See the new names')}</Button>
+        </Alert>
+      )}
       <Card className="border-0 shadow-sm">
         {classes.length === 0 ? <Empty icon="bi-door-open">{t('No classes yet')}</Empty> : (
           <Table responsive hover className="mb-0 align-middle">
@@ -77,6 +85,7 @@ export const ClassList: React.FC = () => {
           </Table>
         )}
       </Card>
+      <TidyNames show={tidying} classes={data?.untidy || []} onHide={() => setTidying(false)} onDone={() => { setTidying(false); reload(); }} />
       <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: classLabel(deleting) })} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={() => deleting && act(classService.deleteClass(deleting.id))}>
         {t('This cannot be undone.')}
       </ConfirmDialog>

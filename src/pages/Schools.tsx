@@ -9,23 +9,24 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { schoolService } from '../services/schoolService';
-import { School } from '../types';
+import { School, SchoolLevel } from '../types';
+import { SCHOOL_LEVELS } from '../utils/schoolLevels';
 
 export const Schools: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLang();
   const { selectSchool, reload: reloadSchools } = useSchool();
-  const [draft, setDraft] = useState<{ name: string; phone: string; email: string; city: string } | null>(null);
+  const [draft, setDraft] = useState<{ name: string; phone: string; email: string; city: string; level: string } | null>(null);
   const [formError, setFormError] = useState('');
   const [deleting, setDeleting] = useState<School | null>(null);
   const { data, loading, error, setError, reload } = useLoad(() => schoolService.list(), []);
-  const { input } = useFields(draft || { name: '', phone: '', email: '', city: '' }, (part) => setDraft((d) => d && { ...d, ...part }));
+  const { input, select } = useFields(draft || { name: '', phone: '', email: '', city: '', level: '' }, (part) => setDraft((d) => d && { ...d, ...part }));
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft) return;
     try {
-      await schoolService.create({ name: draft.name.trim(), contactInfo: { phone: draft.phone, email: draft.email }, address: { city: draft.city } });
+      await schoolService.create({ name: draft.name.trim(), contactInfo: { phone: draft.phone, email: draft.email }, address: { city: draft.city } }, draft.level as SchoolLevel);
       setDraft(null);
       reload();
       reloadSchools();
@@ -49,7 +50,7 @@ export const Schools: React.FC = () => {
     <Page
       title={t('Schools')}
       subtitle={t('Each school has its own people, data and settings.')}
-      actions={<Button onClick={() => { setFormError(''); setDraft({ name: '', phone: '', email: '', city: '' }); }}><i className="bi bi-plus-lg me-2"></i>{t('Add a school')}</Button>}
+      actions={<Button onClick={() => { setFormError(''); setDraft({ name: '', phone: '', email: '', city: '', level: '' }); }}><i className="bi bi-plus-lg me-2"></i>{t('Add a school')}</Button>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}
@@ -86,6 +87,7 @@ export const Schools: React.FC = () => {
             {formError && <Alert variant="danger">{formError}</Alert>}
             <Row>
               {input('name', 'School name', { md: 12, required: true })}
+              {select('level', 'Level of the school', SCHOOL_LEVELS, { md: 12, required: true, empty: 'Choose', hint: 'Its classes are created with section A. Classes and sections can be changed later.' })}
               {input('city', 'City', { md: 12 })}
               {input('phone', 'Phone', { type: 'tel' })}
               {input('email', 'Email', { type: 'email' })}
@@ -98,7 +100,7 @@ export const Schools: React.FC = () => {
         </Form>
       </Modal>
       <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: deleting?.name || '' })} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={remove}>
-        {t('Only a school without people and data can be deleted.')}
+        {t('Only a school without people can be deleted. Its empty classes are deleted with it.')}
       </ConfirmDialog>
     </Page>
   );
