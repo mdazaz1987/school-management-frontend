@@ -338,7 +338,7 @@ pm2 startup
    - **SMTP Port:** 465
    - **Use SSL:** ✅
    - **Credentials:** Add Gmail credentials
-   - **Default Recipients:** rahat.azaz1@gmail.com
+   - **Default Recipients:** you@example.com
 
 4. **Test email configuration**
 

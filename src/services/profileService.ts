@@ -1,5 +1,5 @@
-import apiService from './api';
-import { User } from '../types';
+import apiService, { resolveUrl } from './api';
+import { uploadFile } from './uploads';
 
 export interface ProfileUpdateData {
   firstName: string;
@@ -8,48 +8,17 @@ export interface ProfileUpdateData {
   address?: string;
 }
 
-export interface ChangePasswordData {
-  currentPassword: string;
-  newPassword: string;
-}
-
 export const profileService = {
-  // Get current user profile
-  async getProfile(): Promise<User> {
-    return apiService.get<User>('/profile');
-  },
+  getProfile: () => apiService.get<any>('/profile'),
 
-  // Update profile
-  async updateProfile(data: ProfileUpdateData): Promise<User> {
-    return apiService.put<User>('/profile', data);
-  },
+  updateProfile: (data: ProfileUpdateData) => apiService.put<any>('/profile', data),
 
-  // Change password
-  async changePassword(data: ChangePasswordData): Promise<{ success: boolean; message: string }> {
-    return apiService.put('/profile/password', data);
-  },
+  uploadPhoto: (file: File) => uploadFile<{ success: boolean; message: string; photoUrl: string }>('/profile/photo', file),
 
-  // Upload profile photo
-  async uploadPhoto(file: File): Promise<{ success: boolean; message: string; photoUrl: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return apiService.post('/profile/photo', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-  },
-
-  // Get profile photo URL
   getPhotoUrl(filename: string | null | undefined): string | null {
     if (!filename) return null;
-    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
-    return `${API_BASE_URL}/profile/photo/${filename}`;
+    return /^(https?:|data:|\/)/.test(filename) ? resolveUrl(filename) : resolveUrl(`/api/profile/photo/${filename}`);
   },
 
-  // Delete profile photo
-  async deletePhoto(): Promise<{ success: boolean; message: string }> {
-    return apiService.delete('/profile/photo');
-  },
+  deletePhoto: () => apiService.delete<{ success: boolean; message: string }>('/profile/photo'),
 };

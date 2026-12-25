@@ -5,7 +5,10 @@ pipeline {
         APP_PORT = '4001'
         DEPLOY_DIR = '/var/www/school-frontend'
         APP_NAME = 'school-management-frontend'
-        REACT_APP_API_URL = 'http://141.148.218.230:9090/api'  // Backend API URL
+        // Leave empty to use port 9090 of the server the site is opened from.
+        // Set SMS_API_URL in Jenkins when the backend has another address.
+        REACT_APP_API_URL = "${env.SMS_API_URL ?: ''}"
+        // Build e-mails go to SMS_NOTIFY_EMAIL (set it in Jenkins), else to Jenkins' own default recipients.
         PATH = "/usr/local/bin:/usr/bin:/bin:${env.PATH}"  // Ensure node/npm are in PATH
     }
     
@@ -70,6 +73,13 @@ pipeline {
         }
         
         stage('Deploy to Oracle Cloud') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Deploying application to Oracle Cloud...'
                 script {
@@ -105,6 +115,8 @@ pipeline {
                         # Copy new build
                         echo "Copying new build files..."
                         cp -r build ${DEPLOY_DIR}/
+                        # Settings of this server, if any, win over the empty ones in the build
+                        [ -f "${DEPLOY_DIR}/config.js" ] && cp "${DEPLOY_DIR}/config.js" "${DEPLOY_DIR}/build/config.js"
                         
                         # Check if serve is installed
                         if ! which serve > /dev/null 2>&1; then
@@ -154,6 +166,13 @@ pipeline {
         }
         
         stage('Health Check') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Performing application health check...'
                 script {
@@ -220,6 +239,13 @@ pipeline {
         }
         
         stage('Cleanup Old Builds') {
+            // Only develop goes live. Other branches are built and tested, not deployed.
+            when {
+                anyOf {
+                    environment name: 'BRANCH_NAME', value: 'develop'
+                    expression { return env.GIT_BRANCH == 'origin/develop' || env.GIT_BRANCH == 'develop' }
+                }
+            }
             steps {
                 echo 'Cleaning up old backup builds...'
                 sh """
@@ -240,7 +266,7 @@ pipeline {
         
         success {
             echo '✅ Pipeline completed successfully!'
-            echo "Frontend deployed and running on port ${APP_PORT}"
+            echo "Build finished for ${env.GIT_BRANCH} (only develop is deployed, on port ${APP_PORT})"
             
             // Send success notification (optional)
             script {
@@ -255,7 +281,7 @@ pipeline {
                             <p><strong>Application URL:</strong> http://localhost:${APP_PORT}</p>
                             <p><strong>Build URL:</strong> <a href='${env.BUILD_URL}'>${env.BUILD_URL}</a></p>
                         """,
-                        to: 'rahat.azaz1@gmail.com',
+                        to: env.SMS_NOTIFY_EMAIL ?: '$DEFAULT_RECIPIENTS',
                         mimeType: 'text/html'
                     )
                 } catch (Exception e) {
@@ -297,7 +323,7 @@ pipeline {
                             <p><strong>Branch:</strong> ${env.GIT_BRANCH}</p>
                             <p><strong>Console Output:</strong> <a href='${env.BUILD_URL}console'>${env.BUILD_URL}console</a></p>
                         """,
-                        to: 'rahat.azaz1@gmail.com',
+                        to: env.SMS_NOTIFY_EMAIL ?: '$DEFAULT_RECIPIENTS',
                         mimeType: 'text/html'
                     )
                 } catch (Exception e) {

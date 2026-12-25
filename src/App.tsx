@@ -1,33 +1,42 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { Container, Spinner } from 'react-bootstrap';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Alert, Button, Container, Spinner } from 'react-bootstrap';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { SchoolProvider } from './contexts/SchoolContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import { LangProvider, useLang } from './contexts/LangContext';
+import { mainRole } from './navigation/sidebarConfig';
+import { UserRole } from './types';
+import { PublicPage } from './components/PublicPage';
+import { ChangePasswordForm } from './components/ChangePasswordForm';
+import { Page } from './components/Page';
 import { Login } from './pages/Login';
+import { Setup } from './pages/Setup';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { ResetPassword } from './pages/ResetPassword';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { TeacherDashboard } from './pages/TeacherDashboard';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { ParentDashboard } from './pages/ParentDashboard';
-import { ComingSoon } from './pages/ComingSoon';
 import { Profile } from './pages/Profile';
 import { Settings } from './pages/Settings';
+import { Schools } from './pages/Schools';
+import { UserAccounts } from './pages/UserAccounts';
+import { CustomFieldsManagement } from './pages/CustomFieldsManagement';
 import { StudentList } from './pages/StudentList';
 import { StudentForm } from './pages/StudentForm';
+import { StudentDetail } from './pages/StudentDetail';
 import { ClassList } from './pages/ClassList';
 import { ClassForm } from './pages/ClassForm';
 import { ClassDetail } from './pages/ClassDetail';
-import { StudentDetail } from './pages/StudentDetail';
-import { DebugAuth } from './pages/DebugAuth';
-import './App.css';
-import { ThemeProvider } from './contexts/ThemeContext';
-import { LangProvider } from './contexts/LangContext';
 import { SubjectList } from './pages/SubjectList';
 import { SubjectForm } from './pages/SubjectForm';
 import { ExamList } from './pages/ExamList';
 import { ExamForm } from './pages/ExamForm';
+import { ExamMarks } from './pages/ExamMarks';
 import { FeeList } from './pages/FeeList';
 import { FeeForm } from './pages/FeeForm';
+import { FeeReceipt } from './pages/FeeReceipt';
 import { TimetableList } from './pages/TimetableList';
 import { TimetableFormImproved as TimetableForm } from './pages/TimetableFormImproved';
 import { TeacherList } from './pages/TeacherList';
@@ -42,13 +51,12 @@ import { StudentQuizzes } from './pages/StudentQuizzes';
 import { StudentStudyMaterials } from './pages/StudentStudyMaterials';
 import { StudentAttendance } from './pages/StudentAttendance';
 import { StudentTimetable } from './pages/StudentTimetable';
-import { StudentFeePayment } from './pages/StudentFeePayment';
-import { StudentNotifications } from './pages/StudentNotifications';
+import { StudentFees } from './pages/StudentFees';
 import { ParentChildren } from './pages/ParentChildren';
 import { ParentAttendance } from './pages/ParentAttendance';
 import { ParentPerformance } from './pages/ParentPerformance';
 import { ParentFees } from './pages/ParentFees';
-import { ParentNotifications } from './pages/ParentNotifications';
+import { ParentLeave } from './pages/ParentLeave';
 import { TeacherMyClasses } from './pages/TeacherMyClasses';
 import { TeacherAssignments } from './pages/TeacherAssignments';
 import { TeacherStudyMaterials } from './pages/TeacherStudyMaterials';
@@ -56,22 +64,23 @@ import { TeacherQuizTest } from './pages/TeacherQuizTest';
 import { TeacherAttendance } from './pages/TeacherAttendance';
 import { TeacherGrading } from './pages/TeacherGrading';
 import { TeacherTimetable } from './pages/TeacherTimetable';
-import { ContactSupport } from './pages/ContactSupport';
 import { TeacherStudents } from './pages/TeacherStudents';
-import { AdminFinanceTools } from './pages/AdminFinanceTools';
-import { AdminNotificationTools } from './pages/AdminNotificationTools';
+import { TeacherApprovals } from './pages/TeacherApprovals';
+import { ContactSupport } from './pages/ContactSupport';
 import { AdminReports } from './pages/AdminReports';
 import { AdminCalendar } from './pages/AdminCalendar';
-import { PrincipalApprovals } from './pages/PrincipalApprovals';
-import { AdminLeaveApprovals } from './pages/AdminLeaveApprovals';
+import { AdminApprovals } from './pages/AdminApprovals';
 import { AdminGallery } from './pages/AdminGallery';
 import { Gallery } from './pages/Gallery';
 import { Holidays } from './pages/Holidays';
 import { GalleryEvent } from './pages/GalleryEvent';
+import './App.css';
 
-// Protected Route Component
-const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+/** Asks for a sign-in, for a new password when the current one was made up by the school, and for the right role. */
+const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> = ({ roles, children }) => {
+  const { isAuthenticated, isLoading, mustChangePassword, passwordChanged, hasRole, logout } = useAuth();
+  const { t } = useLang();
+  const { pathname, search } = useLocation();
 
   if (isLoading) {
     return (
@@ -80,646 +89,154 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }
       </Container>
     );
   }
-
-  return isAuthenticated ? children : <Navigate to="/login" />;
-};
-
-// Dashboard Router Component
-const DashboardRouter: React.FC = () => {
-  const { hasRole, user } = useAuth();
-
-  console.log('DashboardRouter - Current user:', user);
-  console.log('DashboardRouter - User roles:', user?.roles);
-
-  // Route to appropriate dashboard based on user role
-  if (hasRole('ADMIN')) {
-    console.log('Rendering Admin Dashboard');
-    return <AdminDashboard />;
-  } else if (hasRole('TEACHER')) {
-    console.log('Rendering Teacher Dashboard');
-    return <TeacherDashboard />;
-  } else if (hasRole('STUDENT')) {
-    console.log('Rendering Student Dashboard');
-    return <StudentDashboard />;
-  } else if (hasRole('PARENT')) {
-    console.log('Rendering Parent Dashboard');
-    return <ParentDashboard />;
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+  if (mustChangePassword) {
+    return (
+      <PublicPage title={t('Choose your own password')} subtitle={t('Your password was set by the school. Replace it before you continue.')}>
+        <ChangePasswordForm onChanged={passwordChanged} />
+        <Button variant="link" className="mt-3 p-0" onClick={logout}>{t('Sign out')}</Button>
+      </PublicPage>
+    );
   }
-
-  console.error('No matching role found for user:', user);
-  return (
-    <Container className="text-center mt-5">
-      <h1>Unauthorized</h1>
-      <p>You don't have permission to access this page.</p>
-      <p className="text-muted">User roles: {JSON.stringify(user?.roles)}</p>
-    </Container>
-  );
+  if (roles && !hasRole(...roles)) {
+    return (
+      <Page title={t('No access')}>
+        <Alert variant="warning">{t('Your account cannot open this page.')}</Alert>
+      </Page>
+    );
+  }
+  return children;
 };
+
+const Dashboard: React.FC = () => {
+  const { user } = useAuth();
+  const { t } = useLang();
+  switch (mainRole(user?.roles)) {
+    case 'ADMIN':
+      return <AdminDashboard />;
+    case 'TEACHER':
+      return <TeacherDashboard />;
+    case 'STUDENT':
+      return <StudentDashboard />;
+    case 'PARENT':
+      return <ParentDashboard />;
+    default:
+      return (
+        <Page title="">
+          <Alert variant="warning">{t('This account has no role. Ask the school office to correct it.')}</Alert>
+        </Page>
+      );
+  }
+};
+
+const ADMIN: UserRole[] = ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'];
+const STAFF: UserRole[] = [...ADMIN, 'TEACHER'];
+const TEACHER: UserRole[] = ['TEACHER'];
+const STUDENT: UserRole[] = ['STUDENT'];
+const PARENT: UserRole[] = ['PARENT'];
+
+const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = [
+  // Everyone
+  { path: '/dashboard', page: <Dashboard /> },
+  { path: '/profile', page: <Profile /> },
+  { path: '/settings', page: <Settings /> },
+  { path: '/contact-support', page: <ContactSupport /> },
+  { path: '/notifications', page: <Notifications /> },
+  { path: '/holidays', page: <Holidays /> },
+  { path: '/gallery', page: <Gallery /> },
+  { path: '/gallery/event/:slug', page: <GalleryEvent /> },
+
+  // School office
+  { path: '/students', page: <StudentList />, roles: ADMIN },
+  { path: '/students/new', page: <StudentForm />, roles: ADMIN },
+  { path: '/students/:id/edit', page: <StudentForm />, roles: ADMIN },
+  { path: '/students/:id', page: <StudentDetail />, roles: STAFF },
+  { path: '/teachers', page: <TeacherList />, roles: ADMIN },
+  { path: '/teachers/new', page: <TeacherForm />, roles: ADMIN },
+  { path: '/teachers/:id/edit', page: <TeacherForm />, roles: ADMIN },
+  { path: '/teachers/:id', page: <TeacherDetail />, roles: ADMIN },
+  { path: '/classes', page: <ClassList />, roles: ADMIN },
+  { path: '/classes/new', page: <ClassForm />, roles: ADMIN },
+  { path: '/classes/edit/:id', page: <ClassForm />, roles: ADMIN },
+  { path: '/classes/:id', page: <ClassDetail />, roles: ADMIN },
+  { path: '/subjects', page: <SubjectList />, roles: ADMIN },
+  { path: '/subjects/new', page: <SubjectForm />, roles: ADMIN },
+  { path: '/subjects/:id/edit', page: <SubjectForm />, roles: ADMIN },
+  { path: '/fees', page: <FeeList />, roles: ADMIN },
+  { path: '/fees/new', page: <FeeForm />, roles: ADMIN },
+  { path: '/fees/:id/edit', page: <FeeForm />, roles: ADMIN },
+  { path: '/timetable', page: <TimetableList />, roles: ADMIN },
+  { path: '/timetable/new', page: <TimetableForm />, roles: ADMIN },
+  { path: '/timetable/:id/edit', page: <TimetableForm />, roles: ADMIN },
+  { path: '/attendance', page: <AttendancePage />, roles: ADMIN },
+  { path: '/admin/reports', page: <AdminReports />, roles: ADMIN },
+  { path: '/admin/calendar', page: <AdminCalendar />, roles: ADMIN },
+  { path: '/admin/approvals', page: <AdminApprovals />, roles: ADMIN },
+  { path: '/admin/gallery', page: <AdminGallery />, roles: ADMIN },
+  { path: '/admin/users', page: <UserAccounts />, roles: ADMIN },
+  { path: '/admin/custom-fields', page: <CustomFieldsManagement />, roles: ADMIN },
+  { path: '/admin/schools', page: <Schools />, roles: ['SUPER_ADMIN'] },
+
+  // School office and teachers
+  { path: '/exams', page: <ExamList />, roles: STAFF },
+  { path: '/exams/new', page: <ExamForm />, roles: STAFF },
+  { path: '/exams/:id/edit', page: <ExamForm />, roles: STAFF },
+  { path: '/exams/:id/marks', page: <ExamMarks />, roles: STAFF },
+  { path: '/notifications/create', page: <CreateNotification />, roles: STAFF },
+
+  // The receipt is for the office and for the family that paid
+  { path: '/fees/:id/receipt', page: <FeeReceipt />, roles: [...ADMIN, 'STUDENT', 'PARENT'] },
+
+  { path: '/teacher/my-classes', page: <TeacherMyClasses />, roles: TEACHER },
+  { path: '/teacher/assignments', page: <TeacherAssignments />, roles: TEACHER },
+  { path: '/teacher/study-materials', page: <TeacherStudyMaterials />, roles: TEACHER },
+  { path: '/teacher/quiz-test', page: <TeacherQuizTest />, roles: TEACHER },
+  { path: '/teacher/attendance', page: <TeacherAttendance />, roles: TEACHER },
+  { path: '/teacher/grading', page: <TeacherGrading />, roles: TEACHER },
+  { path: '/teacher/timetable', page: <TeacherTimetable />, roles: TEACHER },
+  { path: '/teacher/students', page: <TeacherStudents />, roles: TEACHER },
+  { path: '/teacher/approvals', page: <TeacherApprovals />, roles: TEACHER },
+
+  { path: '/student/assignments', page: <StudentAssignments />, roles: STUDENT },
+  { path: '/student/study-materials', page: <StudentStudyMaterials />, roles: STUDENT },
+  { path: '/student/quizzes', page: <StudentQuizzes />, roles: STUDENT },
+  { path: '/student/exams', page: <StudentExams />, roles: STUDENT },
+  { path: '/student/attendance', page: <StudentAttendance />, roles: STUDENT },
+  { path: '/student/timetable', page: <StudentTimetable />, roles: STUDENT },
+  { path: '/student/fees', page: <StudentFees />, roles: STUDENT },
+
+  { path: '/parent/dashboard', page: <ParentDashboard />, roles: PARENT },
+  { path: '/parent/children', page: <ParentChildren />, roles: PARENT },
+  { path: '/parent/attendance', page: <ParentAttendance />, roles: PARENT },
+  { path: '/parent/performance', page: <ParentPerformance />, roles: PARENT },
+  { path: '/parent/fees', page: <ParentFees />, roles: PARENT },
+  { path: '/parent/leave', page: <ParentLeave />, roles: PARENT },
+];
 
 function App() {
   return (
     <LangProvider>
       <ThemeProvider>
         <AuthProvider>
-          <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          
-          {/* Dashboard routes */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardRouter />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Profile and Settings - Available for all users */}
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/contact-support"
-            element={
-              <ProtectedRoute>
-                <ContactSupport />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/notifications"
-            element={
-              <ProtectedRoute>
-                <Notifications />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/notifications/create"
-            element={
-              <ProtectedRoute>
-                <CreateNotification />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Student Management Routes */}
-          <Route
-            path="/students"
-            element={
-              <ProtectedRoute>
-                <StudentList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/students/new"
-            element={
-              <ProtectedRoute>
-                <StudentForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/students/:id/edit"
-            element={
-              <ProtectedRoute>
-                <StudentForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/students/:id"
-            element={
-              <ProtectedRoute>
-                <StudentDetail />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Teacher Management Routes */}
-          <Route
-            path="/teachers"
-            element={
-              <ProtectedRoute>
-                <TeacherList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teachers/new"
-            element={
-              <ProtectedRoute>
-                <TeacherForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teachers/:id/edit"
-            element={
-              <ProtectedRoute>
-                <TeacherForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teachers/:id"
-            element={
-              <ProtectedRoute>
-                <TeacherDetail />
-              </ProtectedRoute>
-            }
-          />
-          {/* Class Management Routes */}
-          <Route
-            path="/classes"
-            element={
-              <ProtectedRoute>
-                <ClassList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/classes/new"
-            element={
-              <ProtectedRoute>
-                <ClassForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/classes/edit/:id"
-            element={
-              <ProtectedRoute>
-                <ClassForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/classes/:id"
-            element={
-              <ProtectedRoute>
-                <ClassDetail />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/subjects"
-            element={
-              <ProtectedRoute>
-                <SubjectList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/subjects/new"
-            element={
-              <ProtectedRoute>
-                <SubjectForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/subjects/:id/edit"
-            element={
-              <ProtectedRoute>
-                <SubjectForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/parents"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/exams"
-            element={
-              <ProtectedRoute>
-                <ExamList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/exams/new"
-            element={
-              <ProtectedRoute>
-                <ExamForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/exams/:id/edit"
-            element={
-              <ProtectedRoute>
-                <ExamForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/fees"
-            element={
-              <ProtectedRoute>
-                <FeeList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/fees/new"
-            element={
-              <ProtectedRoute>
-                <FeeForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/fees/:id/edit"
-            element={
-              <ProtectedRoute>
-                <FeeForm />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Tools */}
-          <Route
-            path="/admin/tools/finance"
-            element={
-              <ProtectedRoute>
-                <AdminFinanceTools />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/tools/notifications"
-            element={
-              <ProtectedRoute>
-                <AdminNotificationTools />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/approvals"
-            element={
-              <ProtectedRoute>
-                <AdminLeaveApprovals />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/gallery"
-            element={
-              <ProtectedRoute>
-                <AdminGallery />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/reports"
-            element={
-              <ProtectedRoute>
-                <AdminReports />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/calendar"
-            element={
-              <ProtectedRoute>
-                <AdminCalendar />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/timetable"
-            element={
-              <ProtectedRoute>
-                <TimetableList />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/timetable/new"
-            element={
-              <ProtectedRoute>
-                <TimetableForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/timetable/:id/edit"
-            element={
-              <ProtectedRoute>
-                <TimetableForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/attendance"
-            element={
-              <ProtectedRoute>
-                <AttendancePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/assignments"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/grades"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/my-classes"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/grading"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/my-children"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/children"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Student Portal Routes */}
-          <Route
-            path="/student/assignments"
-            element={
-              <ProtectedRoute>
-                <StudentAssignments />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/study-materials"
-            element={
-              <ProtectedRoute>
-                <StudentStudyMaterials />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/quizzes"
-            element={
-              <ProtectedRoute>
-                <StudentQuizzes />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/exams"
-            element={
-              <ProtectedRoute>
-                <StudentExams />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/attendance"
-            element={
-              <ProtectedRoute>
-                <StudentAttendance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/timetable"
-            element={
-              <ProtectedRoute>
-                <StudentTimetable />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/fees"
-            element={
-              <ProtectedRoute>
-                <StudentFeePayment />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/student/notifications"
-            element={
-              <ProtectedRoute>
-                <StudentNotifications />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Parent Portal Routes */}
-          <Route
-            path="/parent/children"
-            element={
-              <ProtectedRoute>
-                <ParentChildren />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/parent/attendance"
-            element={
-              <ProtectedRoute>
-                <ParentAttendance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/parent/performance"
-            element={
-              <ProtectedRoute>
-                <ParentPerformance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/parent/fees"
-            element={
-              <ProtectedRoute>
-                <ParentFees />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/parent/notifications"
-            element={
-              <ProtectedRoute>
-                <ParentNotifications />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/gallery"
-            element={
-              <ProtectedRoute>
-                <Gallery />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/gallery/event/:slug"
-            element={
-              <ProtectedRoute>
-                <GalleryEvent />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/holidays"
-            element={
-              <ProtectedRoute>
-                <Holidays />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Teacher Portal Routes */}
-          <Route
-            path="/teacher/my-classes"
-            element={
-              <ProtectedRoute>
-                <TeacherMyClasses />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/assignments"
-            element={
-              <ProtectedRoute>
-                <TeacherAssignments />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/study-materials"
-            element={
-              <ProtectedRoute>
-                <TeacherStudyMaterials />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/quiz-test"
-            element={
-              <ProtectedRoute>
-                <TeacherQuizTest />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/attendance"
-            element={
-              <ProtectedRoute>
-                <TeacherAttendance />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/grading"
-            element={
-              <ProtectedRoute>
-                <TeacherGrading />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/timetable"
-            element={
-              <ProtectedRoute>
-                <TeacherTimetable />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/teacher/students"
-            element={
-              <ProtectedRoute>
-                <TeacherStudents />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/principal/approvals"
-            element={
-              <ProtectedRoute>
-                <PrincipalApprovals />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Debug page */}
-          <Route
-            path="/debug-auth"
-            element={
-              <ProtectedRoute>
-                <DebugAuth />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/dashboard" />} />
-          
-          {/* Catch-all for any other routes */}
-          <Route
-            path="/*"
-            element={
-              <ProtectedRoute>
-                <ComingSoon />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-          </Router>
+          <SchoolProvider>
+            <Router>
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/setup" element={<Setup />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                {pages.map(({ path, page, roles }) => (
+                  // The key gives "new" and "edit" of the same form their own state
+                  <Route key={path} path={path} element={<Protected key={path} roles={roles}>{page}</Protected>} />
+                ))}
+                {/* Addresses used in older notifications and bookmarks */}
+                <Route path="/student/notifications" element={<Navigate to="/notifications" replace />} />
+                <Route path="/parent/notifications" element={<Navigate to="/notifications" replace />} />
+                <Route path="/principal/approvals" element={<Navigate to="/teacher/approvals" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Router>
+          </SchoolProvider>
         </AuthProvider>
       </ThemeProvider>
     </LangProvider>

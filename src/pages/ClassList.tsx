@@ -1,292 +1,85 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Container, Row, Col, Card, Table, Button, Badge, Alert, Spinner, Form } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { Sidebar } from '../components/Sidebar';
-import { useAuth } from '../contexts/AuthContext';
+import React, { useState } from 'react';
+import { Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Empty, Page } from '../components/Page';
+import { useAuth } from '../contexts/AuthContext';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
 import { classService } from '../services/classService';
+import { teacherService } from '../services/teacherService';
 import { SchoolClass } from '../types';
+import { classLabel, fullName, readable } from '../utils/format';
 
 export const ClassList: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLang();
+  const { money } = useSchool();
   const navigate = useNavigate();
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [filterActive, setFilterActive] = useState<boolean | undefined>(true);
+  const [status, setStatus] = useState('active');
+  const [deleting, setDeleting] = useState<SchoolClass | null>(null);
+  const { data, loading, error, setError, reload } = useLoad(async () => {
+    const [classes, teachers] = await Promise.all([classService.getAllClasses(), teacherService.list()]);
+    const names = new Map<string, string>();
+    teachers.forEach((x: any) => [x.id, x.userId].forEach((key) => key && names.set(key, fullName(x))));
+    return { classes: classes.sort((a, b) => classLabel(a).localeCompare(classLabel(b), undefined, { numeric: true })), names };
+  }, [user?.schoolId]);
+  const classes = (data?.classes || []).filter((c) => !status || c.isActive === (status === 'active'));
 
-  const loadClasses = useCallback(async () => {
+  const act = async (work: Promise<any>) => {
+    setDeleting(null);
     try {
-      setLoading(true);
-      setError('');
-      const data = await classService.getAllClasses({ schoolId: user?.schoolId });
-      
-      // Filter by active status if set
-      const filteredData = filterActive !== undefined 
-        ? data.filter(c => c.isActive === filterActive)
-        : data;
-      
-      setClasses(filteredData);
-    } catch (err: any) {
-      console.error('Error loading classes:', err);
-      setError(err.response?.data?.message || 'Failed to load classes');
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.schoolId, filterActive]);
-
-  useEffect(() => {
-    loadClasses();
-  }, [loadClasses]);
-
-  const handleDelete = async (id: string, className: string) => {
-    if (!window.confirm(`Are you sure you want to delete class "${className}"?`)) {
-      return;
-    }
-
-    try {
-      await classService.deleteClass(id);
-      setSuccess('Class deleted successfully');
-      loadClasses();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to delete class');
-    }
-  };
-
-  const handleToggleActive = async (cls: SchoolClass) => {
-    try {
-      await classService.updateClassStatus(cls.id, !cls.isActive);
-      setSuccess(`Class marked as ${!cls.isActive ? 'Active' : 'Inactive'}`);
-      loadClasses(); // Reload the list
-    } catch (err: any) {
-      console.error('Error toggling class status:', err);
-      setError(err.response?.data?.message || 'Failed to toggle class status');
-    }
-  };
-
-  const formatFees = (fees?: number, feesType?: string) => {
-    if (!fees) return 'Not Set';
-    return `₹${fees.toLocaleString('en-IN')}/${feesType || 'Year'}`;
-  };
-
-  const formatDuration = (months?: number) => {
-    if (!months) return 'Not Set';
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-    if (years > 0 && remainingMonths > 0) {
-      return `${years} year${years > 1 ? 's' : ''} ${remainingMonths} month${remainingMonths > 1 ? 's' : ''}`;
-    } else if (years > 0) {
-      return `${years} year${years > 1 ? 's' : ''}`;
-    } else {
-      return `${months} month${months > 1 ? 's' : ''}`;
+      await work;
+      reload();
+    } catch (e) {
+      setError(errorText(e));
     }
   };
 
   return (
-    <Layout>
-      <Row>
-        <Col md={2} className="px-0">
-          <Sidebar />
-        </Col>
-        <Col md={10}>
-      <Container fluid className="py-4">
-        {/* Header */}
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>Class Management</h2>
-                <p className="text-muted">Manage classes, sections, and academic information</p>
-              </div>
-              <Button variant="primary" onClick={() => navigate('/classes/new')}>
-                <i className="bi bi-plus-lg me-2"></i>
-                Add New Class
-              </Button>
-            </div>
-          </Col>
-        </Row>
-
-        {/* Alerts */}
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            <i className="bi bi-exclamation-triangle me-2"></i>
-            {error}
-          </Alert>
+    <Page
+      title={t('nav.classes')}
+      actions={
+        <>
+          <Form.Select aria-label={t('Status')} style={{ width: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="active">{t('Active')}</option><option value="inactive">{t('Inactive')}</option><option value="">{t('All')}</option>
+          </Form.Select>
+          <Button onClick={() => navigate('/classes/new')}><i className="bi bi-plus-lg me-2"></i>{t('Add a class')}</Button>
+        </>
+      }
+      error={error}
+      onCloseError={() => setError('')}
+      loading={loading && !data}
+    >
+      <Card className="border-0 shadow-sm">
+        {classes.length === 0 ? <Empty icon="bi-door-open">{t('No classes yet')}</Empty> : (
+          <Table responsive hover className="mb-0 align-middle">
+            <thead><tr><th>{t('Class')}</th><th>{t('Class teacher')}</th><th>{t('Students')}</th><th>{t('Academic year')}</th><th>{t('Fee')}</th><th></th></tr></thead>
+            <tbody>
+              {classes.map((c) => (
+                <tr key={c.id}>
+                  <td><strong>{classLabel(c)}</strong> {!c.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}{c.room && <div className="small text-muted">{t('Room')} {c.room}</div>}</td>
+                  <td>{(c.teacherId && data?.names.get(c.teacherId)) || '-'}</td>
+                  <td>{c.studentIds?.length || 0}{c.capacity ? ` / ${c.capacity}` : ''}</td>
+                  <td>{c.academicYear}</td>
+                  <td>{c.fees ? <>{money(c.fees)} <span className="small text-muted">{t(readable(c.feesType))}</span></> : '-'}</td>
+                  <td className="text-end text-nowrap">
+                    <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/classes/${c.id}`)}>{t('View')}</Button>
+                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/classes/edit/${c.id}`)}><i className="bi bi-pencil"></i></Button>
+                    <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => act(classService.updateClassStatus(c.id, !c.isActive))}>{t(c.isActive ? 'Deactivate' : 'Activate')}</Button>
+                    <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} disabled={!!c.studentIds?.length} onClick={() => setDeleting(c)}><i className="bi bi-trash"></i></Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         )}
-        {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-            <i className="bi bi-check-circle me-2"></i>
-            {success}
-          </Alert>
-        )}
-
-        {/* Filters */}
-        <Card className="border-0 shadow-sm mb-4">
-          <Card.Body>
-            <Row className="align-items-center">
-              <Col md={3}>
-                <Form.Group>
-                  <Form.Label>Status Filter</Form.Label>
-                  <Form.Select
-                    value={filterActive === undefined ? 'all' : filterActive ? 'active' : 'inactive'}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setFilterActive(value === 'all' ? undefined : value === 'active');
-                    }}
-                  >
-                    <option value="all">All Classes</option>
-                    <option value="active">Active Only</option>
-                    <option value="inactive">Inactive Only</option>
-                  </Form.Select>
-                </Form.Group>
-              </Col>
-              <Col md={9} className="text-end">
-                <Button variant="outline-primary" onClick={loadClasses}>
-                  <i className="bi bi-arrow-clockwise me-2"></i>
-                  Refresh
-                </Button>
-              </Col>
-            </Row>
-          </Card.Body>
-        </Card>
-
-        {/* Classes Table */}
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading classes...</p>
-              </div>
-            ) : classes.length === 0 ? (
-              <div className="text-center py-5">
-                <i className="bi bi-inbox display-1 text-muted"></i>
-                <p className="mt-3 text-muted">No classes found</p>
-                <Button variant="primary" onClick={() => navigate('/classes/new')}>
-                  <i className="bi bi-plus-lg me-2"></i>
-                  Add First Class
-                </Button>
-              </div>
-            ) : (
-              <Table responsive hover>
-                <thead>
-                  <tr>
-                    <th>Class Name</th>
-                    <th>Grade</th>
-                    <th>Section</th>
-                    <th>Academic Year</th>
-                    <th>Capacity</th>
-                    <th>Students</th>
-                    <th>Fees</th>
-                    <th>Duration</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {classes.map((cls) => (
-                    <tr key={cls.id}>
-                      <td>
-                        <strong>{cls.name || cls.className}</strong>
-                        {cls.room && <div className="text-muted small">Room: {cls.room}</div>}
-                      </td>
-                      <td>{cls.grade || '-'}</td>
-                      <td>
-                        <Badge bg="secondary">{cls.section}</Badge>
-                      </td>
-                      <td>{cls.academicYear}</td>
-                      <td>{cls.capacity || '-'}</td>
-                      <td>
-                        <Badge bg="info">
-                          {cls.studentIds?.length || 0}
-                        </Badge>
-                      </td>
-                      <td>{formatFees(cls.fees, cls.feesType)}</td>
-                      <td>{formatDuration(cls.durationMonths)}</td>
-                      <td>
-                        <Badge bg={cls.isActive ? 'success' : 'danger'}>
-                          {cls.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </td>
-                      <td>
-                        <Button
-                          variant={cls.isActive ? 'outline-danger' : 'outline-success'}
-                          size="sm"
-                          className="me-2"
-                          onClick={() => handleToggleActive(cls)}
-                          title={cls.isActive ? 'Mark Inactive' : 'Mark Active'}
-                        >
-                          <i className={`bi ${cls.isActive ? 'bi-x-circle' : 'bi-check-circle'}`}></i>
-                        </Button>
-                        <Button
-                          variant="outline-primary"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => navigate(`/classes/edit/${cls.id}`)}
-                        >
-                          <i className="bi bi-pencil"></i>
-                        </Button>
-                        <Button
-                          variant="outline-info"
-                          size="sm"
-                          className="me-2"
-                          onClick={() => navigate(`/classes/${cls.id}`)}
-                        >
-                          <i className="bi bi-eye"></i>
-                        </Button>
-                        <Button
-                          variant="outline-danger"
-                          size="sm"
-                          onClick={() => handleDelete(cls.id, cls.name || cls.className)}
-                        >
-                          <i className="bi bi-trash"></i>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card.Body>
-        </Card>
-
-        {/* Summary */}
-        {classes.length > 0 && (
-          <Row className="mt-4">
-            <Col md={12}>
-              <Card className="border-0 shadow-sm bg-light">
-                <Card.Body>
-                  <Row className="text-center">
-                    <Col md={3}>
-                      <h4 className="mb-0">{classes.length}</h4>
-                      <small className="text-muted">Total Classes</small>
-                    </Col>
-                    <Col md={3}>
-                      <h4 className="mb-0">
-                        {classes.reduce((sum, cls) => sum + (cls.studentIds?.length || 0), 0)}
-                      </h4>
-                      <small className="text-muted">Total Students</small>
-                    </Col>
-                    <Col md={3}>
-                      <h4 className="mb-0">
-                        {classes.reduce((sum, cls) => sum + (cls.capacity || 0), 0)}
-                      </h4>
-                      <small className="text-muted">Total Capacity</small>
-                    </Col>
-                    <Col md={3}>
-                      <h4 className="mb-0">{classes.filter(c => c.isActive).length}</h4>
-                      <small className="text-muted">Active Classes</small>
-                    </Col>
-                  </Row>
-                </Card.Body>
-              </Card>
-            </Col>
-          </Row>
-        )}
-      </Container>
-        </Col>
-      </Row>
-    </Layout>
+      </Card>
+      <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: classLabel(deleting) })} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={() => deleting && act(classService.deleteClass(deleting.id))}>
+        {t('This cannot be undone.')}
+      </ConfirmDialog>
+    </Page>
   );
 };

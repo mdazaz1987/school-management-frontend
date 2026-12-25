@@ -1,164 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { Row, Col, Card, Table, Badge, Button, Alert, Spinner, Modal } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { Sidebar } from '../components/Sidebar';
+import React from 'react';
+import { Card, Table } from 'react-bootstrap';
+import { Attachments } from '../components/Attachments';
+import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
+import { useLang } from '../contexts/LangContext';
+import { useLoad } from '../hooks/useLoad';
 import { studentService } from '../services/studentService';
-
-const sidebarItems = [
-  { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-  { path: '/student/assignments', label: 'Assignments', icon: 'bi-file-text' },
-  { path: '/student/study-materials', label: 'Study Materials', icon: 'bi-book' },
-  { path: '/student/quizzes', label: 'Quizzes & Tests', icon: 'bi-clipboard-check' },
-  { path: '/student/exams', label: 'Exams & Results', icon: 'bi-clipboard2-data' },
-  { path: '/student/attendance', label: 'My Attendance', icon: 'bi-calendar-check' },
-  { path: '/student/timetable', label: 'Timetable', icon: 'bi-calendar3' },
-  { path: '/student/fees', label: 'Fee Payment', icon: 'bi-cash-coin' },
-  { path: '/student/notifications', label: 'Notifications', icon: 'bi-bell' },
-];
+import { formatDate } from '../utils/format';
 
 export const StudentStudyMaterials: React.FC = () => {
   const { user } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [materials, setMaterials] = useState<any[]>([]);
-  const [attachments, setAttachments] = useState<string[]>([]);
-  const [selected, setSelected] = useState<any>(null);
-  const [showModal, setShowModal] = useState(false);
-
-  useEffect(() => {
-    loadMaterials();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.email]);
-
-  const loadMaterials = async () => {
-    if (!user?.email) return;
-    setLoading(true); setError('');
-    try {
-      const student = await studentService.getStudentByEmail(user.email);
-      const studentId = (student as any).id;
-      const classId = (student as any).classId;
-      const section = (student as any).section;
-      const list = await studentService.getMyAssignments().catch(async () => {
-        // Fallback to class assignments endpoint used elsewhere
-        return await (await import('../services/api')).default.get<any[]>(`/students/${studentId}/assignments`, { classId, section });
-      });
-      const materialsOnly = (list || []).filter((a: any) => String(a.type || '').toUpperCase() === 'PRESENTATION');
-      const normalized = materialsOnly.map((a: any) => ({
-        id: a.id,
-        title: a.title || a.name || 'Study Material',
-        subject: a.subjectName || a.subject || 'Subject',
-        assignedDate: a.assignedDate || a.createdAt,
-        dueDate: a.dueDate,
-      }));
-      setMaterials(normalized);
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Failed to load study materials');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const openAttachments = async (m: any) => {
-    setSelected(m);
-    setShowModal(true);
-    try {
-      const list = await studentService.listAssignmentAttachments(m.id);
-      setAttachments(list || []);
-    } catch {
-      setAttachments([]);
-    }
-  };
-
-  const downloadAttachment = async (assignmentId: string, filename: string) => {
-    try {
-      const blob = await studentService.getAssignmentAttachmentBlob(assignmentId, filename);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    } catch (e) {
-      console.error('Download failed', e);
-    }
-  };
+  const { t } = useLang();
+  const { data, loading, error } = useLoad(async () => {
+    const me = await studentService.getMe();
+    return (await studentService.getAssignments(me.id))
+      .filter((a) => a.type === 'PRESENTATION')
+      .sort((a, b) => (b.assignedDate || '').localeCompare(a.assignedDate || ''));
+  }, [user?.id]);
 
   return (
-    <Layout>
-      <Row>
-        <Col md={2} className="px-0">
-          <Sidebar items={sidebarItems} />
-        </Col>
-        <Col md={10}>
-          <div className="mb-4">
-            <h2>Study Materials</h2>
-            <p className="text-muted">View and download study materials shared by your teachers</p>
-          </div>
-
-          {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
-
-          {loading ? (
-            <div className="text-center py-5"><Spinner animation="border" /></div>
-          ) : (
-            <Card className="border-0 shadow-sm">
-              <Card.Body>
-                <Table responsive hover>
-                  <thead>
-                    <tr>
-                      <th>Title</th>
-                      <th>Subject</th>
-                      <th>Shared On</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {materials.map((m) => (
-                      <tr key={m.id}>
-                        <td><strong>{m.title}</strong></td>
-                        <td><Badge bg="secondary">{m.subject}</Badge></td>
-                        <td>{m.assignedDate ? new Date(m.assignedDate).toLocaleDateString() : '-'}</td>
-                        <td>
-                          <Button size="sm" variant="outline-secondary" onClick={() => openAttachments(m)}>
-                            <i className="bi bi-paperclip me-1"></i>
-                            View attachments
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              </Card.Body>
-            </Card>
-          )}
-
-          <Modal show={showModal} onHide={() => setShowModal(false)}>
-            <Modal.Header closeButton>
-              <Modal.Title>Attachments {selected ? `• ${selected.title}` : ''}</Modal.Title>
-            </Modal.Header>
-            <Modal.Body>
-              {attachments.length === 0 ? (
-                <div className="text-muted">No attachments available.</div>
-              ) : (
-                <ul>
-                  {attachments.map((f) => (
-                    <li key={f}>
-                      <Button variant="link" className="p-0" onClick={() => downloadAttachment(selected.id, f)}>
-                        <i className="bi bi-paperclip me-1"></i>{f}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="secondary" onClick={() => setShowModal(false)}>Close</Button>
-            </Modal.Footer>
-          </Modal>
-        </Col>
-      </Row>
-    </Layout>
+    <Page title={t('nav.study_materials')} error={error} loading={loading}>
+      <Card className="border-0 shadow-sm">
+        {!data?.length ? (
+          <Empty icon="bi-book">{t('No study material yet')}</Empty>
+        ) : (
+          <Table responsive hover className="mb-0 align-middle">
+            <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Shared on')}</th><th>{t('Files')}</th></tr></thead>
+            <tbody>
+              {data.map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    <strong>{m.title}</strong>
+                    {m.description && <div className="small text-muted" style={{ whiteSpace: 'pre-wrap' }}>{m.description}</div>}
+                  </td>
+                  <td>{m.subject || '-'}</td>
+                  <td>{formatDate(m.assignedDate)}</td>
+                  <td><Attachments files={m.attachments} load={(name) => studentService.getAssignmentAttachmentBlob(m.id, name)} empty="-" /></td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </Card>
+    </Page>
   );
 };

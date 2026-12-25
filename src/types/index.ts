@@ -13,21 +13,11 @@ export interface User {
   createdAt: string;
 }
 
-export type UserRole = 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT' | 'ROLE_ADMIN' | 'ROLE_TEACHER' | 'ROLE_STUDENT' | 'ROLE_PARENT';
+export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
 
 export interface LoginRequest {
   email: string;
   password: string;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  role: UserRole;
-  schoolId: string;
-  phoneNumber?: string;
 }
 
 export interface AuthResponse {
@@ -58,27 +48,69 @@ export interface SchoolBranding {
   theme?: string;
 }
 
-export interface SchoolConfiguration {
-  academicYear?: string;
-  gradeSystem?: string;
-  currency?: string;
-  timezone?: string;
-  weekendDays?: string[]; // e.g., ["SUNDAY"]
+export interface GradeBand {
+  grade: string;
+  minPercentage: number;
+}
+
+export interface FeeItem {
+  itemName: string;
+  itemAmount: number;
+  description?: string;
+}
+
+export type AttendanceMarkedBy = 'FIRST_PERIOD_TEACHER' | 'CLASS_TEACHER' | 'ANY_CLASS_TEACHER';
+
+/** The rules every school sets for itself. The backend fills in a default for whatever is not set. */
+export interface SchoolRules {
+  currency: string;
+  timezone: string;
+  academicYear: string;
+  academicYearStartMonth: number;
+  gradeScale: GradeBand[];
+  passPercentage: number;
+  minAttendancePercentage: number;
+  lateCountsAsPresent: boolean;
+  halfDayValue: number;
+  attendanceMarkedBy: AttendanceMarkedBy;
+  weekendDays: string[];
+  holidays: string[]; // ISO dates
   workingStartTime?: string; // HH:mm
-  workingEndTime?: string;   // HH:mm
-  defaultBreakStartTime?: string; // HH:mm
-  defaultBreakEndTime?: string;   // HH:mm
-  holidays?: string[]; // ISO dates
-  teacherLeavePolicy?: {
-    privilegePerYear?: number;
-    sickPerYear?: number;
-  };
-  // GST configuration
+  workingEndTime?: string;
+  defaultBreakStartTime?: string;
+  defaultBreakEndTime?: string;
+  maxDailyMinutes: number;
+  lateSubmissionGraceDays: number;
+  privilegeLeavePerYear: number;
+  sickLeavePerYear: number;
+  admissionFeeItems: FeeItem[];
+  feeTerms: string[];
+  paymentMethods: string[];
+  studentIdFormat: string;
+  employeeIdFormat: string;
+  receiptNumberFormat: string;
+  paymentInstructions?: string;
   gstin?: string;
-  gstRate?: number;
-  // Principal details for receipts
+  gstRate?: number; // 0.18 is 18%
   principalName?: string;
   principalSignatureUrl?: string;
+}
+
+/** What is saved in Settings: like the rules, but anything may be missing. */
+export interface SchoolConfiguration
+  extends Partial<Omit<SchoolRules, 'privilegeLeavePerYear' | 'sickLeavePerYear'>> {
+  teacherLeavePolicy?: { privilegePerYear?: number; sickPerYear?: number };
+}
+
+/** The part of a school that everyone in it may see. */
+export interface PublicSchool {
+  id: string;
+  name: string;
+  logo?: string;
+  branding?: SchoolBranding;
+  address?: Address;
+  contactInfo?: SchoolContactInfo;
+  configuration?: SchoolRules;
 }
 
 export interface School {
@@ -95,6 +127,8 @@ export interface School {
 
 // Student types
 export interface Student {
+  /** The login of the student. */
+  userId?: string;
   id: string;
   admissionNumber: string;
   firstName: string;
@@ -263,10 +297,15 @@ export interface StudentUpdateRequest {
   aadhaarNumber?: string;
   apaarId?: string;
   birthCertificateNumber?: string;
+  admissionNumber?: string;
+  admissionDate?: string;
+  customFields?: Record<string, any>;
 }
 
 // Teacher types
 export interface Teacher {
+  /** The login of the teacher. */
+  userId?: string;
   id: string;
   employeeId: string;
   firstName: string;
@@ -316,53 +355,12 @@ export interface EmploymentInfo {
   panNumber?: string;
 }
 
-export interface TeacherCreateRequest {
-  employeeId: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone?: string;
-  dateOfBirth?: string;
-  gender?: string;
-  bloodGroup?: string;
-  nationality?: string;
-  maritalStatus?: string;
-  schoolId: string;
-  addressLine1?: string;
-  addressLine2?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  highestDegree?: string;
-  university?: string;
-  yearOfPassing?: number;
-  certifications?: string[];
-  specializations?: string[];
-  percentage?: number;
-  designation?: string;
-  department?: string;
-  salary?: number;
-  employmentType?: string;
-  totalExperience?: number;
-  previousSchoolEmployment?: string;
-  achievements?: string[];
-  bankAccountNumber?: string;
-  bankName?: string;
-  ifscCode?: string;
-  panNumber?: string;
-  subjectIds?: string[];
-  classIds?: string[];
-  joiningDate?: string;
-  passwordMode?: 'GENERATE' | 'CUSTOM' | 'NONE';
-  teacherPassword?: string;
-  sendEmailToTeacher?: boolean;
-  customFields?: Record<string, any>;
-}
-
 // Class types
 export interface SchoolClass {
   id: string;
   className: string;
+  /** Class with section. */
+  fullClassName?: string;
   name?: string;
   grade?: string;
   section: string;
@@ -411,13 +409,17 @@ export interface Exam {
   schoolId: string;
   classId: string;
   subjectId: string;
+  subjectName?: string;
   examDate: string;
-  startTime: string;
-  endTime: string;
+  startTime?: string;
+  endTime?: string;
+  venue?: string;
+  instructions?: string;
   totalMarks: number;
-  passingMarks: number;
-  academicYear: string;
-  term: string;
+  /** Not set: the pass percentage of the school counts. */
+  passingMarks?: number;
+  academicYear?: string;
+  term?: string;
   isPublished: boolean;
 }
 
@@ -433,6 +435,14 @@ export interface ExamResult {
 }
 
 // Fee types
+export interface FeePayment {
+  amount: number;
+  method?: string;
+  transactionId?: string;
+  receiptNumber?: string;
+  date: string;
+}
+
 export interface Fee {
   id: string;
   studentId: string;
@@ -446,6 +456,12 @@ export interface Fee {
   status: 'PENDING' | 'PAID' | 'PARTIAL' | 'OVERDUE' | 'WAIVED';
   dueDate: string;
   paidAmount?: number;
+  balance: number;
+  payments: FeePayment[];
+  feeItems?: FeeItem[];
+  feeDescription?: string;
+  studentName?: string;
+  className?: string;
   paidDate?: string;
   paymentMethod?: string;
   receiptNumber?: string;
@@ -634,7 +650,4 @@ export interface PageResponse<T> {
   totalPages: number;
   size: number;
   number: number;
-  first: boolean;
-  last: boolean;
-  empty: boolean;
 }

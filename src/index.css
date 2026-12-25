@@ -14,7 +14,7 @@ code {
 }
 
 .sidebar {
-  min-height: 100vh;
+  height: 100%;
   box-shadow: 2px 0 5px rgba(0,0,0,0.1);
 }
 
@@ -24,4 +24,51 @@ code {
 
 .stat-card:hover {
   transform: translateY(-5px);
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    min-height: calc(100vh - 80px);
+  }
+}
+
+@media print {
+  .navbar,
+  .btn {
+    display: none !important;
+  }
+
+  /* While a print sheet (certificate) is open, only the sheet goes on paper */
+  body:has(.print-sheet) #root,
+  body:has(.print-sheet) .modal {
+    display: none !important;
+  }
+}
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  .print-sheet {
+    display: block;
+  }
+}
+
+.certificate {
+  border: 12px solid var(--school-color, #0d6efd);
+  padding: 48px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+[data-bs-theme="dark"] .bg-white,
+[data-bs-theme="dark"] .bg-light {
+  background-color: #343a40 !important;
+  color: #e9ecef;
+}
+
+.public-page {
+  background: linear-gradient(135deg, rgba(var(--school-color-rgb, 13, 110, 253), 0.75), rgba(var(--school-color-rgb, 13, 110, 253), 0.35));
 }

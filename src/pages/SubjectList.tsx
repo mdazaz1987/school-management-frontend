@@ -1,180 +1,73 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Container, Row, Col, Table, Badge, Alert, Spinner, Form } from 'react-bootstrap';
+import React, { useState } from 'react';
+import { Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { Layout } from '../components/Layout';
-import { Sidebar } from '../components/Sidebar';
+import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
-import { Subject } from '../types';
+import { useLang } from '../contexts/LangContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
+import { classService } from '../services/classService';
 import { subjectService } from '../services/subjectService';
+import { teacherService } from '../services/teacherService';
+import { Subject } from '../types';
+import { classLabel, fullName, readable } from '../utils/format';
 
 export const SubjectList: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLang();
   const navigate = useNavigate();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [query, setQuery] = useState('');
-
-  const isAdmin = useMemo(() => (user?.roles || []).some(r => r === 'ADMIN' || r === 'ROLE_ADMIN'), [user?.roles]);
-
-  const load = async () => {
-    try {
-      setLoading(true);
-      setError('');
-      const data = await subjectService.getAllSubjects({ schoolId: user?.schoolId });
-      setSubjects(data);
-    } catch (e: any) {
-      setError(e.response?.data?.message || 'Failed to load subjects');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const [search, setSearch] = useState('');
+  const { data, loading, error, setError, reload } = useLoad(async () => {
+    const [subjects, classes, teachers] = await Promise.all([subjectService.getAllSubjects(), classService.getAllClasses(), teacherService.list()]);
+    return {
+      subjects: subjects.sort((a, b) => a.name.localeCompare(b.name)),
+      classes: new Map(classes.map((c) => [c.id, classLabel(c)])),
+      teachers: new Map(teachers.map((x) => [x.id, fullName(x)])),
+    };
   }, [user?.schoolId]);
+  const q = search.trim().toLowerCase();
+  const subjects = (data?.subjects || []).filter((s) => !q || `${s.name} ${s.code} ${s.category || ''}`.toLowerCase().includes(q));
+  const names = (ids: string[] | undefined, all?: Map<string, string>) => (ids || []).map((x) => all?.get(x)).filter(Boolean).join(', ') || '-';
 
-  const handleToggleActive = async (s: Subject) => {
+  const toggle = async (s: Subject) => {
     try {
-      setError('');
-      setSuccess('');
-      if (s.isActive) {
-        await subjectService.deactivate(s.id);
-        setSuccess('Subject deactivated');
-      } else {
-        await subjectService.activate(s.id);
-        setSuccess('Subject activated');
-      }
-      load();
-    } catch (e: any) {
-      setError(e.response?.data?.message || 'Failed to toggle subject');
+      await (s.isActive ? subjectService.deactivate(s.id) : subjectService.activate(s.id));
+      reload();
+    } catch (e) {
+      setError(errorText(e));
     }
   };
-
-  const filtered = subjects.filter((s) =>
-    [s.name, s.code, s.category, s.description]
-      .map((x) => (x ? String(x).toLowerCase() : ''))
-      .some((v) => v.includes(query.toLowerCase()))
-  );
 
   return (
-    <Layout>
-      <Row>
-        <Col md={2} className="px-0">
-          <Sidebar />
-        </Col>
-        <Col md={10}>
-      <Container className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>Subjects</h2>
-                <p className="text-muted">Manage subjects for your school</p>
-              </div>
-              <div className="d-flex gap-2">
-                <Form.Control
-                  size="sm"
-                  style={{ width: 260 }}
-                  placeholder="Search by name/code/category"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-                {isAdmin && (
-                  <Button variant="primary" onClick={() => navigate('/subjects/new')}>
-                    <i className="bi bi-plus-lg me-2"></i>
-                    New Subject
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Col>
-        </Row>
-
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            {error}
-          </Alert>
+    <Page
+      title={t('nav.subjects')}
+      actions={<Button onClick={() => navigate('/subjects/new')}><i className="bi bi-plus-lg me-2"></i>{t('Add a subject')}</Button>}
+      error={error}
+      onCloseError={() => setError('')}
+      loading={loading && !data}
+    >
+      <Form.Control type="search" className="mb-3" aria-label={t('Search')} placeholder={t('Name or code')} value={search} onChange={(e) => setSearch(e.target.value)} />
+      <Card className="border-0 shadow-sm">
+        {subjects.length === 0 ? <Empty icon="bi-book">{t('No subjects yet')}</Empty> : (
+          <Table responsive hover className="mb-0 align-middle">
+            <thead><tr><th>{t('Subject')}</th><th>{t('Type')}</th><th>{t('Classes')}</th><th>{t('Teachers')}</th><th></th></tr></thead>
+            <tbody>
+              {subjects.map((s) => (
+                <tr key={s.id}>
+                  <td><strong>{s.name}</strong> <span className="text-muted">{s.code}</span> {!s.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</td>
+                  <td>{t(readable(s.type)) || '-'}</td>
+                  <td>{names(s.classIds, data?.classes)}</td>
+                  <td>{names(s.teacherIds, data?.teachers)}</td>
+                  <td className="text-end text-nowrap">
+                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/subjects/${s.id}/edit`)}><i className="bi bi-pencil"></i></Button>
+                    <Button size="sm" variant={s.isActive ? 'outline-danger' : 'outline-success'} onClick={() => toggle(s)}>{t(s.isActive ? 'Deactivate' : 'Activate')}</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         )}
-        {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-            {success}
-          </Alert>
-        )}
-
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading subjects...</p>
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="text-center py-5">
-                <i className="bi bi-inbox display-1 text-muted"></i>
-                <p className="mt-3 text-muted">No subjects found</p>
-                <Button variant="primary" onClick={() => navigate('/subjects/new')}>
-                  Add Subject
-                </Button>
-              </div>
-            ) : (
-              <Table responsive hover>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Code</th>
-                    <th>Category</th>
-                    <th>Credits</th>
-                    <th>Status</th>
-                    {isAdmin && <th className="text-end">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((s) => (
-                    <tr key={s.id}>
-                      <td>{s.name}</td>
-                      <td><code>{s.code}</code></td>
-                      <td><Badge bg="secondary">{s.category}</Badge></td>
-                      <td>{s.credits ?? '-'}</td>
-                      <td>
-                        <Badge bg={s.isActive ? 'success' : 'danger'}>
-                          {s.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </td>
-                      {isAdmin && (
-                        <td className="text-end">
-                          <Button
-                            variant="outline-primary"
-                            size="sm"
-                            className="me-2"
-                            onClick={() => navigate(`/subjects/${s.id}/edit`)}
-                            title="Edit"
-                          >
-                            <i className="bi bi-pencil"></i>
-                          </Button>
-                          <Button
-                            variant={s.isActive ? 'outline-danger' : 'outline-success'}
-                            size="sm"
-                            className="me-2"
-                            onClick={() => handleToggleActive(s)}
-                            title={s.isActive ? 'Deactivate' : 'Activate'}
-                          >
-                            <i className={`bi ${s.isActive ? 'bi-x-circle' : 'bi-check-circle'}`}></i>
-                          </Button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card.Body>
-        </Card>
-      </Container>
-        </Col>
-      </Row>
-    </Layout>
+      </Card>
+    </Page>
   );
 };

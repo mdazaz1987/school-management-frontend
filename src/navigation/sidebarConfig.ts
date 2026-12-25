@@ -1,82 +1,90 @@
+import { UserRole } from '../types';
+
 export type SidebarItem = { path: string; label: string; icon: string };
 
-function uniqueByPath(items: SidebarItem[]): SidebarItem[] {
-  const seen = new Set<string>();
-  const result: SidebarItem[] = [];
-  for (const it of items) {
-    if (seen.has(it.path)) continue;
-    seen.add(it.path);
-    result.push(it);
+/** Which menu a person sees when they have several roles: the one with the most rights. */
+export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT' | null {
+  if (roles.some((r) => r === 'SUPER_ADMIN' || r === 'SCHOOL_ADMIN' || r === 'ADMIN')) return 'ADMIN';
+  if (roles.includes('TEACHER')) return 'TEACHER';
+  if (roles.includes('STUDENT')) return 'STUDENT';
+  if (roles.includes('PARENT')) return 'PARENT';
+  return null;
+}
+
+const admin: SidebarItem[] = [
+  { path: '/dashboard', label: 'nav.dashboard', icon: 'bi-speedometer2' },
+  { path: '/students', label: 'nav.students', icon: 'bi-people' },
+  { path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' },
+  { path: '/classes', label: 'nav.classes', icon: 'bi-door-open' },
+  { path: '/subjects', label: 'nav.subjects', icon: 'bi-book' },
+  { path: '/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
+  { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+  { path: '/exams', label: 'nav.exams', icon: 'bi-clipboard-check' },
+  { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  { path: '/admin/approvals', label: 'nav.approvals', icon: 'bi-check2-square' },
+  { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' },
+  { path: '/admin/calendar', label: 'nav.admin_calendar', icon: 'bi-calendar-event' },
+  { path: '/admin/gallery', label: 'nav.manage_gallery', icon: 'bi-images' },
+  { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
+  { path: '/admin/users', label: 'User Accounts', icon: 'bi-person-gear' },
+  { path: '/settings', label: 'nav.settings', icon: 'bi-gear' },
+];
+
+const teacher: SidebarItem[] = [
+  { path: '/dashboard', label: 'nav.dashboard', icon: 'bi-speedometer2' },
+  { path: '/teacher/my-classes', label: 'nav.my_classes', icon: 'bi-door-open' },
+  { path: '/teacher/students', label: 'nav.teacher_students', icon: 'bi-people' },
+  { path: '/teacher/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+  { path: '/teacher/timetable', label: 'nav.my_timetable', icon: 'bi-calendar3' },
+  { path: '/teacher/assignments', label: 'nav.assignments', icon: 'bi-file-text' },
+  { path: '/teacher/grading', label: 'nav.grading', icon: 'bi-star' },
+  { path: '/teacher/quiz-test', label: 'nav.quiz_test', icon: 'bi-clipboard-check' },
+  { path: '/teacher/study-materials', label: 'nav.study_materials', icon: 'bi-book' },
+  { path: '/exams', label: 'Exams & Marks', icon: 'bi-journal-check' },
+  { path: '/teacher/approvals', label: 'nav.approvals', icon: 'bi-check2-square' },
+  { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' },
+  { path: '/holidays', label: 'nav.holidays', icon: 'bi-tree' },
+  { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' },
+];
+
+const student: SidebarItem[] = [
+  { path: '/dashboard', label: 'nav.dashboard', icon: 'bi-speedometer2' },
+  { path: '/student/assignments', label: 'nav.assignments', icon: 'bi-file-text' },
+  { path: '/student/study-materials', label: 'nav.study_materials', icon: 'bi-book' },
+  { path: '/student/quizzes', label: 'nav.quizzes_tests', icon: 'bi-clipboard-check' },
+  { path: '/student/exams', label: 'nav.exams_results', icon: 'bi-journal-check' },
+  { path: '/student/attendance', label: 'nav.my_attendance', icon: 'bi-calendar-check' },
+  { path: '/student/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
+  { path: '/student/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  { path: '/holidays', label: 'nav.holidays', icon: 'bi-tree' },
+  { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' },
+  { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' },
+];
+
+const parent: SidebarItem[] = [
+  { path: '/dashboard', label: 'nav.dashboard', icon: 'bi-speedometer2' },
+  { path: '/parent/children', label: 'nav.my_children', icon: 'bi-people' },
+  { path: '/parent/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+  { path: '/parent/performance', label: 'nav.performance', icon: 'bi-star' },
+  { path: '/parent/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  { path: '/parent/leave', label: 'Leave', icon: 'bi-calendar-x' },
+  { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' },
+  { path: '/holidays', label: 'nav.holidays', icon: 'bi-tree' },
+  { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' },
+];
+
+/** Menu for a person: that of their main role, plus what their other roles give them. */
+export function getSidebar(roles: UserRole[] = []): SidebarItem[] {
+  switch (mainRole(roles)) {
+    case 'ADMIN':
+      return roles.includes('SUPER_ADMIN') ? [...admin, { path: '/admin/schools', label: 'Schools', icon: 'bi-buildings' }] : admin;
+    case 'TEACHER':
+      return roles.includes('PARENT') ? [...teacher, { path: '/parent/dashboard', label: 'nav.my_children', icon: 'bi-people' }] : teacher;
+    case 'STUDENT':
+      return student;
+    case 'PARENT':
+      return parent;
+    default:
+      return [];
   }
-  return result;
-}
-
-export function getDefaultSidebar(role: string): SidebarItem[] {
-  const baseAdmin: SidebarItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { path: '/students', label: 'Students', icon: 'bi-people' },
-    { path: '/teachers', label: 'Teachers', icon: 'bi-person-badge' },
-    { path: '/classes', label: 'Classes', icon: 'bi-door-open' },
-    { path: '/subjects', label: 'Subjects', icon: 'bi-book' },
-    { path: '/exams', label: 'Exams', icon: 'bi-clipboard-check' },
-    { path: '/fees', label: 'Fees', icon: 'bi-cash-coin' },
-    { path: '/timetable', label: 'Timetable', icon: 'bi-calendar3' },
-    { path: '/attendance', label: 'Attendance', icon: 'bi-calendar-check' },
-    { path: '/notifications', label: 'Notifications', icon: 'bi-bell' },
-    { path: '/settings', label: 'Settings', icon: 'bi-gear' },
-    { path: '/admin/reports', label: 'Admin Reports', icon: 'bi-file-earmark-bar-graph' },
-    { path: '/admin/calendar', label: 'Admin Calendar', icon: 'bi-calendar-event' },
-    { path: '/admin/approvals', label: 'Approvals', icon: 'bi-check2-square' },
-    { path: '/admin/gallery', label: 'Manage Gallery', icon: 'bi-images' },
-  ];
-
-  const baseTeacher: SidebarItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { path: '/teacher/my-classes', label: 'My Classes', icon: 'bi-door-open' },
-    { path: '/teacher/assignments', label: 'Assignments', icon: 'bi-file-text' },
-    { path: '/teacher/study-materials', label: 'Study Materials', icon: 'bi-book' },
-    { path: '/teacher/quiz-test', label: 'Quiz & Tests', icon: 'bi-clipboard-check' },
-    { path: '/teacher/attendance', label: 'Attendance', icon: 'bi-calendar-check' },
-    { path: '/teacher/grading', label: 'Grading', icon: 'bi-star' },
-    { path: '/teacher/timetable', label: 'My Timetable', icon: 'bi-calendar3' },
-    { path: '/teacher/students', label: 'Students', icon: 'bi-people' },
-    { path: '/gallery', label: 'Photo Gallery', icon: 'bi-images' },
-  ];
-
-  const baseStudent: SidebarItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { path: '/student/assignments', label: 'Assignments', icon: 'bi-file-text' },
-    { path: '/student/study-materials', label: 'Study Materials', icon: 'bi-book' },
-    { path: '/student/quizzes', label: 'Quizzes & Tests', icon: 'bi-clipboard-check' },
-    { path: '/student/exams', label: 'Exams & Results', icon: 'bi-clipboard-check' },
-    { path: '/student/attendance', label: 'My Attendance', icon: 'bi-calendar-check' },
-    { path: '/student/timetable', label: 'Timetable', icon: 'bi-calendar3' },
-    { path: '/student/fees', label: 'Fee Payment', icon: 'bi-cash-coin' },
-    { path: '/holidays', label: 'Holidays', icon: 'bi-tree' },
-    { path: '/student/notifications', label: 'Notifications', icon: 'bi-bell' },
-    { path: '/gallery', label: 'Photo Gallery', icon: 'bi-images' },
-  ];
-
-  const baseParent: SidebarItem[] = [
-    { path: '/dashboard', label: 'Dashboard', icon: 'bi-speedometer2' },
-    { path: '/parent/children', label: 'My Children', icon: 'bi-people' },
-    { path: '/parent/attendance', label: 'Attendance', icon: 'bi-calendar-check' },
-    { path: '/parent/performance', label: 'Performance', icon: 'bi-star' },
-    { path: '/parent/fees', label: 'Fee Payments', icon: 'bi-cash-coin' },
-    { path: '/parent/notifications', label: 'Notifications', icon: 'bi-bell' },
-    { path: '/holidays', label: 'Holidays', icon: 'bi-tree' },
-    { path: '/gallery', label: 'Photo Gallery', icon: 'bi-images' },
-  ];
-
-  const key = role.toUpperCase();
-  if (key.includes('ADMIN')) return uniqueByPath(baseAdmin);
-  if (key.includes('TEACHER')) return uniqueByPath(baseTeacher);
-  if (key.includes('STUDENT')) return uniqueByPath(baseStudent);
-  if (key.includes('PARENT')) return uniqueByPath(baseParent);
-  return uniqueByPath(baseStudent);
-}
-
-export function mergeSidebar(defaults: SidebarItem[], provided?: SidebarItem[]): SidebarItem[] {
-  if (!provided || provided.length === 0) return defaults;
-  return uniqueByPath([ ...defaults, ...provided ]);
 }

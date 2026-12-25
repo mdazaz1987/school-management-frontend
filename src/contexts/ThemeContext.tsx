@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ColorTheme = 'blue' | 'purple' | 'maroon' | 'green' | 'orange';
+export type ColorTheme = 'school' | 'blue' | 'purple' | 'maroon' | 'green' | 'orange';
 
 interface ThemeContextValue {
   theme: ThemeMode;
@@ -15,7 +15,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const THEME_KEY = 'ui.theme.mode';
-const COLOR_THEME_KEY = 'ui.theme.color';
+const COLOR_THEME_KEY = 'ui.theme.color.v2';
 
 function getSystemPref(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
@@ -32,7 +32,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [colorTheme, setColorTheme] = useState<ColorTheme>(() => {
     const saved = localStorage.getItem(COLOR_THEME_KEY) as ColorTheme | null;
-    return saved || 'blue';
+    return saved || 'school'; // the colour set in the school's settings
   });
 
   const effectiveTheme = useMemo<'light' | 'dark'>(() => {
