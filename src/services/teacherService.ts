@@ -68,7 +68,7 @@ export const teacherService = {
     return normalizeTeacher(data);
   },
 
-  createTeacher: (data: TeacherInput): Promise<{ credentialsCreated: Credential[] }> => apiService.post('/teachers', toPayload(data)),
+  createTeacher: (data: TeacherInput): Promise<{ teacher: { id: string }; credentialsCreated: Credential[] }> => apiService.post('/teachers', toPayload(data)),
 
   async updateTeacher(id: string, data: TeacherInput): Promise<Teacher> {
     return normalizeTeacher(await apiService.put<any>(`/teachers/${id}`, toPayload(data)));
