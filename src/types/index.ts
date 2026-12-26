@@ -449,6 +449,11 @@ export interface EmploymentInfo {
   bankName?: string;
   ifscCode?: string;
   panNumber?: string;
+  accountHolder?: string;
+  upiId?: string;
+  payMethod?: string;
+  /** The file of the QR code; the server keeps it. */
+  upiQr?: string;
 }
 
 // Class types

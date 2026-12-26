@@ -29,7 +29,8 @@ export const PayslipPaper: React.FC<{ slip: Payslip }> = ({ slip }) => {
       <div className="row mb-3">
         <div className="col-6"><Facts facts={[['Name', slip.teacherName], ['Employee ID', slip.employeeId], ['Designation', slip.designation]]} /></div>
         <div className="col-6"><Facts facts={[
-          ['Bank', slip.bankName], ['Account number', slip.bankAccountNumber], ['Paid on', formatDate(slip.paidOn, '')],
+          ...(slip.paymentMethod === 'UPI' && slip.upiId ? [['UPI ID', slip.upiId]] : [['Bank', slip.bankName], ['Account number', slip.bankAccountNumber]]) as [string, string][],
+          ['Paid on', formatDate(slip.paidOn, '')],
           ['Method', slip.paymentMethod && t(readable(slip.paymentMethod))], ['Reference', slip.reference],
         ]} /></div>
       </div>

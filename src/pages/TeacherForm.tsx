@@ -5,6 +5,7 @@ import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { CustomFieldInputs } from '../components/CustomFieldInputs';
 import { CheckList, Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
+import { PayAccountFields } from '../components/PayAccount';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -12,9 +13,11 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
+import { payrollService, QrChange } from '../services/payrollService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
 import { Address, EmploymentInfo, QualificationInfo, Teacher } from '../types';
+import { isOn } from '../utils/features';
 import { classLabel } from '../utils/format';
 import { BLOOD_GROUPS, GENDERS } from './StudentForm';
 
@@ -24,12 +27,13 @@ export const TeacherForm: React.FC = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { t } = useLang();
-  const { today } = useSchool();
+  const { today, rules } = useSchool();
   const navigate = useNavigate();
   const [form, setForm] = useState<Partial<Teacher> & { password?: string }>({ joiningDate: today });
   const [address, setAddress] = useState<Address>({});
   const [study, setStudy] = useState<QualificationInfo>({});
   const [job, setJob] = useState<EmploymentInfo>({});
+  const [qr, setQr] = useState<QrChange>();
   const [custom, setCustom] = useState<Record<string, any>>({});
   const [certificates, setCertificates] = useState('');
   const [specialities, setSpecialities] = useState('');
@@ -81,9 +85,12 @@ export const TeacherForm: React.FC = () => {
       };
       if (id) {
         await teacherService.updateTeacher(id, payload);
+        await payrollService.setQr(id, qr);
         navigate(-1);
       } else {
-        const { credentialsCreated } = await teacherService.createTeacher(payload);
+        const { teacher, credentialsCreated } = await teacherService.createTeacher(payload);
+        // The teacher exists by now: a second try would be refused, so the QR code is added from the edit page then
+        await payrollService.setQr(teacher.id, qr).catch((err) => window.alert(`${t('The teacher was saved, but the QR code was not. Add it on the page of the teacher.')} ${t(errorText(err))}`));
         if (credentialsCreated.length) setCredentials(credentialsCreated);
         else navigate('/teachers');
       }
@@ -156,11 +163,9 @@ export const TeacherForm: React.FC = () => {
           </Section>
           <Section title="Bank details">
             <Row>
-              {j.input('bankName', 'Bank')}
-              {j.input('bankAccountNumber', 'Account number')}
-              {j.input('ifscCode', 'Bank code (IFSC, SWIFT)')}
               {j.input('panNumber', 'Tax number of the person')}
             </Row>
+            <PayAccountFields account={job} onChange={(part) => setJob((x) => ({ ...x, ...part }))} hasQr={!!job.upiQr} qrUrl={id && payrollService.qrUrl(id)} qr={qr} onQr={isOn(rules, 'payroll') ? setQr : undefined} />
           </Section>
           {data.fields.length > 0 && <Section title="More about the teacher"><CustomFieldInputs fields={data.fields} values={custom} onChange={setCustom} /></Section>}
           <div className="d-flex gap-2 mb-4">
