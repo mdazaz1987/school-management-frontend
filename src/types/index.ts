@@ -506,6 +506,8 @@ export interface Exam {
   description?: string;
   schoolId: string;
   classId: string;
+  /** Only in lists. */
+  className?: string;
   subjectId: string;
   subjectName?: string;
   examDate: string;

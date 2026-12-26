@@ -4,31 +4,26 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { DiaryEntry, diaryService } from '../services/diaryService';
-import { formatDate, isoDay, parseDate } from '../utils/format';
+import { addDays, formatDate, parseDate } from '../utils/format';
 import { Empty, Loading } from './Page';
 
 const DAYS_SHOWN = 7;
-const move = (day: string, days: number) => {
-  const date = parseDate(day)!;
-  date.setDate(date.getDate() + days);
-  return isoDay(date);
-};
 
 /** The diary of a class, a week at a time. The staff page adds buttons to the entries. */
 export const DiaryView: React.FC<{ classId: string; version?: number; buttons?: (entry: DiaryEntry) => React.ReactNode }> = ({ classId, version, buttons }) => {
   const { t } = useLang();
   const { today } = useSchool();
   const [until, setUntil] = useState(today);
-  const from = move(until, 1 - DAYS_SHOWN);
+  const from = addDays(until, 1 - DAYS_SHOWN);
   const { data, loading, error } = useLoad(() => diaryService.list(classId, from, until), [classId, from, until, version]);
   const days = Array.from(new Set((data || []).map((e) => e.date)));
 
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <Button size="sm" variant="outline-secondary" aria-label={t('Earlier')} title={t('Earlier')} onClick={() => setUntil(move(until, -DAYS_SHOWN))}><i className="bi bi-chevron-left"></i></Button>
+        <Button size="sm" variant="outline-secondary" aria-label={t('Earlier')} title={t('Earlier')} onClick={() => setUntil(addDays(until, -DAYS_SHOWN))}><i className="bi bi-chevron-left"></i></Button>
         <strong>{formatDate(from)} - {formatDate(until)}</strong>
-        <Button size="sm" variant="outline-secondary" aria-label={t('Later')} title={t('Later')} disabled={until >= today} onClick={() => setUntil(move(until, DAYS_SHOWN))}><i className="bi bi-chevron-right"></i></Button>
+        <Button size="sm" variant="outline-secondary" aria-label={t('Later')} title={t('Later')} disabled={until >= today} onClick={() => setUntil(addDays(until, DAYS_SHOWN))}><i className="bi bi-chevron-right"></i></Button>
       </div>
       {error && <Alert variant="danger">{error}</Alert>}
       {loading && !data ? <Loading /> : !error && days.length === 0 && <Empty icon="bi-journal-text">{t('Nothing has been written for these days')}</Empty>}
