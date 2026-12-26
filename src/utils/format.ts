@@ -42,6 +42,11 @@ export function isoDay(date: Date = new Date(), timeZone?: string): string {
   }
 }
 
+/** "2026-12" as "December 2026". */
+export function formatMonth(value: string): string {
+  return parseDate(`${value}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) || value;
+}
+
 /** The day that many days after "2025-06-01". */
 export function addDays(day: string, days: number): string {
   const date = parseDate(day)!;
@@ -76,7 +81,8 @@ export function readable(code?: string | null): string {
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
-    .replace(/\bUpi\b/, 'UPI');
+    .replace(/\bUpi\b/, 'UPI')
+    .replace(/\bHr\b/, 'HR');
 }
 
 /** Gives a file the browser already holds to the person. */

@@ -21,7 +21,10 @@ export const TeacherDetail: React.FC = () => {
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  // HR sees what a teacher earns, but not the classes and subjects of the school
+  const hrOnly = !office && !hasRole('PRINCIPAL');
   const { data, loading, error } = useLoad(async () => {
+    if (hrOnly) return { teacher: await teacherService.getTeacherById(id), fields: [], subjects: '', classes: '', classTeacherOf: '' };
     const [teacher, subjects, classes, fields] = await Promise.all([
       teacherService.getTeacherById(id), subjectService.getAllSubjects(), classService.getAllClasses(), customFieldService.list({ entityType: 'TEACHER' }),
     ]);
@@ -64,7 +67,7 @@ export const TeacherDetail: React.FC = () => {
             <Section title="Work at the school">
               <Facts facts={[
                 ['Subjects', data.subjects], ['Classes', data.classes], ['Class teacher of', data.classTeacherOf], ['Department', j?.department], ['Employment type', j?.employmentType],
-                ['Joining date', formatDate(x.joiningDate, '')], ['Salary', j?.salary ? money(j.salary) : ''],
+                ['Joining date', formatDate(x.joiningDate, '')], ['Monthly salary', j?.salary ? money(j.salary) : ''],
               ]} />
             </Section>
           </Col>
@@ -77,7 +80,7 @@ export const TeacherDetail: React.FC = () => {
               ]} />
             </Section>
           </Col>
-          {office && <Col lg={6}>
+          {(office || hrOnly) && <Col lg={6}>
             <Section title="Bank details">
               <Facts facts={[['Bank', j?.bankName], ['Account number', j?.bankAccountNumber], ['Bank code (IFSC, SWIFT)', j?.ifscCode], ['Tax number of the person', j?.panNumber]]} />
             </Section>

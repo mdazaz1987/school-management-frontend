@@ -13,7 +13,7 @@ export interface User {
   createdAt: string;
 }
 
-export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'STUDENT' | 'PARENT';
+export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'HR' | 'STUDENT' | 'PARENT';
 
 export interface LoginRequest {
   email: string;
@@ -110,6 +110,8 @@ export interface SchoolRules {
   /** In order, without section: LKG, UKG, 1, 2. */
   classNames: string[];
   lessonMinutes: number;
+  /** What a day without pay costs: a part of the working days of the month, or of all its days. */
+  salaryDays: 'WORKING_DAYS' | 'CALENDAR_DAYS';
   hostelEnabled: boolean;
   transportEnabled: boolean;
   /** The shortest distance first. */

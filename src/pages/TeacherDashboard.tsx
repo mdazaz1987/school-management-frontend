@@ -16,6 +16,7 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { leaveService } from '../services/leaveService';
 import { teacherService } from '../services/teacherService';
+import { isOn } from '../utils/features';
 import { formatDateTime, formatPercent, readable, shortTime } from '../utils/format';
 
 export const TeacherDashboard: React.FC = () => {
@@ -132,7 +133,7 @@ export const TeacherDashboard: React.FC = () => {
             <h5 className="mb-0">{t('My leave')}</h5>
             {b && (
               <small className="text-muted">
-                {t('Privilege Leave')}: {b.usedPrivilege} / {b.allowedPrivilege} • {t('Sick Leave')}: {b.usedSick} / {b.allowedSick} ({t('days used this year')})
+                {t('Privilege Leave')}: {b.usedPrivilege} / {b.allowedPrivilege} • {t('Sick Leave')}: {b.usedSick} / {b.allowedSick}{b.unpaid > 0 && <> • {t('Without pay')}: {b.unpaid}</>} ({t('days used this year')})
               </small>
             )}
           </div>
@@ -150,7 +151,10 @@ export const TeacherDashboard: React.FC = () => {
           setMessage(t('Your leave request has been sent.'));
           leave.reload();
         }}
-        note={t('The principal or the school office decides about it.')}
+        note={[
+          t('The principal or the school office decides about it.'),
+          isOn(rules, 'payroll') && t('Privilege and sick leave are paid. Other leave is without pay unless the school office decides otherwise.'),
+        ].filter(Boolean).join(' ')}
       />
     </Page>
   );

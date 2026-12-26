@@ -18,11 +18,12 @@ export const TeacherList: React.FC = () => {
   const { t } = useLang();
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const seesSubjects = office || hasRole('PRINCIPAL');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('active');
   const [leaving, setLeaving] = useState<Teacher | null>(null);
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [teachers, subjects] = await Promise.all([teacherService.list(), subjectService.getAllSubjects()]);
+    const [teachers, subjects] = await Promise.all([teacherService.list(), seesSubjects ? subjectService.getAllSubjects() : []]);
     return { teachers, subjects: new Map(subjects.map((s) => [s.id, s.name])) };
   }, [user?.schoolId]);
 
@@ -63,7 +64,7 @@ export const TeacherList: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {teachers.length === 0 ? <Empty icon="bi-person-badge">{t('No teachers')}</Empty> : (
           <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Employee ID')}</th><th>{t('Name')}</th><th>{t('Subjects')}</th><th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('Employee ID')}</th><th>{t('Name')}</th>{seesSubjects && <th>{t('Subjects')}</th>}<th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {teachers.map((x) => (
                 <tr key={x.id}>
@@ -74,7 +75,7 @@ export const TeacherList: React.FC = () => {
                       <div><strong>{fullName(x)}</strong> {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>}<div className="small text-muted">{x.employmentInfo?.designation}</div></div>
                     </div>
                   </td>
-                  <td>{(x.subjectIds || []).map((id) => data?.subjects.get(id)).filter(Boolean).join(', ') || '-'}</td>
+                  {seesSubjects && <td>{(x.subjectIds || []).map((id) => data?.subjects.get(id)).filter(Boolean).join(', ') || '-'}</td>}
                   <td><div>{x.phone || '-'}</div><div className="small text-muted">{x.email}</div></td>
                   <td><Badge bg={x.isActive ? 'success' : 'secondary'}>{t(x.isActive ? 'Active' : 'Inactive')}</Badge></td>
                   <td className="text-end text-nowrap">
