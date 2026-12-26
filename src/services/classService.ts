@@ -29,7 +29,7 @@ export const classService = {
     if (payload.isActive !== undefined) {
       payload.active = payload.isActive;
     }
-    const resp = await apiService.post<SchoolClass>('/classes', payload);
+    const resp = await apiService.post<SchoolClass>('/classes?linkSubjects=true', payload);
     return normalizeClass(resp as any);
   },
 
@@ -38,7 +38,7 @@ export const classService = {
     if (payload.isActive !== undefined) {
       payload.active = payload.isActive;
     }
-    const resp = await apiService.put<SchoolClass>(`/classes/${id}`, payload);
+    const resp = await apiService.put<SchoolClass>(`/classes/${id}?linkSubjects=true`, payload);
     return normalizeClass(resp as any);
   },
 

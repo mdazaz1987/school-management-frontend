@@ -46,7 +46,7 @@ const EntryDialog: React.FC<{ entry: Partial<DiaryEntry>; cls?: SchoolClass; onH
           {error && <Alert variant="danger">{error}</Alert>}
           <Row>
             {input('date', 'Date', { type: 'date', max: today, required: true })}
-            {select('subject', 'Subject', subjectsOf(cls, (subjects || []).filter((s) => s.isActive)).map((s) => s.name), { empty: 'For the whole class' })}
+            {select('subject', 'Subject', subjectsOf(cls, subjects || []).map((s) => s.name), { empty: 'For the whole class' })}
             {input('taught', 'Taught today', { md: 12, rows: 2 })}
             {input('homework', 'Homework', { md: 12, rows: 2 })}
             {input('note', 'Note', { md: 12, rows: 2, hint: 'For example what to bring tomorrow. Students and parents of the class see it.' })}

@@ -189,7 +189,7 @@ export const TimetableFormImproved: React.FC = () => {
               {input('academicYear', 'Academic year', { md: 3, required: true })}
               {input('term', 'Term', { md: 3 })}
             </Row>
-            {cls && !cls.subjects?.length && <Alert variant="warning" className="mb-0">{t('This class has no subjects yet. Add them to the class first.')}</Alert>}
+            {cls && !classSubjects.length && <Alert variant="warning" className="mb-0">{t('This class has no subjects yet. Add them to the class first.')}</Alert>}
           </Section>
           <Section
             title="Plan"

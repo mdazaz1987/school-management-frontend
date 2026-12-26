@@ -89,7 +89,7 @@ export const Schools: React.FC = () => {
             {formError && <Alert variant="danger">{formError}</Alert>}
             <Row>
               {input('name', 'School name', { md: 12, required: true })}
-              {select('level', 'Level of the school', SCHOOL_LEVELS, { md: 12, required: true, empty: 'Choose', hint: 'Its classes are created with section A. Classes and sections can be changed later.' })}
+              {select('level', 'Level of the school', SCHOOL_LEVELS, { md: 12, required: true, empty: 'Choose', hint: 'Its classes are created with section A and the usual CBSE subjects. All of it can be changed later.' })}
               {input('city', 'City', { md: 12 })}
               {input('phone', 'Phone', { type: 'tel' })}
               {input('email', 'Email', { type: 'email' })}

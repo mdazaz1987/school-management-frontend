@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { Empty, Page } from '../components/Page';
+import { StandardSubjects } from '../components/StandardSubjects';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
@@ -17,9 +18,11 @@ export const SubjectList: React.FC = () => {
   const { t } = useLang();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [adding, setAdding] = useState(false);
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [subjects, classes, teachers] = await Promise.all([subjectService.getAllSubjects(), classService.getAllClasses(), teacherService.list()]);
+    const [subjects, classes, teachers, missing] = await Promise.all([subjectService.getAllSubjects(), classService.getAllClasses(), teacherService.list(), subjectService.missingStandard().catch(() => [])]);
     return {
+      missing,
       subjects: subjects.sort((a, b) => a.name.localeCompare(b.name)),
       classes: new Map(classes.map((c) => [c.id, classLabel(c)])),
       teachers: new Map(teachers.map((x) => [x.id, fullName(x)])),
@@ -46,6 +49,12 @@ export const SubjectList: React.FC = () => {
       onCloseError={() => setError('')}
       loading={loading && !data}
     >
+      {!!data?.missing.length && (
+        <Alert variant="info" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          {t('{count} classes have no subjects yet. The usual CBSE subjects can be added to them.', { count: new Set(data.missing.flatMap((s) => s.classes)).size })}
+          <Button size="sm" onClick={() => setAdding(true)}>{t('See the CBSE subjects')}</Button>
+        </Alert>
+      )}
       <Form.Control type="search" className="mb-3" aria-label={t('Search')} placeholder={t('Name or code')} value={search} onChange={(e) => setSearch(e.target.value)} />
       <Card className="border-0 shadow-sm">
         {subjects.length === 0 ? <Empty icon="bi-book">{t('No subjects yet')}</Empty> : (
@@ -68,6 +77,7 @@ export const SubjectList: React.FC = () => {
           </Table>
         )}
       </Card>
+      <StandardSubjects show={adding} subjects={data?.missing || []} onHide={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />
     </Page>
   );
 };
