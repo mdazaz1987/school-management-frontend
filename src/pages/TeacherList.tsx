@@ -46,7 +46,10 @@ export const TeacherList: React.FC = () => {
   return (
     <Page
       title={t('nav.teachers')}
-      actions={office && <Button onClick={() => navigate('/teachers/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a teacher')}</Button>}
+      actions={office && <>
+        <Button variant="outline-primary" onClick={() => navigate('/teachers/import')}><i className="bi bi-file-earmark-excel me-2"></i>{t('Add from Excel')}</Button>
+        <Button onClick={() => navigate('/teachers/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a teacher')}</Button>
+      </>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}

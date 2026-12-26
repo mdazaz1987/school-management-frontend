@@ -54,7 +54,10 @@ export const StudentList: React.FC = () => {
     <Page
       title={t('nav.students')}
       subtitle={data ? t('{count} students', { count: data.totalElements }) : ''}
-      actions={admits && <Button onClick={() => navigate('/students/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a student')}</Button>}
+      actions={<>
+        {office && <Button variant="outline-primary" onClick={() => navigate('/students/import')}><i className="bi bi-file-earmark-excel me-2"></i>{t('Add from Excel')}</Button>}
+        {admits && <Button onClick={() => navigate('/students/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a student')}</Button>}
+      </>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}
