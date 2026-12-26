@@ -113,7 +113,13 @@ export interface SchoolRules {
 }
 
 /** How far a new school goes; decides the classes it starts with. */
-export type SchoolLevel = 'PRIMARY' | 'MIDDLE' | 'HIGH' | 'SENIOR_SECONDARY';
+export type SchoolLevel = 'PRIMARY' | 'PRIMARY_WITH_KG' | 'MIDDLE' | 'HIGH' | 'SENIOR_SECONDARY';
+
+/** A class the school has or could have, with the sections that exist this year. */
+export interface ClassChoice {
+  className: string;
+  sections: string[];
+}
 
 /** A class whose name is not in the standard form. */
 export interface UntidyClass {

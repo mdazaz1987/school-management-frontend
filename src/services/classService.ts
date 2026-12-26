@@ -1,5 +1,5 @@
 import apiService from './api';
-import { SchoolClass, Student, UntidyClass } from '../types';
+import { ClassChoice, SchoolClass, Student, UntidyClass } from '../types';
 
 // Normalize backend payloads that may return `active` instead of `isActive`
 const normalizeClass = (c: any): SchoolClass => ({
@@ -51,6 +51,9 @@ export const classService = {
   untidyNames: () => apiService.get<UntidyClass[]>('/classes/untidy-names'),
   tidyNames: (classes: Pick<UntidyClass, 'id' | 'newClass' | 'newSection'>[]) =>
     apiService.post<{ renamed: number }>('/classes/untidy-names', classes),
+
+  choices: () => apiService.get<ClassChoice[]>('/classes/choices'),
+  addChosen: (classes: { className: string; section: string }[]) => apiService.post<{ added: number }>('/classes/choices', classes),
 
   async deleteClass(id: string): Promise<void> {
     return apiService.delete<void>(`/classes/${id}`);
