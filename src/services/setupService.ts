@@ -16,7 +16,7 @@ export interface Installation {
 
 export const setupService = {
   status: () => apiService.get<SetupStatus>('/setup/status'),
-  setup: (data: { schoolName: string; firstName: string; lastName: string; email: string; password: string; level: string }) =>
+  setup: (data: { schoolName: string; firstName: string; lastName: string; email: string; password: string; level: string; board: string }) =>
     apiService.post<{ message: string }>('/setup', data),
   installation: () => apiService.get<Installation>('/setup/installation'),
   updateInstallation: (data: { productName: string; frontendUrl: string }) =>

@@ -97,6 +97,8 @@ export interface SchoolRules {
   idCardNote?: string;
   /** One per line, on the back of the card. */
   idCardInstructions?: string;
+  /** Whose usual subjects the school starts with. Empty counts as CBSE. */
+  board?: Board;
   affiliation?: string;
   motto?: string;
   receiptNote?: string;
@@ -491,7 +493,10 @@ export interface Subject {
   isActive: boolean;
 }
 
-/** One of the usual CBSE subjects, with the classes that would get it. */
+/** The board whose subjects a school starts with. */
+export type Board = 'CBSE' | 'BSEB';
+
+/** One of the usual subjects of the board, with the classes that would get it. */
 export interface StandardSubject {
   code: string;
   name: string;

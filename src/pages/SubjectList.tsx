@@ -67,8 +67,8 @@ export const SubjectList: React.FC = () => {
     >
       {!!data?.missing.length && (
         <Alert variant="info" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          {t('{count} classes have no subjects yet. The usual CBSE subjects can be added to them.', { count: new Set(data.missing.flatMap((s) => s.classes)).size })}
-          <Button size="sm" onClick={() => setAdding(true)}>{t('See the CBSE subjects')}</Button>
+          {t('{count} classes have no subjects yet. The usual subjects of your board can be added to them.', { count: new Set(data.missing.flatMap((s) => s.classes)).size })}
+          <Button size="sm" onClick={() => setAdding(true)}>{t('Choose subjects')}</Button>
         </Alert>
       )}
       <Form.Control type="search" className="mb-3" aria-label={t('Search')} placeholder={t('Name or code')} value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -93,7 +93,7 @@ export const SubjectList: React.FC = () => {
           </Table>
         )}
       </Card>
-      <StandardSubjects show={adding} subjects={data?.missing || []} onHide={() => setAdding(false)} onDone={async () => { setAdding(false); await reload(); setByClass(true); }} />
+      <StandardSubjects show={adding} schoolId={user?.schoolId} onHide={() => setAdding(false)} onDone={async () => { setAdding(false); await reload(); setByClass(true); }} />
       <ClassSubjects show={byClass} classes={data?.active || []} subjects={data?.subjects || []} onHide={() => { setByClass(false); reload(); }} onDone={() => { setByClass(false); reload(); }} />
     </Page>
   );
