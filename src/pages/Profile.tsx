@@ -77,7 +77,7 @@ export const Profile: React.FC = () => {
               <Form.Text>{t('PNG, JPG, GIF or WebP, up to 5 MB')}</Form.Text>
             </Card.Body>
           </Card>
-          <Section title="Account"><Facts facts={[['Email', user?.email], ['School', school?.name]]} /></Section>
+          <Section title="Account"><Facts facts={[['Mobile number to sign in', data?.loginMobile], ['Email', user?.email], ['School', school?.name]]} /></Section>
         </Col>
         <Col lg={8}>
           <Section title="Personal details">

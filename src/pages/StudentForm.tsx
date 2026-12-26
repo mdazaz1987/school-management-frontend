@@ -12,7 +12,6 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
-import { adminService } from '../services/adminService';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
 import { FacilityChoice, facilityService } from '../services/facilityService';
@@ -60,7 +59,7 @@ export const StudentForm: React.FC = () => {
   const [password, setPassword] = useState('');
   const [parentLogin, setParentLogin] = useState<ParentType | ''>('father');
   const [parentPassword, setParentPassword] = useState('');
-  const [parentKnown, setParentKnown] = useState(false);
+  const [parentKnown, setParentKnown] = useState<string>(); // the name on the login the parent has already
   const [withFee, setWithFee] = useState(false);
   const [feeItems, setFeeItems] = useState<FeeItem[]>([]);
   const [discount, setDiscount] = useState('');
@@ -116,17 +115,18 @@ export const StudentForm: React.FC = () => {
   const newClass = (form.classId || '') !== (data?.student?.classId || '');
   const withStream = hasStreams(data?.classes.find((c) => c.id === form.classId));
 
-  const parentEmail = parentLogin ? (form as any)[`${parentLogin}Email`] : '';
+  const parentEmail: string = (parentLogin && form[`${parentLogin}Email`]?.trim()) || '';
+  const parentPhone: string = (parentLogin && form[`${parentLogin}Phone`]?.trim()) || '';
   useEffect(() => {
-    setParentKnown(false);
-    if (id || !office || !parentEmail || !/.+@.+\..+/.test(parentEmail)) return;
+    setParentKnown(undefined);
+    if (id || (!parentEmail && !parentPhone)) return;
     let current = true;
     const timer = window.setTimeout(async () => {
-      const found = await adminService.getUserByEmail(parentEmail.trim()).catch(() => null);
-      if (current) setParentKnown(!!found);
+      const found = await studentService.findParentLogin(parentEmail, parentPhone).catch(() => null);
+      if (current && found?.exists) setParentKnown(found.name || '-');
     }, 400);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [parentEmail, id, office]);
+  }, [parentEmail, parentPhone, id]);
 
   const uploads = async (studentId: string) => {
     if (photo) await studentService.uploadStudentPhoto(studentId, photo);
@@ -175,7 +175,7 @@ export const StudentForm: React.FC = () => {
         const result = await studentService.createStudentWithCredentials({
           student: { ...values, schoolId: user?.schoolId },
           studentPassword: password || undefined,
-          createParentAccount: !!parentLogin && !!parentEmail,
+          createParentAccount: !!parentLogin,
           parentAccountType: parentLogin || undefined,
           parentPassword: parentPassword || undefined,
           sendEmailToParents: true,
@@ -222,8 +222,8 @@ export const StudentForm: React.FC = () => {
       <h6 className="text-muted">{t(title)}</h6>
       <Row>
         {input(`${who}Name` as keyof FormData, 'Name', { md: 3 })}
-        {input(`${who}Phone` as keyof FormData, 'Phone', { md: 3, type: 'tel' })}
-        {input(`${who}Email` as keyof FormData, 'Email', { md: 3, type: 'email', required: !id && parentLogin === who })}
+        {input(`${who}Phone` as keyof FormData, 'Mobile number', { md: 3, type: 'tel', required: !id && parentLogin === who && !parentEmail, hint: !id && parentLogin === who ? 'The parent can sign in with it.' : undefined })}
+        {input(`${who}Email` as keyof FormData, 'Email', { md: 3, type: 'email' })}
         {who === 'guardian' ? input('guardianRelation', 'Relation', { md: 3 }) : input(`${who}Occupation` as keyof FormData, 'Occupation', { md: 3 })}
       </Row>
     </>
@@ -386,7 +386,7 @@ export const StudentForm: React.FC = () => {
                     </Col>
                   )}
                 </Row>
-                {parentKnown && <Alert variant="info" className="mb-0">{t('This parent already has a login. The student is added to it.')}</Alert>}
+                {parentKnown && <Alert variant="info" className="mb-0">{t('This parent already has a login, in the name of {name}. The student is added to it. If that is someone else, check the mobile number and the email.', { name: parentKnown })}</Alert>}
               </Section>
               {!office && <Alert variant="info">{t('The admission fee is added by the accountant or the admin.')}</Alert>}
               {office && <Section title="Admission fee" hint="The items come from Settings and can be changed here for this student.">

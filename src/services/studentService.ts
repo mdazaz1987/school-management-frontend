@@ -174,6 +174,10 @@ export const studentService = {
     return { student: normalizeStudent(response.student), credentialsCreated: response.credentialsCreated || [] };
   },
 
+  /** Whether a parent with this address or mobile number has a login already, and whose it is. */
+  findParentLogin: (email?: string, mobile?: string) =>
+    apiService.get<{ exists: boolean; name?: string }>('/students/parent-login', { email: email?.trim() || undefined, mobile: mobile?.trim() || undefined }),
+
   /** Gives the father, mother or guardian a login, or adds the student to the one they have. */
   addParentAccount: (id: string, parentAccountType: string) =>
     apiService.post<{ credentialsCreated: Credential[] }>(`/students/${id}/parent-account`, { parentAccountType, sendEmailToParent: true }),

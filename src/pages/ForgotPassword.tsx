@@ -40,7 +40,7 @@ export const ForgotPassword: React.FC = () => {
       ) : (
         <Form onSubmit={submit}>
           <Form.Group className="mb-3" controlId="email">
-            <Form.Label>{t('Admission number or email')}</Form.Label>
+            <Form.Label>{t('Mobile number, admission number or email')}</Form.Label>
             <Form.Control type="text" size="lg" required autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
           </Form.Group>
           <Button type="submit" className="w-100" size="lg" disabled={busy}>

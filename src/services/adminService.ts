@@ -30,6 +30,8 @@ export interface UserAccount {
   roles: UserRole[];
   schoolId?: string;
   phone?: string;
+  /** A parent signs in with it. */
+  loginMobile?: string;
   active: boolean;
   createdAt?: string;
 }
@@ -53,15 +55,6 @@ export interface ResetResult {
 export const adminService = {
   getSystemStats: () => apiService.get<AdminStats>('/admin/stats'),
   getTodayAttendance: () => apiService.get<TodayAttendance>('/admin/attendance/today'),
-
-  async getUserByEmail(email: string): Promise<any | null> {
-    try {
-      return await apiService.get('/admin/users/by-email', { email });
-    } catch (e: any) {
-      if (e?.response?.status === 404) return null;
-      throw e;
-    }
-  },
 
   listUsers: async (params: { page?: number; size?: number; role?: string; isActive?: boolean }) =>
     toPage<UserAccount>(await apiService.get<any>('/admin/users', params)),
