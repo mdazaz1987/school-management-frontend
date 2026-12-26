@@ -1,147 +1,82 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import { API_ORIGIN, API_URL } from '../config';
+import { PageResponse } from '../types';
+import { activeSchoolId } from './session';
 
-// Infer API base URL at runtime. This prevents accidental localhost calls in production.
-function inferApiBaseUrl(): string {
-  // 1) Respect explicit env if provided at build time
-  if (process.env.REACT_APP_API_URL && process.env.REACT_APP_API_URL.trim() !== '') {
-    return process.env.REACT_APP_API_URL;
-  }
-
-  // 2) If running in browser, infer from current hostname
-  if (typeof window !== 'undefined' && window.location) {
-    const { protocol, hostname } = window.location;
-    // Common setup: frontend served on :4001, backend on :9090
-    // Fallback to same host with backend port 9090
-    return `${protocol}//${hostname}:9090/api`;
-  }
-
-  // 3) Dev fallback
-  return 'http://localhost:8080/api';
+/** Turns an address the backend gives ("/api/...") into one the browser can load. */
+export function resolveUrl(pathOrUrl?: string | null): string {
+  if (!pathOrUrl) return '';
+  if (/^(https?:|data:|blob:)/i.test(pathOrUrl)) return pathOrUrl;
+  if (pathOrUrl.startsWith('/api/')) return `${API_ORIGIN}${pathOrUrl}`;
+  return pathOrUrl;
 }
 
-const API_BASE_URL = inferApiBaseUrl();
-// Try to derive the API origin (scheme+host+port) from API_BASE_URL
-const API_ORIGIN = (() => {
-  try {
-    const u = new URL(API_BASE_URL);
-    return u.origin;
-  } catch {
-    try { return window.location.origin; } catch { return ''; }
-  }
-})();
-
-// Resolve a URL or API path (like "/api/..." or "//host/..." or absolute) to an absolute URL
-export function resolveUrl(pathOrUrl: string): string {
-  try {
-    if (!pathOrUrl) return '';
-    // Already absolute (http/https)
-    if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-    // API path -> resolve against API origin so it hits backend server, not frontend origin
-    if (pathOrUrl.startsWith('/api/')) return `${API_ORIGIN}${pathOrUrl}`;
-    // Protocol-relative
-    if (/^\/\//.test(pathOrUrl)) return `${window.location.protocol}${pathOrUrl}`;
-    // Starts with / -> relative to current origin
-    if (pathOrUrl.startsWith('/')) return `${window.location.origin}${pathOrUrl}`;
-    // Otherwise return as-is
-    return pathOrUrl;
-  } catch {
-    return pathOrUrl;
-  }
+/** The message to show for a failed request: what the backend says, or the given text. */
+export function errorText(error: any, fallback = 'Something went wrong. Please try again.'): string {
+  if (error?.isAxiosError && !error.response) return 'The server cannot be reached. Check the connection and try again.';
+  const data = error?.response?.data;
+  return (typeof data?.message === 'string' && data.message) || (!error?.isAxiosError && error?.message) || fallback;
 }
 
 class ApiService {
   private api: AxiosInstance;
 
   constructor() {
-    this.api = axios.create({
-      baseURL: API_BASE_URL,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    this.api = axios.create({ baseURL: API_URL });
+
+    this.api.interceptors.request.use((config) => {
+      const token = localStorage.getItem('token');
+      if (token) config.headers.Authorization = `Bearer ${token}`;
+      const school = activeSchoolId();
+      if (school) config.headers['X-School-Id'] = school;
+      // The browser has to set the type of an upload itself, because it adds the boundary
+      if (config.data instanceof FormData) config.headers.delete('Content-Type');
+      return config;
     });
 
-    // Log the resolved API base URL once
-    try {
-      // eslint-disable-next-line no-console
-      console.log('[API] Using base URL:', API_BASE_URL);
-    } catch {}
-
-    // Request interceptor to add auth token
-    this.api.interceptors.request.use(
-      (config) => {
-        const token = localStorage.getItem('token');
-        console.log('[API Interceptor] Request:', {
-          url: config.url,
-          method: config.method,
-          baseURL: config.baseURL,
-          fullURL: (config.baseURL || '') + (config.url || ''),
-          hasToken: !!token,
-          tokenPreview: token ? token.substring(0, 50) + '...' : 'No token',
-        });
-        
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-          console.log('[API Interceptor] Authorization header set');
-        } else {
-          console.warn('[API Interceptor] No token found in localStorage!');
-        }
-        
-        console.log('[API Interceptor] Final headers:', config.headers);
-        return config;
-      },
-      (error) => {
-        console.error('[API Interceptor] Request error:', error);
-        return Promise.reject(error);
-      }
-    );
-
-    // Response interceptor for error handling
     this.api.interceptors.response.use(
       (response) => response,
       (error: AxiosError) => {
-        if (error.response?.status === 401) {
+        // A 401 from the login call means a wrong password: let the login page show the message
+        const isLoginCall = error.config?.url?.endsWith('/auth/login');
+        if (error.response?.status === 401 && !isLoginCall) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
-          window.location.href = '/login';
+          if (window.location.pathname !== '/login') window.location.href = '/login';
         }
         return Promise.reject(error);
       }
     );
   }
 
-  // Generic methods
   async get<T>(url: string, params?: any): Promise<T> {
-    const response = await this.api.get<T>(url, { params });
-    return response.data;
-  }
-
-  // For paginated endpoints that need full response
-  async getWithFullResponse<T>(url: string, params?: any): Promise<T> {
-    const response = await this.api.get<T>(url, { params });
-    return response.data;
+    return (await this.api.get<T>(url, { params })).data;
   }
 
   async post<T>(url: string, data?: any, config?: any): Promise<T> {
-    const response = await this.api.post<T>(url, data, config);
-    return response.data;
+    return (await this.api.post<T>(url, data, config)).data;
   }
 
   async put<T>(url: string, data?: any): Promise<T> {
-    const response = await this.api.put<T>(url, data);
-    return response.data;
+    return (await this.api.put<T>(url, data)).data;
   }
 
   async patch<T>(url: string, data?: any): Promise<T> {
-    const response = await this.api.patch<T>(url, data);
-    return response.data;
+    return (await this.api.patch<T>(url, data)).data;
   }
 
   async delete<T>(url: string): Promise<T> {
-    const response = await this.api.delete<T>(url);
-    return response.data;
+    return (await this.api.delete<T>(url)).data;
   }
 
-  // Method to get raw axios instance for special cases
+  /** A file that needs a login, such as a homework attachment or a gallery photo. */
+  async blob(url: string, params?: any): Promise<Blob> {
+    // Addresses from the backend already contain "/api"
+    const path = url.startsWith('/api/') ? `${API_ORIGIN}${url}` : url;
+    return (await this.api.get(path, { params, responseType: 'blob' })).data as Blob;
+  }
+
+  /** Raw axios instance for special cases */
   getAxiosInstance(): AxiosInstance {
     return this.api;
   }
@@ -149,3 +84,9 @@ class ApiService {
 
 export const apiService = new ApiService();
 export default apiService;
+
+/** One page of a list, whichever way the server writes the numbers. */
+export function toPage<T>(raw: any, map: (item: any) => T = (x) => x): PageResponse<T> {
+  const { content = [], page = raw } = raw || {};
+  return { content: content.map(map), totalElements: page.totalElements ?? content.length, totalPages: page.totalPages ?? 1, number: page.number ?? 0, size: page.size ?? content.length };
+}

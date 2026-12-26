@@ -1,807 +1,300 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Table, Badge } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Alert, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Section, useFields } from '../components/Fields';
+import { Page } from '../components/Page';
+import { DAYS } from '../components/TimetableGrid';
+import { subjectsOf } from '../components/WorkPage';
 import { useAuth } from '../contexts/AuthContext';
-import { timetableService } from '../services/timetableService';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
+import { classroomService } from '../services/classroomService';
 import { classService } from '../services/classService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
-import { TimetableEntry, DayOfWeek, SchoolClass, Subject, Teacher, Classroom } from '../types';
-import { classroomService } from '../services/classroomService';
-import { schoolService } from '../services/schoolService';
-import { FaSave, FaTimes, FaClock, FaCalendarAlt } from 'react-icons/fa';
+import { timetableService } from '../services/timetableService';
+import { DayOfWeek, PeriodType, TimetableEntry } from '../types';
+import { classLabel, fullName, readable, shortTime } from '../utils/format';
+import { clock, minutes, schoolDay } from '../utils/schoolDay';
 
-const ALL_DAYS: DayOfWeek[] = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
-
-interface TimeSlot {
-  period: string;
+type Lesson = Omit<TimetableEntry, 'day' | 'period' | 'startTime' | 'endTime'>;
+/** One line of the plan: a time, and what each day has then. */
+interface Slot {
   startTime: string;
   endTime: string;
-  type: 'LECTURE' | 'BREAK' | 'LUNCH';
+  lessons: Partial<Record<string, Lesson>>;
+}
+
+const TYPES: PeriodType[] = ['LECTURE', 'PRACTICAL', 'SPORTS', 'LIBRARY', 'ASSEMBLY', 'BREAK', 'LUNCH'];
+const NEEDS_SUBJECT: PeriodType[] = ['LECTURE', 'PRACTICAL'];
+const isBreak = (l?: Lesson) => !!l && ['BREAK', 'LUNCH'].includes(l.periodType);
+
+function toSlots(entries: TimetableEntry[]): Slot[] {
+  const slots = new Map<string, Slot>();
+  entries.forEach(({ day, period, startTime, endTime, ...lesson }) => {
+    const key = `${shortTime(startTime)}-${shortTime(endTime)}`;
+    if (!slots.has(key)) slots.set(key, { startTime: shortTime(startTime), endTime: shortTime(endTime), lessons: {} });
+    slots.get(key)!.lessons[day] = lesson;
+  });
+  return Array.from(slots.values()).sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
+function toEntries(slots: Slot[]): TimetableEntry[] {
+  let number = 0;
+  return [...slots]
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .flatMap((slot) => {
+      const all = Object.entries(slot.lessons).filter(([, lesson]) => lesson) as [string, Lesson][];
+      if (all.some(([, l]) => !isBreak(l))) number++;
+      return all.map(([day, lesson]) => ({
+        ...lesson,
+        day: day as DayOfWeek,
+        period: isBreak(lesson) ? readable(lesson.periodType) : `Period ${number}`,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+      }));
+    });
 }
 
 export const TimetableFormImproved: React.FC = () => {
   const { id } = useParams();
-  const isEdit = !!id;
-  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user } = useAuth();
-
-  const [loading, setLoading] = useState(false);
+  const { t } = useLang();
+  const { rules } = useSchool();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ classId: params.get('classId') || '', academicYear: '', term: '', section: undefined as string | undefined });
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [length, setLength] = useState('45');
+  const [cell, setCell] = useState<{ slot: number; day: string; lesson: Lesson } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
 
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [existingTimetables, setExistingTimetables] = useState<any[]>([]);
-  const [allRooms, setAllRooms] = useState<Classroom[]>([]);
-  const [availableRooms, setAvailableRooms] = useState<Record<string, Classroom[]>>({}); // key: `${day}-${slotIndex}`
-  const [workingDays, setWorkingDays] = useState<DayOfWeek[]>(['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY']);
-  const PERSIST_KEY = 'timetable_form_draft_v2';
+  const { data, loading, error } = useLoad(async () => {
+    const [classes, subjects, teachers, rooms, timetable] = await Promise.all([
+      classService.getAllClasses(),
+      subjectService.getAllSubjects(),
+      teacherService.list(),
+      classroomService.list(user?.schoolId || '').catch(() => []),
+      id ? timetableService.getById(id) : null,
+    ]);
+    return { classes, subjects, teachers, rooms, timetable };
+  }, [id, user?.schoolId]);
 
-  // Form state
-  const [selectedClass, setSelectedClass] = useState('');
-  const [section, setSection] = useState('');
-  const [academicYear, setAcademicYear] = useState('');
-  const [term, setTerm] = useState('');
-
-  // Time slots configuration
-  const [timeSlots, setTimeSlots] = useState<TimeSlot[]>([
-    { period: 'Period 1', startTime: '08:00', endTime: '09:00', type: 'LECTURE' },
-    { period: 'Period 2', startTime: '09:00', endTime: '10:00', type: 'LECTURE' },
-    { period: 'Break', startTime: '10:00', endTime: '10:15', type: 'BREAK' },
-    { period: 'Period 3', startTime: '10:15', endTime: '11:15', type: 'LECTURE' },
-    { period: 'Period 4', startTime: '11:15', endTime: '12:15', type: 'LECTURE' },
-    { period: 'Lunch', startTime: '12:15', endTime: '13:00', type: 'LUNCH' },
-    { period: 'Period 5', startTime: '13:00', endTime: '14:00', type: 'LECTURE' },
-    { period: 'Period 6', startTime: '14:00', endTime: '15:00', type: 'LECTURE' },
-  ]);
-
-  // Timetable grid: [day][slotIndex] = { subjectId, teacherId }
-  const [timetableGrid, setTimetableGrid] = useState<Record<string, Record<number, { subjectId: string; teacherId: string; room: string }>>>({});
-
-  // ---- Availability helpers (component scope) ----
-  const toMinutes = (t?: string): number => {
-    if (!t) return -1;
-    const hhmm = t.slice(0,5);
-    const [h, m] = hhmm.split(':').map(Number);
-    return (h * 60) + m;
-  };
-
-  // Load draft from localStorage when creating new timetable
   useEffect(() => {
-    if (isEdit) return;
-    try {
-      const raw = localStorage.getItem(PERSIST_KEY);
-      if (!raw) return;
-      const draft = JSON.parse(raw);
-      if (!draft || typeof draft !== 'object') return;
-      if (draft.selectedClass != null) setSelectedClass(String(draft.selectedClass));
-      if (draft.section != null) setSection(String(draft.section));
-      if (draft.academicYear != null) setAcademicYear(String(draft.academicYear));
-      if (draft.term != null) setTerm(String(draft.term));
-      if (Array.isArray(draft.timeSlots) && draft.timeSlots.length > 0) setTimeSlots(draft.timeSlots);
-      if (draft.timetableGrid && typeof draft.timetableGrid === 'object') setTimetableGrid(draft.timetableGrid);
-    } catch {}
+    if (!data?.timetable) return;
+    const { classId, section, academicYear = '', term = '', entries } = data.timetable;
+    setForm({ classId, section, academicYear, term });
+    setSlots(toSlots(entries.map((e) => ({
+      ...e,
+      // Older timetables hold the login of the teacher here
+      teacherId: data.teachers.find((x) => x.id === e.teacherId || (e.teacherId && x.userId === e.teacherId))?.id || e.teacherId,
+    }))));
+  }, [data]);
+
+  const cls = data?.classes.find((c) => c.id === form.classId);
+  useEffect(() => {
+    if (!id) setForm((f) => ({ ...f, academicYear: cls?.academicYear || f.academicYear || rules?.academicYear || '' }));
+  }, [id, cls, rules]);
+
+  const weekend = rules?.weekendDays || [];
+  const days = DAYS.filter((d) => !weekend.includes(d) || slots.some((s) => s.lessons[d]));
+  const classSubjects = subjectsOf(cls, data?.subjects || []);
+
+  const change = (index: number, part: Partial<Slot>) => setSlots((all) => all.map((s, i) => (i === index ? { ...s, ...part } : s)));
+  const wholeRow = (index: number, periodType: PeriodType) =>
+    change(index, { lessons: Object.fromEntries(days.map((d) => [d, { periodType }])) });
+  const addSlot = () =>
+    setSlots((all) => {
+      const start = all.length ? all[all.length - 1].endTime : shortTime(rules?.workingStartTime) || '09:00';
+      return [...all, { startTime: start, endTime: clock(Math.min(minutes(start) + (Number(length) || 45), 1439)), lessons: {} }];
+    });
+  /** The day as set in Settings; the admin then only fills in the lessons. */
+  const fillDay = (size: number) =>
+    setSlots(schoolDay(rules, size).map(({ startTime, endTime, isBreak: pause }) => ({
+      startTime, endTime, lessons: pause ? Object.fromEntries(days.map((d) => [d, { periodType: 'BREAK' as PeriodType }])) : {},
+    })));
+  useEffect(() => {
+    if (!rules) return;
+    setLength(String(rules.lessonMinutes || 45));
+    if (!id) fillDay(rules.lessonMinutes || 45);
+    // Only once the rules are known; later changes of the plan belong to the person
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [id, !rules]);
 
-  // Persist draft on changes (only for new timetable)
-  useEffect(() => {
-    if (isEdit) return;
-    try {
-      const payload = {
-        selectedClass,
-        section,
-        academicYear,
-        term,
-        timeSlots,
-        timetableGrid,
-      };
-      localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
-    } catch {}
-  }, [isEdit, selectedClass, section, academicYear, term, timeSlots, timetableGrid]);
-
-  // Fetch available rooms for a given cell (day, slot)
-  const fetchAvailableRooms = async (day: DayOfWeek, slotIndex: number) => {
-    try {
-      const slotStart = timeSlots[slotIndex]?.startTime;
-      const slotEnd = timeSlots[slotIndex]?.endTime;
-      if (!user?.schoolId || !slotStart || !slotEnd) return;
-      let rooms = await classroomService.getAvailability({
-        schoolId: user.schoolId,
-        day,
-        startTime: slotStart.slice(0,5),
-        endTime: slotEnd.slice(0,5),
-        excludeTimetableId: isEdit && id ? id : undefined,
-      });
-      const key = `${day}-${slotIndex}`;
-      if (!rooms || rooms.length === 0) {
-        // Fallback: show all active rooms for selection
-        try {
-          const all = await classroomService.list({ schoolId: user.schoolId });
-          rooms = (all || []).filter(r => r && (r as any).isActive !== false);
-        } catch {}
-      }
-      setAvailableRooms(prev => ({ ...prev, [key]: rooms || [] }));
-    } catch {
-      // As a last resort, try listing all rooms
-      try {
-        if (!user?.schoolId) return;
-        const key = `${day}-${slotIndex}`;
-        const all = await classroomService.list({ schoolId: user.schoolId });
-        setAvailableRooms(prev => ({ ...prev, [key]: (all || []).filter(r => r && (r as any).isActive !== false) }));
-      } catch {}
-    }
+  const openCell = (slot: number, day: string) =>
+    setCell({ slot, day, lesson: slots[slot].lessons[day] || { periodType: 'LECTURE', room: cls?.room || '' } });
+  const setLesson = (part: Partial<Lesson>) => setCell((c) => c && { ...c, lesson: { ...c.lesson, ...part } });
+  const keepCell = (allDays: boolean) => {
+    if (!cell) return;
+    const { slot, lesson } = cell;
+    const { periodType, subjectId, subjectName, teacherId, teacherName, room } = lesson;
+    const clean: Lesson = isBreak(lesson)
+      ? { periodType }
+      : { periodType, teacherId: teacherId || undefined, teacherName, room: room?.trim() || undefined, ...(NEEDS_SUBJECT.includes(periodType) ? { subjectId, subjectName } : {}) };
+    change(slot, { lessons: { ...slots[slot].lessons, ...Object.fromEntries((allDays ? days : [cell.day]).map((d) => [d, clean])) } });
+    setCell(null);
+  };
+  const clearCell = () => {
+    if (!cell) return;
+    change(cell.slot, { lessons: { ...slots[cell.slot].lessons, [cell.day]: undefined } });
+    setCell(null);
   };
 
-  const overlaps = (aStart: string, aEnd: string, bStart: string, bEnd: string): boolean => {
-    const as = toMinutes(aStart), ae = toMinutes(aEnd), bs = toMinutes(bStart), be = toMinutes(bEnd);
-    if (as < 0 || ae < 0 || bs < 0 || be < 0) return false;
-    return as < be && ae > bs;
-  };
-
-  const isTeacherFree = (teacherId: string, day: DayOfWeek, slotIndex: number): boolean => {
-    const slot = timeSlots[slotIndex];
-    if (!slot || slot.type !== 'LECTURE') return true; // only lectures restrict
-
-    // Check against existing school timetables
-    for (const tt of existingTimetables) {
-      const entries = (tt.entries || []);
-      for (const e of entries) {
-        if (e.teacherId !== teacherId) continue;
-        if ((e.day || '').toUpperCase() !== day) continue;
-        if (overlaps(e.startTime, e.endTime, slot.startTime, slot.endTime)) return false;
-      }
-    }
-
-    // Check against current grid selections for this timetable in progress
-    const gridDay = timetableGrid[day] || {};
-    for (const [idxStr, cell] of Object.entries(gridDay)) {
-      const idx = Number(idxStr);
-      if (idx === slotIndex) continue; // same cell
-      if (!cell?.teacherId) continue;
-      if (cell.teacherId !== teacherId) continue;
-      const other = timeSlots[idx];
-      if (other && overlaps(other.startTime, other.endTime, slot.startTime, slot.endTime)) return false;
-    }
-
-    return true;
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [user?.schoolId]);
-
-  const loadData = async () => {
-    if (!user?.schoolId) return;
-    
-    try {
-      setLoading(true);
-      const [classesData, subjectsData, teachersData] = await Promise.all([
-        classService.getAllClasses({ schoolId: user.schoolId }),
-        subjectService.getAllSubjects({ schoolId: user.schoolId }),
-        teacherService.getTeachersBySchool(user.schoolId),
-      ]);
-      
-      setClasses(classesData);
-      setSubjects(subjectsData.filter(s => s.isActive));
-      // Include inactive teachers to ensure previously assigned teacher still appears when editing
-      setTeachers(teachersData);
-
-      // Load all timetables in this school for teacher availability validation
-      try {
-        const allTt = await timetableService.list({ schoolId: user.schoolId });
-        // In edit mode, exclude the timetable being edited from availability checks
-        setExistingTimetables(id ? (allTt || []).filter((tt: any) => tt.id !== id) : (allTt || []));
-      } catch {}
-
-      // Pre-load all rooms once for better UX in room selects (fallback before availability is fetched)
-      try {
-        const rooms = await classroomService.list({ schoolId: user.schoolId });
-        setAllRooms((rooms || []).filter(r => r && (r as any).isActive !== false));
-      } catch {}
-
-      // Set default academic year
-      const year = new Date().getFullYear();
-      setAcademicYear(`${year}-${year + 1}`);
-
-      // Load school configuration to compute working days
-      try {
-        const s = await schoolService.getById(user.schoolId);
-        const wk = (s?.configuration?.weekendDays || []).map((d: any) => String(d || '').toUpperCase());
-        const computed = ALL_DAYS.filter(d => !wk.includes(d)) as DayOfWeek[];
-        setWorkingDays(computed.length > 0 ? computed : ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY']);
-      } catch {}
-
-      // Load existing timetable if editing
-      if (id) {
-        const existing = await timetableService.getById(id);
-        setSelectedClass(existing.classId || '');
-        setSection(existing.section || '');
-        setAcademicYear(existing.academicYear || '');
-        setTerm(existing.term || '');
-        
-        // Parse existing entries into grid
-        const grid: Record<string, Record<number, { subjectId: string; teacherId: string; room: string }>> = {};
-        existing.entries?.forEach(entry => {
-          if (!grid[entry.day]) grid[entry.day] = {};
-          const slotIndex = timeSlots.findIndex(slot => slot.period === entry.period);
-          if (slotIndex >= 0) {
-            grid[entry.day][slotIndex] = {
-              subjectId: entry.subjectId || '',
-              teacherId: entry.teacherId || '',
-              room: entry.room || '',
-            };
-          }
-        });
-        setTimetableGrid(grid);
-      }
-    } catch (err: any) {
-      setError('Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateCell = (day: DayOfWeek, slotIndex: number, field: 'subjectId' | 'teacherId' | 'room', value: string) => {
-    setTimetableGrid(prev => {
-      const newGrid = { ...prev };
-      if (!newGrid[day]) newGrid[day] = {};
-      if (!newGrid[day][slotIndex]) newGrid[day][slotIndex] = { subjectId: '', teacherId: '', room: '' };
-      newGrid[day][slotIndex] = { ...newGrid[day][slotIndex], [field]: value };
-      return newGrid;
-    });
-    // When time params present and room is requested, refresh availability for that cell
-    if (field === 'room') {
-      // no-op; user selected a room from list
-    }
-  };
-
-  const clearCell = (day: DayOfWeek, slotIndex: number) => {
-    setTimetableGrid(prev => {
-      const newGrid = { ...prev };
-      if (newGrid[day]) {
-        delete newGrid[day][slotIndex];
-      }
-      return newGrid;
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!selectedClass) {
-      setError('Please select a class');
+    const entries = toEntries(slots);
+    if (!entries.some((x) => !['BREAK', 'LUNCH'].includes(x.periodType))) {
+      setSaveError(t('Click a box in the plan to enter the first lesson.'));
       return;
     }
-
+    if (slots.some((s) => s.startTime >= s.endTime)) {
+      setSaveError(t('The end time must be after the start time.'));
+      return;
+    }
     setSaving(true);
-    setError('');
-    setSuccess('');
-
+    setSaveError('');
     try {
-      // Convert grid to entries
-      const entries: TimetableEntry[] = [];
-      const classObjSubmit = classes.find(c => c.id === selectedClass);
-      
-      workingDays.forEach(day => {
-        timeSlots.forEach((slot, index) => {
-          const cell = timetableGrid[day]?.[index];
-          const subject = cell?.subjectId ? subjects.find(s => s.id === cell.subjectId) : null;
-          const teacher = cell?.teacherId ? teachers.find(t => t.id === cell.teacherId) : null;
-          
-          const defaultRoomStr = (classObjSubmit?.room || '').trim();
-          const defaultRoomFirst = defaultRoomStr ? defaultRoomStr.split(',').map(s => s.trim()).filter(Boolean)[0] || '' : '';
-          entries.push({
-            day,
-            period: slot.period,
-            startTime: slot.startTime,
-            endTime: slot.endTime,
-            periodType: slot.type,
-            subjectId: cell?.subjectId || '',
-            subjectName: subject?.name || '',
-            teacherId: cell?.teacherId || '',
-            teacherName: teacher ? `${teacher.firstName} ${teacher.lastName}`.trim() : '',
-            room: cell?.room || defaultRoomFirst || '',
-          });
-        });
-      });
-
-      const payload = {
-        schoolId: user?.schoolId,
-        classId: selectedClass,
-        section: section || undefined,
-        academicYear,
-        term: term || undefined,
-        entries,
-      };
-
-      if (isEdit && id) {
-        await timetableService.update(id, payload);
-        setSuccess('Timetable updated successfully!');
-      } else {
-        await timetableService.create(payload);
-        setSuccess('Timetable created successfully!');
-      }
-
-      try { localStorage.removeItem(PERSIST_KEY); } catch {}
-
-      setTimeout(() => navigate('/timetable'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to save timetable');
-    } finally {
+      const payload = { schoolId: user?.schoolId || '', classId: form.classId, section: id ? form.section : cls?.section, academicYear: form.academicYear, term: form.term || undefined, entries };
+      await (id ? timetableService.update(id, payload) : timetableService.create(payload));
+      navigate('/timetable', { replace: true });
+    } catch (err) {
+      setSaveError(errorText(err));
       setSaving(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
-  const addTimeSlot = () => {
-    const lastSlot = timeSlots[timeSlots.length - 1];
-    const [hours, minutes] = lastSlot.endTime.split(':').map(Number);
-    const newStart = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-    const newEnd = `${String(hours + 1).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-    
-    setTimeSlots(prev => [...prev, {
-      period: `Period ${prev.filter(s => s.type === 'LECTURE').length + 1}`,
-      startTime: newStart,
-      endTime: newEnd,
-      type: 'LECTURE',
-    }]);
-  };
-
-  const removeTimeSlot = (index: number) => {
-    if (timeSlots.length <= 1) return;
-    setTimeSlots(prev => prev.filter((_, i) => i !== index));
-  };
-
-  if (loading) {
-    return (
-      <Layout>
-        <Container className="py-5 text-center">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-3">Loading...</p>
-        </Container>
-      </Layout>
-    );
-  }
+  const lesson = cell?.lesson;
+  const subjectOptions = lesson?.subjectId && !classSubjects.some((s) => s.id === lesson.subjectId)
+    ? [...classSubjects, { id: lesson.subjectId, name: lesson.subjectName || lesson.subjectId }]
+    : classSubjects;
 
   return (
-    <Layout>
-      <Container fluid className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2 className="mb-1">
-                  <FaCalendarAlt className="me-2" />
-                  {isEdit ? 'Edit Timetable' : 'Create Timetable'}
-                </h2>
-                <p className="text-muted mb-0">Create a complete weekly timetable for a class</p>
+    <Page
+      title={t(id ? 'Edit timetable' : 'New timetable')}
+      actions={<Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>}
+      error={error || saveError}
+      onCloseError={saveError ? () => setSaveError('') : undefined}
+      loading={loading}
+    >
+      {data && (
+        <Form onSubmit={save}>
+          <Section title="Class">
+            <Row>
+              {select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: classLabel(c) })), { required: true, disabled: !!id, empty: 'Choose a class' })}
+              {input('academicYear', 'Academic year', { md: 3, required: true })}
+              {input('term', 'Term', { md: 3 })}
+            </Row>
+            {cls && !classSubjects.length && <Alert variant="warning" className="mb-0">{t('This class has no subjects yet. Add them to the class first.')}</Alert>}
+          </Section>
+          <Section
+            title="Plan"
+            hint="Click a box to choose the subject, the teacher and the room."
+            actions={
+              <div className="d-flex align-items-center gap-2">
+                <Form.Label htmlFor="length" className="mb-0 small">{t('Minutes per lesson')}</Form.Label>
+                <Form.Control id="length" type="number" size="sm" min={10} max={240} style={{ width: 80 }} value={length} onChange={(e) => setLength(e.target.value)} />
+                {!slots.length && rules?.workingStartTime && rules.workingEndTime && <Button size="sm" onClick={() => fillDay(Number(length))}>{t('Fill the school day')}</Button>}
+                <Button size="sm" variant="outline-primary" onClick={addSlot}>{t('Add a line')}</Button>
               </div>
-              <Button variant="secondary" onClick={() => navigate('/timetable')}>
-                <FaTimes className="me-2" />
-                Cancel
-              </Button>
-            </div>
-          </Col>
-        </Row>
-
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            {error}
-          </Alert>
-        )}
-
-        {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-            {success}
-          </Alert>
-        )}
-
-        <Form onSubmit={handleSubmit}>
-          {/* Class Selection */}
-          <Card className="mb-4">
-            <Card.Header>
-              <h5 className="mb-0">Class Information</h5>
-            </Card.Header>
-            <Card.Body>
-              <Row>
-                <Col md={3}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Class *</Form.Label>
-                    <Form.Select
-                      value={selectedClass}
-                      onChange={(e) => setSelectedClass(e.target.value)}
-                      required
-                      disabled={isEdit}
-                    >
-                      <option value="">Select Class</option>
-                      {classes.map(c => (
-                        <option key={c.id} value={c.id}>{c.name|| c.className}-{c.section}</option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col md={2}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Section</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={section}
-                      onChange={(e) => setSection(e.target.value)}
-                      placeholder="A, B, C..."
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={3}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Academic Year *</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={academicYear}
-                      onChange={(e) => setAcademicYear(e.target.value)}
-                      placeholder="2025-2026"
-                      required
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={2}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Term</Form.Label>
-                    <Form.Control
-                      type="text"
-                      value={term}
-                      onChange={(e) => setTerm(e.target.value)}
-                      placeholder="Term 1"
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-
-          {/* Time Slots Configuration */}
-          <Card className="mb-4">
-            <Card.Header className="d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">
-                <FaClock className="me-2" />
-                Time Slots
-              </h5>
-              <Button variant="outline-primary" size="sm" onClick={addTimeSlot}>
-                + Add Slot
-              </Button>
-            </Card.Header>
-            <Card.Body>
-              <Row>
-                {timeSlots.map((slot, index) => (
-                  <Col md={3} key={index} className="mb-3">
-                    <Card className={slot.type !== 'LECTURE' ? 'bg-light' : ''}>
-                      <Card.Body className="p-2">
-                        <div className="d-flex justify-content-between align-items-start mb-2">
-                          <Form.Control
-                            size="sm"
-                            value={slot.period}
-                            onChange={(e) => {
-                              const newSlots = [...timeSlots];
-                              newSlots[index].period = e.target.value;
-                              setTimeSlots(newSlots);
-                            }}
-                          />
-                          {timeSlots.length > 1 && (
-                            <Button
-                              variant="link"
-                              size="sm"
-                              className="p-0 ms-2 text-danger"
-                              onClick={() => removeTimeSlot(index)}
-                            >
-                              ×
-                            </Button>
-                          )}
-                        </div>
-                        <div className="d-flex gap-2 mb-2">
-                          <Form.Control
-                            type="time"
-                            size="sm"
-                            value={slot.startTime}
-                            onChange={(e) => {
-                              const newSlots = [...timeSlots];
-                              newSlots[index].startTime = e.target.value;
-                              setTimeSlots(newSlots);
-                            }}
-                          />
-                          <span className="align-self-center">-</span>
-                          <Form.Control
-                            type="time"
-                            size="sm"
-                            value={slot.endTime}
-                            onChange={(e) => {
-                              const newSlots = [...timeSlots];
-                              newSlots[index].endTime = e.target.value;
-                              setTimeSlots(newSlots);
-                            }}
-                          />
-                        </div>
-                        <Form.Select
-                          size="sm"
-                          value={slot.type}
-                          onChange={(e) => {
-                            const newSlots = [...timeSlots];
-                            newSlots[index].type = e.target.value as any;
-                            setTimeSlots(newSlots);
-                          }}
-                        >
-                          <option value="LECTURE">Lecture</option>
-                          <option value="BREAK">Break</option>
-                          <option value="LUNCH">Lunch</option>
-                        </Form.Select>
-                      </Card.Body>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            </Card.Body>
-          </Card>
-
-          {/* Timetable Grid */}
-          <Card className="mb-4">
-            <Card.Header>
-              <h5 className="mb-0">Weekly Timetable</h5>
-            </Card.Header>
-            <Card.Body className="p-0" style={{ overflowX: 'auto' }}>
-              <Table bordered hover className="mb-0">
-                <thead className="table-light">
-                  <tr>
-                    <th style={{ minWidth: '100px' }}>Day / Period</th>
-                    {timeSlots.map((slot, index) => (
-                      <th key={index} style={{ minWidth: '200px' }} className={slot.type !== 'LECTURE' ? 'bg-secondary text-white' : ''}>
-                        <div>{slot.period}</div>
-                        <small className="text-muted">{slot.startTime} - {slot.endTime}</small>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
+            }
+          >
+            {slots.length === 0 ? <p className="text-muted mb-0">{t('Add a line for each lesson of the day.')}</p> : (
+              <Table responsive bordered className="mb-0 align-middle">
+                <thead><tr><th>{t('Time')}</th>{days.map((d) => <th key={d} className="text-center">{t(readable(d))}</th>)}<th></th></tr></thead>
                 <tbody>
-                  {workingDays.map(day => (
-                    <tr key={day}>
-                      <td className="fw-bold">{day}</td>
-                      {timeSlots.map((slot, slotIndex) => {
-                        if (slot.type !== 'LECTURE') {
-                          return (
-                            <td key={slotIndex} className="bg-light text-center align-middle">
-                              <Badge bg="secondary">{slot.type}</Badge>
-                            </td>
-                          );
-                        }
-
-                        const cell = timetableGrid[day]?.[slotIndex] || { subjectId: '', teacherId: '', room: '' };
-                        
-                        const classObj = classes.find(c => c.id === selectedClass);
-                        const classSubjectIds = (classObj?.subjects || []) as string[];
-                        // Base subjects available to the selected class
-                        const subjectsForClass = subjects.filter(s => {
-                          if (classSubjectIds && classSubjectIds.length > 0) return classSubjectIds.includes(s.id);
-                          if (Array.isArray(s.classIds) && s.classIds.length > 0) return s.classIds.includes(selectedClass);
-                          return true; // no mapping -> available to all
-                        });
-                        const key = `${day}-${slotIndex}`;
-                        // Enforce: a subject should not be repeated on the same day
-                        const selectedThisDay = new Set(
-                          Object.entries(timetableGrid[day] || {})
-                            .filter(([idx, c]) => Number(idx) !== slotIndex && !!(c as any)?.subjectId)
-                            .map(([, c]) => (c as any).subjectId as string)
-                        );
-                        const subjectsFilteredForDay = subjectsForClass.filter(s => !selectedThisDay.has(s.id) || s.id === (cell?.subjectId || ''));
-
+                  {slots.map((slot, i) => (
+                    <tr key={i}>
+                      <td style={{ minWidth: 130 }}>
+                        <Form.Control type="time" size="sm" required aria-label={t('Starts at')} value={slot.startTime} onChange={(e) => change(i, { startTime: e.target.value })} />
+                        <Form.Control type="time" size="sm" required aria-label={t('Ends at')} className="mt-1" value={slot.endTime} onChange={(e) => change(i, { endTime: e.target.value })} />
+                      </td>
+                      {days.map((d) => {
+                        const l = slot.lessons[d];
                         return (
-                          <td key={slotIndex} className="p-2">
-                            {timeSlots[slotIndex].type !== 'LECTURE' ? (
-                              <div className="text-center text-muted" style={{fontSize: 12}}>
-                                {timeSlots[slotIndex].type}
-                              </div>
-                            ) : (
-                              <>
-                                <Form.Select
-                                  size="sm"
-                                  className="mb-1"
-                                  value={cell.subjectId}
-                                  onChange={(e) => updateCell(day, slotIndex, 'subjectId', e.target.value)}
-                                >
-                                  <option value="">Select Subject</option>
-                                  {subjectsFilteredForDay.map(s => (
-                                    <option key={s.id} value={s.id}>{s.name}</option>
-                                  ))}
-                                </Form.Select>
-                                <Form.Select
-                                  size="sm"
-                                  className="mb-1"
-                                  value={cell.teacherId}
-                                  onChange={(e) => updateCell(day, slotIndex, 'teacherId', e.target.value)}
-                                >
-                                  <option value="">Select Teacher</option>
-                                  {(() => {
-                                    const assigned = cell.teacherId;
-                                    const assignedTeacher = assigned ? teachers.find(t => t.id === assigned) : undefined;
-                                    const subjId = cell.subjectId;
-                                    const subjectObj = subjId ? subjects.find(s => s.id === subjId) : undefined;
-                                    const filtered = teachers
-                                      .filter(t => isTeacherFree(t.id, day, slotIndex))
-                                      .filter(t => {
-                                        if (!subjId) return true;
-                                        const bySubjectList = Array.isArray(subjectObj?.teacherIds) && (subjectObj!.teacherIds as string[]).length > 0
-                                          ? (subjectObj!.teacherIds as string[]).includes(t.id)
-                                          : false;
-                                        const byTeacherList = Array.isArray(t.subjectIds) && t.subjectIds.length > 0
-                                          ? t.subjectIds.includes(subjId)
-                                          : false;
-                                        return bySubjectList || byTeacherList;
-                                      });
-                                    const finalList = assignedTeacher && !filtered.some(t => t.id === assignedTeacher.id)
-                                      ? [assignedTeacher, ...filtered]
-                                      : filtered;
-                                    return finalList.map(t => (
-                                      <option key={t.id} value={t.id}>
-                                        {t.firstName} {t.lastName}{t.isActive === false ? ' (inactive)' : ''}
-                                      </option>
-                                    ));
-                                  })()}
-                                </Form.Select>
-                                <div className="d-flex gap-1">
-                                  <Form.Select
-                                    size="sm"
-                                    value={(() => {
-                                      const roomsForCell = (availableRooms[key] && (availableRooms[key] as Classroom[]).length > 0)
-                                        ? (availableRooms[key] as Classroom[])
-                                        : allRooms;
-                                      const defaultRoom = (classObj?.room || '').trim();
-                                      const parts = defaultRoom ? defaultRoom.split(',').map(s => s.trim()).filter(Boolean) : [];
-                                      const known = new Set([...(roomsForCell || []).map(r => r.name), ...parts]);
-                                      if (!cell.room) return parts.length > 0 ? parts[0] : '';
-                                      return known.has(cell.room) ? cell.room : '__CUSTOM__';
-                                    })()}
-                                    onFocus={() => fetchAvailableRooms(day, slotIndex)}
-                                    onClick={() => fetchAvailableRooms(day, slotIndex)}
-                                    onMouseDown={() => fetchAvailableRooms(day, slotIndex)}
-                                    onChange={(e) => {
-                                      const v = e.target.value;
-                                      if (v === '__CUSTOM__') {
-                                        // mark as custom to render input
-                                        updateCell(day, slotIndex, 'room', '__CUSTOM__');
-                                      } else {
-                                        updateCell(day, slotIndex, 'room', v);
-                                      }
-                                    }}
-                                  >
-                                    <option value="">Select Room</option>
-                                    {(() => {
-                                      const roomsForCell = (availableRooms[key] && (availableRooms[key] as Classroom[]).length > 0)
-                                        ? (availableRooms[key] as Classroom[])
-                                        : allRooms;
-                                      const defaultRoom = (classObj?.room || '').trim();
-                                      if (!roomsForCell || roomsForCell.length === 0) {
-                                        if (defaultRoom) {
-                                          const parts = defaultRoom.split(',').map(s => s.trim()).filter(Boolean);
-                                          if (parts.length > 0) {
-                                            return (
-                                              <>
-                                                {parts.map((pr, idx) => (
-                                                  <option key={`class-default-room-fallback-${idx}`} value={pr}>
-                                                    Class Room: {pr}
-                                                  </option>
-                                                ))}
-                                                <option value="__CUSTOM__">Custom room...</option>
-                                              </>
-                                            );
-                                          }
-                                          return (
-                                            <>
-                                              <option value={defaultRoom}>Class Room: {defaultRoom}</option>
-                                              <option value="__CUSTOM__">Custom room...</option>
-                                            </>
-                                          );
-                                        }
-                                        return <option value="__CUSTOM__">Custom room...</option>;
-                                      }
-                                      const names = new Set(roomsForCell.map(r => r.name));
-                                      const options: JSX.Element[] = [];
-                                      if (defaultRoom) {
-                                        const parts = defaultRoom.split(',').map(s => s.trim()).filter(Boolean);
-                                        if (parts.length > 0) {
-                                          parts.forEach((pr, idx) => {
-                                            if (!names.has(pr)) {
-                                              options.push(
-                                                <option key={`class-default-room-${idx}`} value={pr}>
-                                                  Class Room: {pr}
-                                                </option>
-                                              );
-                                            }
-                                          });
-                                        } else if (!names.has(defaultRoom)) {
-                                          options.push(
-                                            <option key="class-default-room" value={defaultRoom}>
-                                              Class Room: {defaultRoom}
-                                            </option>
-                                          );
-                                        }
-                                      }
-                                      options.push(...roomsForCell.map(r => (
-                                        <option key={r.id} value={r.name}>
-                                          {r.name}{r.capacity ? ` (${r.capacity})` : ''}
-                                        </option>
-                                      )));
-                                      // Custom option at the end
-                                      options.push(
-                                        <option key="__CUSTOM__" value="__CUSTOM__">Custom room...</option>
-                                      );
-                                      return options;
-                                    })()}
-                                  </Form.Select>
-                                  {(() => {
-                                    const roomsForCell = (availableRooms[key] && (availableRooms[key] as Classroom[]).length > 0)
-                                      ? (availableRooms[key] as Classroom[])
-                                      : allRooms;
-                                    const defaultRoom = (classObj?.room || '').trim();
-                                    const parts = defaultRoom ? defaultRoom.split(',').map(s => s.trim()).filter(Boolean) : [];
-                                    const known = new Set([...(roomsForCell || []).map(r => r.name), ...parts]);
-                                    const selectVal = cell.room ? (known.has(cell.room) ? cell.room : '__CUSTOM__') : '';
-                                    if (selectVal === '__CUSTOM__') {
-                                      return (
-                                        <Form.Control
-                                          size="sm"
-                                          type="text"
-                                          placeholder="Enter room name"
-                                          value={cell.room === '__CUSTOM__' ? '' : cell.room}
-                                          onChange={(e) => updateCell(day, slotIndex, 'room', e.target.value)}
-                                        />
-                                      );
-                                    }
-                                    return null;
-                                  })()}
-                                  {(cell.subjectId || cell.teacherId) && (
-                                    <Button
-                                      variant="outline-danger"
-                                      size="sm"
-                                      onClick={() => clearCell(day, slotIndex)}
-                                      title="Clear"
-                                    >
-                                      ×
-                                    </Button>
-                                  )}
-                                </div>
-                              </>
-                            )}
+                          <td key={d} className="p-1" style={{ minWidth: 110 }}>
+                            <button type="button" className={`btn btn-sm w-100 ${l ? (isBreak(l) ? 'btn-light' : 'btn-outline-primary') : 'btn-outline-secondary border-0'}`} aria-label={`${t(readable(d))} ${slot.startTime}`} onClick={() => openCell(i, d)}>
+                              {!l ? <i className="bi bi-plus"></i> : (
+                                <>
+                                  <span className="d-block fw-semibold">{(NEEDS_SUBJECT.includes(l.periodType) && l.subjectName) || t(readable(l.periodType))}</span>
+                                  {l.teacherName && <span className="d-block small">{l.teacherName}</span>}
+                                  {l.room && <span className="d-block small">{l.room}</span>}
+                                </>
+                              )}
+                            </button>
                           </td>
                         );
                       })}
+                      <td className="text-nowrap">
+                        <Button size="sm" variant="outline-secondary" className="me-1" title={t('Break on all days')} aria-label={t('Break on all days')} onClick={() => wholeRow(i, 'BREAK')}><i className="bi bi-cup-hot"></i></Button>
+                        <Button size="sm" variant="outline-danger" title={t('Remove')} aria-label={t('Remove')} onClick={() => setSlots((all) => all.filter((_, n) => n !== i))}><i className="bi bi-trash"></i></Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
-            </Card.Body>
-          </Card>
-
-          {/* Action Buttons */}
-          <div className="d-flex justify-content-end gap-2">
-            <Button variant="secondary" onClick={() => navigate('/timetable')}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={saving}>
-              {saving ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <FaSave className="me-2" />
-                  {isEdit ? 'Update' : 'Create'} Timetable
-                </>
-              )}
-            </Button>
+            )}
+          </Section>
+          <div className="d-flex gap-2 mb-4">
+            <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</Button>
+            <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Cancel')}</Button>
           </div>
         </Form>
-      </Container>
-    </Layout>
+      )}
+
+      <Modal show={!!cell} onHide={() => setCell(null)}>
+        {cell && lesson && (
+          <Form onSubmit={(e) => { e.preventDefault(); keepCell(false); }}>
+            <Modal.Header closeButton><Modal.Title>{t(readable(cell.day))}, {slots[cell.slot]?.startTime} - {slots[cell.slot]?.endTime}</Modal.Title></Modal.Header>
+            <Modal.Body>
+              <Form.Group className="mb-3" controlId="cellType">
+                <Form.Label>{t('Type')}</Form.Label>
+                <Form.Select value={lesson.periodType} onChange={(e) => setLesson({ periodType: e.target.value as PeriodType })}>
+                  {TYPES.map((x) => <option key={x} value={x}>{t(readable(x))}</option>)}
+                </Form.Select>
+              </Form.Group>
+              {NEEDS_SUBJECT.includes(lesson.periodType) && (
+                <Form.Group className="mb-3" controlId="cellSubject">
+                  <Form.Label>{t('Subject')}</Form.Label>
+                  <Form.Select required value={lesson.subjectId || ''} onChange={(e) => setLesson({ subjectId: e.target.value, subjectName: subjectOptions.find((s) => s.id === e.target.value)?.name })}>
+                    <option value="">{t('Choose a subject')}</option>
+                    {subjectOptions.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </Form.Select>
+                </Form.Group>
+              )}
+              {!isBreak(lesson) && (
+                <Row>
+                  <Col md={7}>
+                    <Form.Group controlId="cellTeacher">
+                      <Form.Label>{t('Teacher')}</Form.Label>
+                      <Form.Select value={lesson.teacherId || ''} onChange={(e) => setLesson({ teacherId: e.target.value, teacherName: fullName(data?.teachers.find((x) => x.id === e.target.value)) || undefined })}>
+                        <option value="">{t('None')}</option>
+                        {data?.teachers.filter((x) => x.isActive || x.id === lesson.teacherId).map((x) => <option key={x.id} value={x.id}>{fullName(x)}</option>)}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col md={5}>
+                    <Form.Group controlId="cellRoom">
+                      <Form.Label>{t('Room')}</Form.Label>
+                      <Form.Control list="rooms" value={lesson.room || ''} onChange={(e) => setLesson({ room: e.target.value })} />
+                      <datalist id="rooms">{data?.rooms.map((r) => <option key={r.id} value={r.name} />)}</datalist>
+                    </Form.Group>
+                  </Col>
+                </Row>
+              )}
+            </Modal.Body>
+            <Modal.Footer>
+              {slots[cell.slot]?.lessons[cell.day] && <Button variant="outline-danger" className="me-auto" onClick={clearCell}>{t('Clear')}</Button>}
+              <Button variant="outline-primary" disabled={NEEDS_SUBJECT.includes(lesson.periodType) && !lesson.subjectId} onClick={() => keepCell(true)}>{t('Same on all days')}</Button>
+              <Button type="submit">{t('Done')}</Button>
+            </Modal.Footer>
+          </Form>
+        )}
+      </Modal>
+    </Page>
   );
 };

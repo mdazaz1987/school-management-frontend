@@ -1,314 +1,65 @@
-# School Management System - Frontend
+# School management: web app
 
-A modern, responsive React TypeScript application for managing schools, students, teachers, and educational workflows.
+The web app for students, parents, teachers, principals and the school office. It talks to the backend
+(`schoolmanagementsystem`, one jar file) over `/api`. Nothing in it belongs to one school: the school's name, logo,
+colours, academic year, grades, fees, working days and all other rules come from the backend, where the school's admin
+sets them under **Settings**.
 
-## Features
+Languages: English, Hindi and Urdu.
 
-### Role-Based Dashboards
-- **Admin Dashboard** - Complete system management, user administration, statistics
-- **Teacher Dashboard** - Class management, assignments, grading, attendance
-- **Student Dashboard** - View assignments, grades, attendance, timetable
-- **Parent Dashboard** - Monitor children's performance, attendance, fees
+## Run it on your computer
 
-### Key Features
-- JWT Authentication & Authorization
-- Role-based access control
-- Responsive Bootstrap UI
-- Real-time data updates
-- Comprehensive statistics and analytics
-- Modern, intuitive interface
-
-## Tech Stack
-
-- **Framework:** React 18 with TypeScript
-- **UI Library:** React Bootstrap 5
-- **Routing:** React Router DOM v6
-- **HTTP Client:** Axios
-- **Icons:** Bootstrap Icons
-- **Build Tool:** Create React App
-
-## Prerequisites
-
-- Node.js 18+ and npm
-- Backend API running on http://localhost:8080
-- Modern web browser
-
-## Quick Start
-
-### 1. Install Dependencies
+Needs Node.js 20 and a running backend (port 9090 by default).
 
 ```bash
-npm install
+npm ci
+npm start          # http://localhost:3000
 ```
 
-### 2. Configure Environment
+The first time you open it with an empty database, the app asks for the school and the first administrator. There are no
+ready-made accounts or passwords.
 
-Create `.env.local` file:
+## Install it for a school
 
 ```bash
-REACT_APP_API_URL=http://localhost:8080/api
+npm ci
+npm run build      # makes the folder build/
 ```
 
-### 3. Start Development Server
+Put `build/` on any web server that sends unknown addresses to `index.html`, for example
+`npx serve -s build -l 4001`, or use the container: `BACKEND_URL=http://your-backend:9090 docker compose up -d`.
+
+### https on your own domain
+
+On an Ubuntu server where the frontend and the backend already run, point the domain's DNS to the server and run once:
 
 ```bash
-npm start
+sudo bash https-setup.sh school.example.com you@example.com
 ```
 
-Application will open at [http://localhost:3000](http://localhost:3000)
+It installs nginx with a free Let's Encrypt certificate that renews itself, and passes `/api` on to the backend. It stops
+without changing anything when another program uses port 80 or 443.
 
-### 4. Login with Demo Accounts
+### Where the backend is
 
-- **Admin:** admin@school.com / Admin@123
-- **Teacher:** teacher@school.com / Teacher@123
-- **Student:** student@school.com / Student@123
-- **Parent:** parent@school.com / Parent@123
+The first of these that is set is used:
 
-## Available Scripts
+1. `apiUrl` in `build/config.js`. It can be changed on the server at any time, without a new build.
+2. `REACT_APP_API_URL` when building, for example `https://api.example.org/api`.
+3. Nothing set: `/api` on the same address, or port 9090 of the same server when the site itself runs on its own port.
 
-### `npm start`
-Runs the app in development mode at http://localhost:3000
+## Jenkins
 
-### `npm test`
-Launches the test runner in interactive watch mode
+Merging into `develop` builds and deploys. Other branches are built, not deployed. Optional variables in Jenkins:
 
-### `npm run build`
-Builds the app for production to the `build` folder
-- Optimized and minified
-- Filenames include hashes
-- Ready for deployment
+| Name | Meaning |
+| --- | --- |
+| `SMS_API_URL` | Address of the backend, if it is not on port 9090 of the same server |
+| `SMS_NOTIFY_EMAIL` | Who gets the build e-mails; empty means Jenkins' own default recipients |
 
-### `npm run lint`
-Runs ESLint to check code quality
+A `config.js` placed in the deploy folder (`/var/www/school-frontend/config.js`) is kept on every deploy.
 
-## Docker Deployment
+## Translations
 
-### Build Docker Image
-
-```bash
-docker build -t school-management-frontend .
-```
-
-### Run with Docker Compose
-
-```bash
-docker-compose up -d
-```
-
-Access at http://localhost:3000
-
-## Project Structure
-
-```
-frontend/
-├── public/
-│   ├── index.html
-│   └── favicon.ico
-├── src/
-│   ├── components/          # Reusable components
-│   │   ├── Layout.tsx
-│   │   ├── Sidebar.tsx
-│   │   ├── Button.tsx
-│   │   └── Card.tsx
-│   ├── contexts/            # React contexts
-│   │   └── AuthContext.tsx
-│   ├── pages/              # Page components
-│   │   ├── Login.tsx
-│   │   ├── AdminDashboard.tsx
-│   │   ├── TeacherDashboard.tsx
-│   │   ├── StudentDashboard.tsx
-│   │   └── ParentDashboard.tsx
-│   ├── services/           # API services
-│   │   ├── api.ts
-│   │   ├── authService.ts
-│   │   ├── studentService.ts
-│   │   └── classService.ts
-│   ├── types/              # TypeScript types
-│   │   └── index.ts
-│   ├── App.tsx
-│   └── index.tsx
-├── Dockerfile
-├── docker-compose.yml
-├── Jenkinsfile
-├── nginx.conf
-└── package.json
-```
-
-## Authentication Flow
-
-1. User submits login credentials
-2. Frontend sends POST request to `/api/auth/login`
-3. Backend validates and returns JWT token
-4. Token stored in localStorage
-5. Token attached to all subsequent API requests
-6. User redirected to role-specific dashboard
-
-## UI Components
-
-### Admin Dashboard
-- System statistics cards
-- Recent activities feed
-- Quick action buttons
-- User management
-- School-wide analytics
-
-### Teacher Dashboard
-- Today's class schedule
-- Pending assignments to grade
-- Student performance tracking
-- Attendance marking
-- Quick actions for common tasks
-
-### Student Dashboard
-- Attendance rate progress
-- Average grade tracking
-- Upcoming assignments
-- Today's class schedule
-- Recent grades
-
-### Parent Dashboard
-- Multiple children overview
-- Performance comparison
-- Recent activities
-- Upcoming events
-- Fee payment status
-
-## Jenkins CI/CD Pipeline
-
-The `Jenkinsfile` includes:
-
-1. **Checkout** - Pull code from repository
-2. **Install Dependencies** - npm install
-3. **Lint & Code Quality** - ESLint checks
-4. **Run Tests** - Unit tests with coverage
-5. **SonarQube Analysis** - Code quality scan
-6. **Build Application** - Production build
-7. **Build Docker Image** - Containerize app
-8. **Deploy** - Environment-specific deployment
-9. **Health Check** - Verify deployment
-
-### Pipeline Stages by Branch
-- `develop` → Auto-deploy to Development
-- `staging` → Manual approval for Staging
-- `main` → Manual approval for Production
-
-## API Integration
-
-### Base Configuration
-```typescript
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8080/api';
-```
-
-### Authentication Header
-```typescript
-headers: {
-  'Authorization': `Bearer ${token}`
-}
-```
-
-### Error Handling
-- 401 Unauthorized → Redirect to login
-- 403 Forbidden → Show access denied
-- 500 Server Error → Show error message
-
-## Configuration
-
-### Environment Variables
-- `REACT_APP_API_URL` - Backend API base URL
-
-### Nginx Configuration
-- SPA routing support
-- Gzip compression
-- Security headers
-- Static asset caching
-- API proxy (optional)
-
-## Testing
-
-```bash
-# Run tests
-npm test
-
-# Run tests with coverage
-npm test -- --coverage
-
-# Run tests in CI mode
-npm test -- --watchAll=false
-```
-
-## Responsive Design
-
-- Mobile-first approach
-- Bootstrap grid system
-- Responsive navigation
-- Touch-friendly interface
-- Optimized for all screen sizes
-
-## Security Features
-
-- JWT token authentication
-- Automatic token refresh
-- Protected routes
-- Role-based access control
-- XSS protection headers
-- Secure HTTP-only cookies (recommended)
-
-## Production Deployment
-
-### Build Production Bundle
-```bash
-npm run build
-```
-
-### Serve with Nginx
-```bash
-docker-compose up -d
-```
-
-### Environment Configuration
-Update `.env.production`:
-```bash
-REACT_APP_API_URL=https://api.yourschool.com
-```
-
-## Performance Optimization
-
-- Code splitting with React.lazy
-- Component memoization
-- Optimized bundle size
-- Gzip compression
-- Browser caching
-- CDN for static assets
-
-## Troubleshooting
-
-### CORS Issues
-Ensure backend has CORS enabled for frontend URL
-
-### API Connection Failed
-Check `REACT_APP_API_URL` in `.env.local`
-
-### Build Fails
-```bash
-rm -rf node_modules package-lock.json
-npm install
-npm run build
-```
-
-## Support
-
-For issues and questions:
-- Check Backend API Documentation
-- Review Authentication Guide
-- Check Jenkins Pipeline logs
-
-## License
-
-This project is part of the School Management System.
-
-## Contributing
-
-1. Create feature branch
-2. Make changes
-3. Run tests
-4. Submit pull request
+Texts are written in English in the code as `t('English text')`. Hindi and Urdu are in `src/i18n/byEnglishText.ts`; a text
+without a translation is shown in English.

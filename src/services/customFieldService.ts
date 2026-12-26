@@ -1,36 +1,16 @@
 import apiService from './api';
 import { CustomFieldConfig } from '../types';
 
+const normalize = ({ required, active, ...f }: any): CustomFieldConfig => ({ ...f, isRequired: !!required, isActive: !!active });
+const toPayload = ({ isRequired, isActive, ...f }: Partial<CustomFieldConfig>) => ({ ...f, required: isRequired, active: isActive });
+
 export const customFieldService = {
-  async getAllCustomFields(params?: {
-    entityType?: string;
-    schoolId?: string;
-    activeOnly?: boolean;
-  }): Promise<CustomFieldConfig[]> {
-    return apiService.get<CustomFieldConfig[]>('/custom-fields', params);
-  },
-
-  async getCustomFieldById(id: string): Promise<CustomFieldConfig> {
-    return apiService.get<CustomFieldConfig>(`/custom-fields/${id}`);
-  },
-
-  async createCustomField(data: Partial<CustomFieldConfig>): Promise<CustomFieldConfig> {
-    return apiService.post<CustomFieldConfig>('/custom-fields', data);
-  },
-
-  async updateCustomField(id: string, data: Partial<CustomFieldConfig>): Promise<CustomFieldConfig> {
-    return apiService.put<CustomFieldConfig>(`/custom-fields/${id}`, data);
-  },
-
-  async deleteCustomField(id: string): Promise<void> {
-    return apiService.delete<void>(`/custom-fields/${id}`);
-  },
-
-  async toggleActiveStatus(id: string): Promise<CustomFieldConfig> {
-    return apiService.patch<CustomFieldConfig>(`/custom-fields/${id}/toggle-active`);
-  },
-
-  async reorderFields(reorderRequests: { id: string; displayOrder: number }[]): Promise<void> {
-    return apiService.put<void>('/custom-fields/reorder', reorderRequests);
-  },
+  list: async (params: { entityType?: string; activeOnly?: boolean } = {}) =>
+    ((await apiService.get<any[]>('/custom-fields', params)) || []).map(normalize),
+  create: async (data: Partial<CustomFieldConfig>) => normalize(await apiService.post<any>('/custom-fields', toPayload(data))),
+  update: async (id: string, data: Partial<CustomFieldConfig>) =>
+    normalize(await apiService.put<any>(`/custom-fields/${id}`, toPayload(data))),
+  remove: (id: string) => apiService.delete<void>(`/custom-fields/${id}`),
+  toggleActive: (id: string) => apiService.patch<any>(`/custom-fields/${id}/toggle-active`),
+  reorder: (order: { id: string; displayOrder: number }[]) => apiService.put<void>('/custom-fields/reorder', order),
 };

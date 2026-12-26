@@ -84,6 +84,34 @@
    ============================================ */
 
 /* Blue Theme (Default) */
+[data-color-theme="school"] {
+  --bs-primary: var(--school-color, #0d6efd);
+  --bs-primary-rgb: var(--school-color-rgb, 13, 110, 253);
+  --bs-link-color-rgb: var(--school-color-rgb, 13, 110, 253);
+}
+
+[data-color-theme="school"] .navbar-primary {
+  background-color: var(--school-color, #0d6efd) !important;
+}
+
+[data-color-theme="school"] .btn-primary {
+  --bs-btn-bg: var(--school-color, #0d6efd);
+  --bs-btn-border-color: var(--school-color, #0d6efd);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--school-color, #0d6efd) 85%, black);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--school-color, #0d6efd) 85%, black);
+  --bs-btn-active-bg: color-mix(in srgb, var(--school-color, #0d6efd) 80%, black);
+  --bs-btn-disabled-bg: var(--school-color, #0d6efd);
+  --bs-btn-disabled-border-color: var(--school-color, #0d6efd);
+}
+
+[data-color-theme="school"] .btn-outline-primary {
+  --bs-btn-color: var(--school-color, #0d6efd);
+  --bs-btn-border-color: var(--school-color, #0d6efd);
+  --bs-btn-hover-bg: var(--school-color, #0d6efd);
+  --bs-btn-hover-border-color: var(--school-color, #0d6efd);
+  --bs-btn-active-bg: var(--school-color, #0d6efd);
+}
+
 [data-color-theme="blue"] .bg-primary,
 [data-color-theme="blue"] .navbar-primary {
   background-color: #0d6efd !important;

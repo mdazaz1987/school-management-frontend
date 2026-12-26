@@ -1,341 +1,121 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Button, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Layout } from '../components/Layout';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Badge } from 'react-bootstrap';
+import { ExamPapers, newPaper, Paper } from '../components/ExamPapers';
+import { Section, useFields } from '../components/Fields';
+import { Page } from '../components/Page';
+import { subjectsOf } from '../components/WorkPage';
 import { useAuth } from '../contexts/AuthContext';
-import { Exam, SchoolClass, Subject } from '../types';
-import { examService } from '../services/examService';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
 import { classService } from '../services/classService';
+import { examService } from '../services/examService';
 import { subjectService } from '../services/subjectService';
+import { teacherService } from '../services/teacherService';
+import { Exam, SchoolClass } from '../types';
+import { classLabel, shortTime } from '../utils/format';
+
+/** The office may set exams for every class, a teacher for their own. */
+export const loadExamClasses = async (office: boolean): Promise<SchoolClass[]> =>
+  office ? (await classService.getAllClasses()).filter((c) => c.isActive) : teacherService.getMyClasses();
 
 export const ExamForm: React.FC = () => {
   const { id } = useParams();
-  const isEdit = !!id;
+  const { user, hasRole } = useAuth();
+  const { t } = useLang();
+  const { rules } = useSchool();
   const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const [loading, setLoading] = useState(false);
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const [form, setForm] = useState<Partial<Exam>>({});
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-
-  const [form, setForm] = useState<Partial<Exam>>({
-    name: '',
-    description: '',
-    schoolId: user?.schoolId || '',
-    classId: '',
-    subjectId: '',
-    examDate: '',
-    startTime: '',
-    endTime: '',
-    totalMarks: 100,
-    passingMarks: 35,
-    academicYear: new Date().getFullYear().toString(),
-    term: 'Term 1',
-    isPublished: false,
+  const [saveError, setSaveError] = useState('');
+  const [papers, setPapers] = useState<Paper[]>(() => [newPaper()]);
+  const { input, select } = useFields(form, (part) => {
+    setForm((f) => ({ ...f, ...part, ...('classId' in part ? { subjectId: '' } : {}) }));
+    if ('classId' in part) setPapers((all) => all.map((p) => ({ ...p, subjectId: '' })));
   });
 
-  const subjectsForClass = useMemo(() => {
-    if (!form.classId) return subjects;
-    // If subject has classIds, filter by selected class; otherwise keep
-    return subjects.filter((s: any) => !s.classIds || (Array.isArray(s.classIds) && s.classIds.includes(form.classId!)));
-  }, [subjects, form.classId]);
-
+  const { data, loading, error } = useLoad(async () => {
+    const [classes, subjects, exam] = await Promise.all([loadExamClasses(office), subjectService.getAllSubjects(), id ? examService.getById(id) : null]);
+    return { classes, subjects: subjects.filter((s) => s.isActive), exam };
+  }, [id, user?.schoolId, office]);
   useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        const [cls, subs] = await Promise.all([
-          classService.getAllClasses({ schoolId: user?.schoolId || '' }),
-          subjectService.getAllSubjects({ schoolId: user?.schoolId || '' }),
-        ]);
-        setClasses(cls);
-        setSubjects(subs);
-        if (isEdit && id) {
-          const ex = await examService.getById(id);
-          setForm({
-            ...ex,
-            examDate: ex.examDate ? String(ex.examDate).substring(0, 10) : '',
-          });
-        }
-      } catch (e: any) {
-        setError(e.response?.data?.message || 'Failed to load exam data');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, isEdit, user?.schoolId]);
+    if (data?.exam) setForm({ ...data.exam, startTime: shortTime(data.exam.startTime), endTime: shortTime(data.exam.endTime) });
+  }, [data]);
+  useEffect(() => {
+    if (!id && rules) setForm((f) => ({ academicYear: rules.academicYear, ...f }));
+  }, [id, rules]);
 
-  const handleChange = (key: keyof Exam, value: any) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    if ((id ? [form] : papers).some((p) => p.startTime && p.endTime && p.startTime >= p.endTime)) {
+      setSaveError(t('The end time must be after the start time.'));
+      return;
+    }
     setSaving(true);
+    setSaveError('');
     try {
-      const payload: Partial<Exam> = {
-        name: form.name?.trim() || '',
-        description: form.description || '',
-        schoolId: form.schoolId || user?.schoolId || '',
-        classId: form.classId || '',
-        subjectId: form.subjectId || '',
-        examDate: form.examDate || '',
-        startTime: form.startTime || '',
-        endTime: form.endTime || '',
-        totalMarks: Number(form.totalMarks ?? 0),
-        passingMarks: Number(form.passingMarks ?? 0),
-        academicYear: form.academicYear || '',
-        term: form.term || '',
-      };
-      if (isEdit && id) {
-        await examService.update(id, payload);
-        setSuccess('Exam updated successfully');
+      const { name, classId, subjectId, examDate, startTime, endTime, totalMarks, passingMarks, academicYear, term, venue, instructions } = form;
+      const common = { name, classId, academicYear, term, venue, instructions };
+      if (id) {
+        await examService.update(id, {
+          ...common, subjectId, examDate, totalMarks, passingMarks, startTime: startTime || undefined, endTime: endTime || undefined,
+        });
       } else {
-        await examService.create(payload);
-        setSuccess('Exam created successfully');
+        await examService.createAll(papers.map(({ key, ...p }) => ({ ...common, ...p, startTime: p.startTime || undefined, endTime: p.endTime || undefined })));
       }
-      setTimeout(() => navigate('/exams'), 700);
-    } catch (e: any) {
-      setError(e.response?.data?.message || 'Failed to save exam');
-    } finally {
+      navigate('/exams', { replace: true });
+    } catch (err) {
+      setSaveError(errorText(err));
       setSaving(false);
     }
   };
 
-  const handlePublish = async () => {
-    if (!isEdit || !id) return;
-    try {
-      await examService.publishResults(id);
-      setSuccess('Results published');
-      setForm((prev) => ({ ...prev, isPublished: true }));
-    } catch (e: any) {
-      setError(e.response?.data?.message || 'Failed to publish results');
-    }
-  };
+  const cls = data?.classes.find((c) => c.id === form.classId);
+  const subjects = subjectsOf(cls, data?.subjects || []);
+  const current = data?.subjects.find((s) => s.id === form.subjectId);
+  const options = (current && !subjects.includes(current) ? [...subjects, current] : subjects).map((s) => ({ value: s.id, label: s.name }));
 
   return (
-    <Layout>
-      <Container className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>{isEdit ? 'Edit Exam' : 'New Exam'}</h2>
-                <p className="text-muted">{isEdit ? 'Update exam details' : 'Create a new exam'}</p>
-              </div>
-              <div className="d-flex gap-2">
-                {isEdit && (
-                  <Button variant="outline-success" onClick={handlePublish} disabled={!!form.isPublished}>
-                    <i className="bi bi-megaphone me-2"></i>
-                    {form.isPublished ? 'Published' : 'Publish Results'}
-                  </Button>
-                )}
-                <Button variant="secondary" onClick={() => navigate('/exams')}>
-                  Back to List
-                </Button>
-              </div>
-            </div>
-          </Col>
-        </Row>
-
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-            {success}
-          </Alert>
-        )}
-
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading...</p>
-              </div>
-            ) : (
-              <Form onSubmit={handleSubmit}>
-                <Row>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Exam Name</Form.Label>
-                      <Form.Control
-                        type="text"
-                        value={form.name || ''}
-                        onChange={(e) => handleChange('name', e.target.value)}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Academic Year</Form.Label>
-                      <Form.Control
-                        type="text"
-                        value={form.academicYear || ''}
-                        onChange={(e) => handleChange('academicYear', e.target.value)}
-                        placeholder="e.g., 2025-2026"
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Class</Form.Label>
-                      <Form.Select
-                        value={form.classId || ''}
-                        onChange={(e) => handleChange('classId', e.target.value)}
-                        required
-                      >
-                        <option value="">Select Class</option>
-                        {classes.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name || c.className} {c.section ? `(${c.section})` : ''}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Subject</Form.Label>
-                      <Form.Select
-                        value={form.subjectId || ''}
-                        onChange={(e) => handleChange('subjectId', e.target.value)}
-                        required
-                      >
-                        <option value="">Select Subject</option>
-                        {subjectsForClass.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Date</Form.Label>
-                      <Form.Control
-                        type="date"
-                        value={form.examDate || ''}
-                        onChange={(e) => handleChange('examDate', e.target.value)}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Start Time</Form.Label>
-                      <Form.Control
-                        type="time"
-                        value={form.startTime || ''}
-                        onChange={(e) => handleChange('startTime', e.target.value)}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>End Time</Form.Label>
-                      <Form.Control
-                        type="time"
-                        value={form.endTime || ''}
-                        onChange={(e) => handleChange('endTime', e.target.value)}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Total Marks</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={form.totalMarks ?? 0}
-                        onChange={(e) => handleChange('totalMarks', parseInt(e.target.value || '0', 10))}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Passing Marks</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={form.passingMarks ?? 0}
-                        onChange={(e) => handleChange('passingMarks', parseInt(e.target.value || '0', 10))}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={12} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Description</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={3}
-                        value={form.description || ''}
-                        onChange={(e) => handleChange('description', e.target.value)}
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                {isEdit && (
-                  <div className="mb-3">
-                    <Badge bg={form.isPublished ? 'success' : 'secondary'}>
-                      {form.isPublished ? 'Published' : 'Draft'}
-                    </Badge>
-                  </div>
-                )}
-
-                <div className="d-flex gap-2">
-                  <Button variant="primary" type="submit" disabled={saving}>
-                    {saving ? (
-                      <>
-                        <Spinner size="sm" animation="border" className="me-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-check-lg me-2"></i>
-                        Save
-                      </>
-                    )}
-                  </Button>
-                  <Button variant="outline-secondary" type="button" onClick={() => navigate('/exams')} disabled={saving}>
-                    Cancel
-                  </Button>
-                </div>
-              </Form>
-            )}
-          </Card.Body>
-        </Card>
-      </Container>
-    </Layout>
+    <Page
+      title={t(id ? 'Edit exam' : 'New exam')}
+      actions={<Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>}
+      error={error || saveError}
+      onCloseError={saveError ? () => setSaveError('') : undefined}
+      loading={loading}
+    >
+      {data && (
+        <Form onSubmit={save}>
+          <Section title="Exam">
+            <Row>
+              {input('name', 'Name', { required: true, placeholder: t('Half-yearly exam') })}
+              {input('term', 'Term', { md: 3 })}
+              {input('academicYear', 'Academic year', { md: 3 })}
+              {select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: classLabel(c) })), { required: true, disabled: !!id, empty: 'Choose a class' })}
+              {input('venue', 'Room', { md: 6 })}
+              {id && select('subjectId', 'Subject', options, { required: true, disabled: !form.classId, empty: 'Choose a subject' })}
+              {id && input('examDate', 'Date', { md: 4, type: 'date', required: true })}
+              {id && input('startTime', 'Starts at', { md: 4, type: 'time' })}
+              {id && input('endTime', 'Ends at', { md: 4, type: 'time' })}
+              {id && input('totalMarks', 'Total marks', { md: 4, type: 'number', min: 1, required: true })}
+              {id && input('passingMarks', 'Marks needed to pass', { md: 4, type: 'number', min: 0, max: form.totalMarks, hint: 'Leave empty to use the pass percentage of the school.' })}
+              {input('instructions', 'Instructions for the students', { md: 12, rows: 3 })}
+            </Row>
+          </Section>
+          {!id && (
+            <Section title="Papers" hint="One line for each subject. The students and parents get one message about all of them.">
+              <ExamPapers papers={papers} subjects={options} disabled={!form.classId} onChange={setPapers} />
+              <Form.Text className="text-muted">{t('The pass percentage of the school decides who passes. It can be changed for a paper later.')}</Form.Text>
+            </Section>
+          )}
+          <div className="d-flex gap-2 mb-4">
+            <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</Button>
+            <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Cancel')}</Button>
+          </div>
+        </Form>
+      )}
+    </Page>
   );
 };

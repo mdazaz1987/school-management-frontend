@@ -1,158 +1,117 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode } from 'react';
 import { Container, Navbar, Nav, NavDropdown } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { useNavigate } from 'react-router-dom';
+import { ColorTheme, useTheme } from '../contexts/ThemeContext';
 import { NotificationBell } from './NotificationBell';
-import { schoolService } from '../services/schoolService';
+import { Avatar } from './Avatar';
+import { LanguageMenu } from './LanguageMenu';
+import { useSchool } from '../contexts/SchoolContext';
 import { useLang } from '../contexts/LangContext';
+import { resolveUrl } from '../services/api';
+import { profileService } from '../services/profileService';
 
-interface LayoutProps {
-  children: ReactNode;
-}
+const colors: { key: ColorTheme; label: string; color: string }[] = [
+  { key: 'school', label: 'School colour', color: 'var(--school-color, #0d6efd)' },
+  { key: 'blue', label: 'Blue', color: '#0d6efd' },
+  { key: 'purple', label: 'Purple', color: '#6f42c1' },
+  { key: 'maroon', label: 'Maroon', color: '#800020' },
+  { key: 'green', label: 'Green', color: '#198754' },
+  { key: 'orange', label: 'Orange', color: '#fd7e14' },
+];
 
-export const Layout: React.FC<LayoutProps> = ({ children }) => {
+const modes = [
+  { key: 'light', label: 'Light', icon: 'bi-brightness-high' },
+  { key: 'dark', label: 'Dark', icon: 'bi-moon-stars' },
+  { key: 'system', label: 'System', icon: 'bi-circle-half' },
+] as const;
+
+export const Layout: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const { theme, setTheme, effectiveTheme, toggleTheme, colorTheme, setColorTheme } = useTheme();
-  
-  // Branding state
-  const [brandName, setBrandName] = useState<string>('School Management System');
-  const [brandLogo, setBrandLogo] = useState<string | undefined>(undefined);
-  const { lang, setLang, t } = useLang();
-
-  useEffect(() => {
-    const loadBranding = async () => {
-      try {
-        const sid = (user as any)?.schoolId;
-        if (!sid) return;
-        const info = await schoolService.getPublicBasic(sid);
-        if (info?.name) setBrandName(info.name);
-        if (info?.logo) setBrandLogo(info.logo);
-      } catch {
-        // keep defaults
-      }
-    };
-    loadBranding();
-  }, [user]);
-
-  // dir/lang are handled inside LangProvider
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const { theme, setTheme, effectiveTheme, colorTheme, setColorTheme } = useTheme();
+  const { school, appName, schools, selectSchool } = useSchool();
+  const { t } = useLang();
 
   return (
     <div>
-      <Navbar className="navbar-primary mb-4" variant="dark" expand="lg">
+      <Navbar className="navbar-primary mb-3 d-print-none" variant="dark" expand="lg">
         <Container fluid>
-          <Navbar.Brand href="/dashboard" className="d-flex align-items-center gap-2">
-            {brandLogo ? (
-              <img src={brandLogo} alt="logo" style={{ height: 24 }} />
+          <Navbar.Brand as={Link} to="/dashboard" className="d-flex align-items-center gap-2">
+            {school?.logo ? (
+              <img src={resolveUrl(school.logo)} alt="" style={{ height: 32 }} />
             ) : (
               <i className="bi bi-mortarboard-fill"></i>
             )}
-            <span>{brandName}</span>
+            <span>{appName}</span>
           </Navbar.Brand>
-          <Navbar.Toggle aria-controls="basic-navbar-nav" />
-          <Navbar.Collapse id="basic-navbar-nav">
-            <Nav className="ms-auto align-items-center">
+          <Navbar.Toggle aria-controls="top-menu" />
+          <Navbar.Collapse id="top-menu">
+            <Nav className="ms-auto align-items-lg-center">
+              {schools.length > 1 && (
+                <NavDropdown
+                  id="school-dropdown"
+                  align="end"
+                  title={<span><i className="bi bi-buildings me-2"></i>{t('Switch school')}</span>}
+                >
+                  {schools.map((s) => (
+                    <NavDropdown.Item key={s.id} active={s.id === user?.schoolId} onClick={() => selectSchool(s.id)}>
+                      {s.name}
+                    </NavDropdown.Item>
+                  ))}
+                </NavDropdown>
+              )}
               <NotificationBell />
+              <LanguageMenu />
               <NavDropdown
+                id="theme-dropdown"
+                align="end"
                 title={
                   <span>
-                    <i className="bi bi-translate me-2"></i>
-                    {lang === 'en' ? t('common.english') : lang === 'hi' ? t('common.hindi') : t('common.urdu')}
-                  </span>
-                }
-                id="lang-dropdown"
-                align="end"
-              >
-                <NavDropdown.Item active={lang === 'en'} onClick={() => setLang('en')}>{t('common.english')}</NavDropdown.Item>
-                <NavDropdown.Item active={lang === 'hi'} onClick={() => setLang('hi')}>{t('common.hindi')}</NavDropdown.Item>
-                <NavDropdown.Item active={lang === 'ur'} onClick={() => setLang('ur')}>{t('common.urdu')}</NavDropdown.Item>
-              </NavDropdown>
-              <NavDropdown
-                title={
-                  <span title={`Theme: ${theme} (${effectiveTheme})`}>
                     <i className={`bi ${effectiveTheme === 'dark' ? 'bi-moon-stars' : 'bi-brightness-high'} me-2`}></i>
                     {t('common.theme')}
                   </span>
                 }
-                id="theme-dropdown"
-                align="end"
               >
-                <NavDropdown.Header>Mode</NavDropdown.Header>
-                <NavDropdown.Item active={theme === 'light'} onClick={() => setTheme('light')}>
-                  <i className="bi bi-brightness-high me-2"></i>
-                  Light
-                </NavDropdown.Item>
-                <NavDropdown.Item active={theme === 'dark'} onClick={() => setTheme('dark')}>
-                  <i className="bi bi-moon-stars me-2"></i>
-                  Dark
-                </NavDropdown.Item>
-                <NavDropdown.Item active={theme === 'system'} onClick={() => setTheme('system')}>
-                  <i className="bi bi-circle-half me-2"></i>
-                  System
-                </NavDropdown.Item>
+                {modes.map((m) => (
+                  <NavDropdown.Item key={m.key} active={theme === m.key} onClick={() => setTheme(m.key)}>
+                    <i className={`bi ${m.icon} me-2`}></i>
+                    {t(m.label)}
+                  </NavDropdown.Item>
+                ))}
                 <NavDropdown.Divider />
-                <NavDropdown.Header>Color</NavDropdown.Header>
-                <NavDropdown.Item active={colorTheme === 'blue'} onClick={() => setColorTheme('blue')}>
-                  <i className="bi bi-circle-fill me-2" style={{color: '#0d6efd'}}></i>
-                  Blue
-                </NavDropdown.Item>
-                <NavDropdown.Item active={colorTheme === 'purple'} onClick={() => setColorTheme('purple')}>
-                  <i className="bi bi-circle-fill me-2" style={{color: '#6f42c1'}}></i>
-                  Purple
-                </NavDropdown.Item>
-                <NavDropdown.Item active={colorTheme === 'maroon'} onClick={() => setColorTheme('maroon')}>
-                  <i className="bi bi-circle-fill me-2" style={{color: '#800020'}}></i>
-                  Maroon
-                </NavDropdown.Item>
-                <NavDropdown.Item active={colorTheme === 'green'} onClick={() => setColorTheme('green')}>
-                  <i className="bi bi-circle-fill me-2" style={{color: '#198754'}}></i>
-                  Green
-                </NavDropdown.Item>
-                <NavDropdown.Item active={colorTheme === 'orange'} onClick={() => setColorTheme('orange')}>
-                  <i className="bi bi-circle-fill me-2" style={{color: '#fd7e14'}}></i>
-                  Orange
-                </NavDropdown.Item>
+                {colors.map((c) => (
+                  <NavDropdown.Item key={c.key} active={colorTheme === c.key} onClick={() => setColorTheme(c.key)}>
+                    <i className="bi bi-circle-fill me-2" style={{ color: c.color }}></i>
+                    {t(c.label)}
+                  </NavDropdown.Item>
+                ))}
               </NavDropdown>
               <NavDropdown
+                id="user-dropdown"
+                align="end"
                 title={
-                  <span className="d-flex align-items-center gap-2">
-                    {user?.profilePhoto ? (
-                      <img
-                        src={user.profilePhoto}
-                        alt="Profile"
-                        className="rounded-circle"
-                        style={{ width: 32, height: 32, objectFit: 'cover' }}
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                          (e.target as HTMLImageElement).nextElementSibling?.classList.remove('d-none');
-                        }}
-                      />
-                    ) : null}
-                    <i className={`bi bi-person-circle ${user?.profilePhoto ? 'd-none' : ''}`}></i>
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Avatar src={profileService.getPhotoUrl(user?.profilePhoto)} size={28} />
                     <span>{user?.firstName} {user?.lastName}</span>
                   </span>
                 }
-                id="user-dropdown"
-                align="end"
               >
-                <NavDropdown.Item href="/profile">
+                <NavDropdown.Item as={Link} to="/profile">
                   <i className="bi bi-person me-2"></i>
-                  Profile
+                  {t('Profile')}
                 </NavDropdown.Item>
-                <NavDropdown.Item href="/settings">
+                <NavDropdown.Item as={Link} to="/settings">
                   <i className="bi bi-gear me-2"></i>
-                  Settings
+                  {t('nav.settings')}
+                </NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/contact-support">
+                  <i className="bi bi-question-circle me-2"></i>
+                  {t('Contact the school')}
                 </NavDropdown.Item>
                 <NavDropdown.Divider />
-                <NavDropdown.Item onClick={handleLogout}>
+                <NavDropdown.Item onClick={logout}>
                   <i className="bi bi-box-arrow-right me-2"></i>
-                  Logout
+                  {t('Sign out')}
                 </NavDropdown.Item>
               </NavDropdown>
             </Nav>

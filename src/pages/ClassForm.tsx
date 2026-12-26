@@ -1,436 +1,116 @@
-import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { Layout } from '../components/Layout';
-import { useAuth } from '../contexts/AuthContext';
+import React, { useEffect, useState } from 'react';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
+import { CheckList, Section, useFields } from '../components/Fields';
+import { Page } from '../components/Page';
+import { useAuth } from '../contexts/AuthContext';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
 import { classService } from '../services/classService';
+import { subjectService } from '../services/subjectService';
+import { teacherService } from '../services/teacherService';
 import { SchoolClass } from '../types';
+import { classLabel, fullName } from '../utils/format';
+
+const FEE_PERIODS = [{ value: 'ANNUAL', label: 'Annual' }, { value: 'TERM', label: 'Term' }, { value: 'MONTHLY', label: 'Monthly' }];
 
 export const ClassForm: React.FC = () => {
+  const { id } = useParams();
   const { user } = useAuth();
+  const { t } = useLang();
+  const { rules } = useSchool();
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const isEditMode = !!id;
-
-  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState<Partial<SchoolClass>>({ isActive: true, feesType: 'ANNUAL', subjects: [] });
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const { input, select, check } = useFields(form, (part) =>
+    setForm((f) => ({ ...f, ...part, ...(part.section === undefined ? {} : { section: part.section.toUpperCase() }) })));
 
-  const [formData, setFormData] = useState<Partial<SchoolClass>>({
-    className: '',
-    name: '',
-    grade: '',
-    section: '',
-    // TEMPORARY FIX: Use 'school123' as default until backend JWT includes schoolId
-    schoolId: user?.schoolId || 'school123',
-    academicYear: new Date().getFullYear() + '-' + (new Date().getFullYear() + 1),
-    capacity: undefined,
-    room: '',
-    description: '',
-    isActive: true,
-    fees: undefined,
-    feesType: 'ANNUAL',
-    durationMonths: undefined,
-  });
+  const { data, loading, error } = useLoad(async () => {
+    const [subjects, teachers, cls] = await Promise.all([
+      subjectService.getAllSubjects(), teacherService.list(), id ? classService.getClassById(id) : null,
+    ]);
+    return { subjects: subjects.filter((s) => s.isActive), teachers, cls };
+  }, [id, user?.schoolId]);
 
   useEffect(() => {
-    if (isEditMode && id) {
-      loadClass(id);
-    }
-  }, [id, isEditMode]);
+    if (!data?.cls) return;
+    // Older classes hold the names of subjects and the login of the teacher; the form works with ids
+    const listed = (data.cls.subjects || []).map((x) => data.subjects.find((s) => s.id === x || s.name === x)?.id || x);
+    const linked = data.subjects.filter((s) => s.classIds?.includes(data.cls!.id)).map((s) => s.id);
+    const subjects = Array.from(new Set([...listed, ...linked]));
+    const teacher: any = data.teachers.find((x: any) => x.id === data.cls!.teacherId || x.userId === data.cls!.teacherId);
+    setForm({ ...data.cls, subjects, teacherId: teacher?.id || data.cls.teacherId });
+  }, [data]);
 
-  const loadClass = async (classId: string) => {
-    try {
-      setLoading(true);
-      const cls = await classService.getClassById(classId);
-      setFormData(cls);
-    } catch (err: any) {
-      console.error('Error loading class:', err);
-      setError(err.response?.data?.message || 'Failed to load class details');
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (!id && rules) setForm((f) => ({ academicYear: rules.academicYear, ...f }));
+  }, [id, rules]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value, type } = e.target;
-    
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'number' ? (value === '' ? undefined : parseFloat(value)) : value
-    }));
-  };
-
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, checked } = e.target;
-    setFormData(prev => ({ ...prev, [name]: checked }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
     setSaving(true);
-
+    setSaveError('');
     try {
-      // Debug: Check authentication
-      const token = localStorage.getItem('token');
-      const userStr = localStorage.getItem('user');
-      console.log('=== Class Creation Debug ===');
-      console.log('Has token:', !!token);
-      console.log('Token (first 50 chars):', token?.substring(0, 50));
-      console.log('User:', userStr ? JSON.parse(userStr) : null);
-      console.log('Form data:', formData);
-      console.log('API Base URL:', process.env.REACT_APP_API_URL);
-      
-      // Decode and log JWT payload
-      if (token) {
-        try {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          console.log('JWT Payload:', payload);
-          console.log('JWT Roles:', payload.roles);
-        } catch (e) {
-          console.error('Error decoding token:', e);
-        }
-      }
-      console.log('========================');
-
-      // Clean up formData - ensure numeric fields have proper values
-      const cleanedData = {
-        ...formData,
-        fees: formData.fees ? Number(formData.fees) : undefined,
-        capacity: formData.capacity ? Number(formData.capacity) : undefined,
-        durationMonths: formData.durationMonths ? Number(formData.durationMonths) : undefined,
-      };
-
-      console.log('Cleaned data to be sent:', cleanedData);
-      console.log('Calling API...');
-
-      if (isEditMode && id) {
-        const result = await classService.updateClass(id, cleanedData);
-        console.log('Update result:', result);
-        setSuccess('Class updated successfully!');
-      } else {
-        const result = await classService.createClass(cleanedData);
-        console.log('Create result:', result);
-        setSuccess('Class created successfully!');
-      }
-
-      setTimeout(() => {
-        navigate('/classes');
-      }, 1500);
-    } catch (err: any) {
-      console.error('=== Error Details ===');
-      console.error('Error object:', err);
-      console.error('Error response:', err.response);
-      console.error('Error response data:', err.response?.data);
-      console.error('Error response status:', err.response?.status);
-      console.error('Error response headers:', err.response?.headers);
-      console.error('Error config:', err.config);
-      console.error('Request URL:', err.config?.url);
-      console.error('Request Method:', err.config?.method);
-      console.error('Request Headers:', err.config?.headers);
-      console.error('Request Data:', err.config?.data);
-      console.error('====================');
-      
-      let errorMessage = 'Failed to save class';
-      
-      if (err.response?.status === 403) {
-        errorMessage = 'Access Denied: You need ADMIN privileges to create classes. Please check your user role.';
-        
-        // Additional debug for 403
-        console.error('403 Debug Info:');
-        console.error('- Token exists:', !!localStorage.getItem('token'));
-        console.error('- User object:', localStorage.getItem('user'));
-        console.error('- Request was sent to:', err.config?.baseURL + err.config?.url);
-      } else if (err.response?.data?.message) {
-        errorMessage = err.response.data.message;
-      } else if (err.message) {
-        errorMessage = err.message;
-      }
-      
-      setError(errorMessage);
+      const payload = { ...form, schoolId: user?.schoolId, teacherId: form.teacherId || undefined };
+      await (id ? classService.updateClass(id, payload) : classService.createClass(payload));
+      navigate(id ? `/classes/${id}` : '/classes', { replace: true });
+    } catch (err) {
+      setSaveError(errorText(err));
+      window.scrollTo(0, 0);
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-    return (
-      <Layout>
-        <Container className="py-5">
-          <div className="text-center">
-            <Spinner animation="border" variant="primary" />
-            <p className="mt-3">Loading class details...</p>
-          </div>
-        </Container>
-      </Layout>
-    );
-  }
-
   return (
-    <Layout>
-      <Container fluid className="py-4">
-        {/* Header */}
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>{isEditMode ? 'Edit Class' : 'Add New Class'}</h2>
-                <p className="text-muted">Fill in the class information below</p>
-              </div>
-              <Button variant="outline-secondary" onClick={() => navigate('/classes')}>
-                <i className="bi bi-arrow-left me-2"></i>
-                Back to List
-              </Button>
-            </div>
-          </Col>
-        </Row>
-
-        {/* Alerts */}
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            <i className="bi bi-exclamation-triangle me-2"></i>
-            {error}
-          </Alert>
-        )}
-
-        {success && (
-          <Alert variant="success">
-            <i className="bi bi-check-circle me-2"></i>
-            {success}
-          </Alert>
-        )}
-
-        {/* Form */}
-        <Form onSubmit={handleSubmit}>
-          <Card className="border-0 shadow-sm mb-4">
-            <Card.Body>
-              <h5 className="mb-4">Basic Information</h5>
-              
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Class Name <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="className"
-                      value={formData.className}
-                      onChange={handleChange}
-                      placeholder="e.g., 10"
-                      required
-                    />
-                    <Form.Text className="text-muted">
-                      Short identifier (e.g., 10, 11, 12)
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Display Name</Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="e.g., Class 10 - Science"
-                    />
-                    <Form.Text className="text-muted">
-                      Full display name (optional)
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Grade</Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="grade"
-                      value={formData.grade}
-                      onChange={handleChange}
-                      placeholder="e.g., 10"
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Section <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="section"
-                      value={formData.section}
-                      onChange={handleChange}
-                      placeholder="e.g., A"
-                      required
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Room(s)</Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="room"
-                      value={formData.room}
-                      onChange={handleChange}
-                      placeholder="e.g., 101, Lab-2"
-                    />
-                    <Form.Text className="text-muted">You can enter multiple rooms separated by commas.</Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Academic Year <span className="text-danger">*</span></Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="academicYear"
-                      value={formData.academicYear}
-                      onChange={handleChange}
-                      placeholder="2024-2025"
-                      required
-                    />
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Capacity</Form.Label>
-                    <Form.Control
-                      type="number"
-                      name="capacity"
-                      value={formData.capacity || ''}
-                      onChange={handleChange}
-                      placeholder="Maximum students"
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-
-              <Row>
-                <Col md={12}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Description</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={3}
-                      name="description"
-                      value={formData.description}
-                      onChange={handleChange}
-                      placeholder="Brief description of the class"
-                    />
-                  </Form.Group>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-
-          <Card className="border-0 shadow-sm mb-4">
-            <Card.Body>
-              <h5 className="mb-4">Fee Information</h5>
-              
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Fees Amount</Form.Label>
-                    <Form.Control
-                      type="number"
-                      name="fees"
-                      value={formData.fees || ''}
-                      onChange={handleChange}
-                      placeholder="Enter fees amount"
-                      step="0.01"
-                    />
-                    <Form.Text className="text-muted">
-                      Total fees for this class
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Fees Type</Form.Label>
-                    <Form.Select
-                      name="feesType"
-                      value={formData.feesType}
-                      onChange={handleChange}
-                    >
-                      <option value="ANNUAL">Annual</option>
-                      <option value="TERM">Term</option>
-                      <option value="MONTHLY">Monthly</option>
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-
-          <Card className="border-0 shadow-sm mb-4">
-            <Card.Body>
-              <h5 className="mb-4">Duration Information</h5>
-              
-              <Row>
-                <Col md={12}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Course Duration (Months)</Form.Label>
-                    <Form.Control
-                      type="number"
-                      name="durationMonths"
-                      value={formData.durationMonths || ''}
-                      onChange={handleChange}
-                      placeholder="Enter duration in months"
-                    />
-                    <Form.Text className="text-muted">
-                      Total duration of the course (e.g., 12 for 1 year, 24 for 2 years)
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-
-          <Card className="border-0 shadow-sm mb-4">
-            <Card.Body>
-              <Form.Group className="mb-0">
-                <Form.Check
-                  type="checkbox"
-                  name="isActive"
-                  label="Active Class"
-                  checked={formData.isActive}
-                  onChange={handleCheckboxChange}
-                />
-                <Form.Text className="text-muted">
-                  Only active classes will appear in student enrollment
-                </Form.Text>
-              </Form.Group>
-            </Card.Body>
-          </Card>
-
-          {/* Action Buttons */}
-          <div className="d-flex gap-2">
-            <Button variant="primary" type="submit" disabled={saving}>
-              {saving ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <i className="bi bi-check-lg me-2"></i>
-                  {isEditMode ? 'Update Class' : 'Create Class'}
-                </>
-              )}
-            </Button>
-            <Button variant="outline-secondary" onClick={() => navigate('/classes')} disabled={saving}>
-              Cancel
-            </Button>
+    <Page
+      title={t(id ? 'Edit class' : 'New class')}
+      actions={<Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>}
+      error={error || saveError}
+      onCloseError={saveError ? () => setSaveError('') : undefined}
+      loading={loading}
+    >
+      {data && (
+        <Form onSubmit={save}>
+          <Section title="Class">
+            <Row>
+              {select('className', 'Class', rules?.classNames || [], { md: 4, required: true, empty: 'Choose a class' })}
+              {input('section', 'Section', { md: 4, required: true, placeholder: 'A', maxLength: 20, hint: 'Only the letter or the name of the section, such as A.' })}
+              {input('academicYear', 'Academic year', { md: 4, required: true })}
+              {select('teacherId', 'Class teacher', data.teachers.filter((x) => x.isActive).map((x) => ({ value: x.id, label: fullName(x) })), { md: 4, empty: 'None' })}
+              {input('room', 'Room', { md: 4 })}
+              {input('capacity', 'Places', { md: 4, type: 'number', min: 1, hint: 'Leave empty for no limit.' })}
+              {input('durationMonths', 'Duration in months', { md: 4, type: 'number', min: 1 })}
+              {input('description', 'Description', { md: 12, rows: 2 })}
+              <Col md={12}>
+                <CheckList id="subject" label="Subjects" options={data.subjects.map((s) => ({ value: s.id, label: s.name }))} selected={form.subjects} onChange={(subjects) => setForm((f) => ({ ...f, subjects }))} />
+              </Col>
+            </Row>
+            {form.className && form.section && <p className="mb-0">{t('Shown everywhere as')} <strong>{classLabel({ className: form.className, section: form.section.trim() })}</strong></p>}
+          </Section>
+          <Section title="Fee">
+            <Row>
+              {input('fees', 'Amount', { type: 'number', min: 0, step: 0.01, hint: 'Suggested when a fee is created for a student of this class.' })}
+              {select('feesType', 'Paid', FEE_PERIODS)}
+            </Row>
+          </Section>
+          <Section title="Roll numbers" hint="New students get the next number.">
+            <Row>
+              {input('rollNumberPrefix', 'Text before the number', { md: 4 })}
+              {input('rollNumberWidth', 'Digits', { md: 4, type: 'number', min: 0, max: 8, hint: '3 gives 001, 002 and so on.' })}
+              {input('nextRollNumber', 'Next number', { md: 4, type: 'number', min: 1 })}
+            </Row>
+          </Section>
+          <Row>{check('isActive', 'Active', 'Only active classes can be chosen for students, exams and attendance.')}</Row>
+          <div className="d-flex gap-2 mb-4">
+            <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</Button>
+            <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Cancel')}</Button>
           </div>
         </Form>
-      </Container>
-    </Layout>
+      )}
+    </Page>
   );
 };

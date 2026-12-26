@@ -1,102 +1,100 @@
 import apiService from './api';
-import { AuthResponse, LoginRequest, RegisterRequest, User } from '../types';
+import { AuthResponse, LoginRequest, User, UserRole } from '../types';
+import { activeSchoolId, setActiveSchoolId, storedUser } from './session';
+
+function readToken(token: string): any {
+  const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  // Names can be in any script, so the bytes have to be read as UTF-8
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+// True when the token is missing, unreadable or past its expiry time
+function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const { exp } = readToken(token);
+    return typeof exp === 'number' && exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
+function cleanRoles(roles: unknown): UserRole[] {
+  const list = typeof roles === 'string' ? roles.split(',') : Array.isArray(roles) ? roles : [];
+  return list.map((r) => String(r).trim().replace(/^ROLE_/, '').toUpperCase()).filter(Boolean) as UserRole[];
+}
+
+/** For a super admin, the user belongs to the school picked in the header. */
+function withActiveSchool(user: User): User {
+  const picked = user.roles.includes('SUPER_ADMIN') ? activeSchoolId() : null;
+  return picked ? { ...user, schoolId: picked } : user;
+}
 
 export const authService = {
-  async login(credentials: LoginRequest): Promise<{ user: User; token: string; passwordChangeRequired?: boolean }> {
-    // First, login to get token
+  async login(credentials: LoginRequest): Promise<{ user: User; passwordChangeRequired: boolean }> {
     const response = await apiService.post<AuthResponse>('/auth/login', credentials);
-    
-    if (response.accessToken) {
-      // Store token
-      localStorage.setItem('token', response.accessToken);
-      
-      // Store password change requirement flag
-      if (response.passwordChangeRequired) {
-        localStorage.setItem('passwordChangeRequired', 'true');
-      } else {
-        localStorage.removeItem('passwordChangeRequired');
-      }
-      
-      // Decode JWT to get user info (basic decoding, just get the payload)
-      try {
-        const payload = JSON.parse(atob(response.accessToken.split('.')[1]));
-        console.log('JWT Payload:', payload);
-        
-        // Create user object from JWT payload
-        const user: User = {
-          id: payload.sub || payload.userId || '',
-          email: payload.email || credentials.email,
-          firstName: payload.firstName || '',
-          lastName: payload.lastName || '',
-          // Handle both comma-separated string and array format
-          roles: typeof payload.roles === 'string' 
-            ? payload.roles.split(',').map((r: string) => r.trim().replace('ROLE_', ''))
-            : (payload.roles || payload.authorities?.map((a: string) => a.replace('ROLE_', '')) || []),
-          schoolId: payload.schoolId || '',
-          isActive: true,
-          createdAt: new Date().toISOString(),
-        };
-        
-        console.log('Parsed user from JWT:', user);
-        localStorage.setItem('user', JSON.stringify(user));
-        
-        return { user, token: response.accessToken, passwordChangeRequired: response.passwordChangeRequired };
-      } catch (error) {
-        console.error('Error decoding JWT:', error);
-        throw new Error('Failed to decode authentication token');
-      }
-    }
-    
-    throw new Error('No access token received');
+    const payload = readToken(response.accessToken);
+    const user: User = {
+      id: payload.sub || payload.userId || '',
+      email: payload.email || credentials.email,
+      firstName: payload.firstName || '',
+      lastName: payload.lastName || '',
+      roles: cleanRoles(payload.roles || payload.authorities),
+      schoolId: payload.schoolId || '',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    setActiveSchoolId(null);
+    localStorage.setItem('token', response.accessToken);
+    localStorage.setItem('user', JSON.stringify(user));
+    return { user, passwordChangeRequired: !!response.passwordChangeRequired };
   },
 
-  async register(data: RegisterRequest): Promise<AuthResponse> {
-    return apiService.post<AuthResponse>('/auth/register', data);
-  },
-
-  async getCurrentUser(): Promise<User> {
-    return apiService.get<User>('/auth/me');
+  /** Name, photo and rights as they are now, in case they changed since the login. */
+  async refresh(): Promise<{ user: User; passwordChangeRequired: boolean } | null> {
+    const stored = storedUser();
+    if (!stored) return null;
+    const [me, profile] = await Promise.all([
+      apiService.get<any>('/auth/me'),
+      apiService.get<any>('/profile').catch(() => ({})),
+    ]);
+    const user: User = {
+      ...stored,
+      firstName: me.firstName ?? stored.firstName,
+      lastName: me.lastName ?? stored.lastName,
+      roles: cleanRoles(me.authorities),
+      schoolId: me.schoolId ?? stored.schoolId,
+      profilePhoto: profile.profilePhoto,
+    };
+    localStorage.setItem('user', JSON.stringify(user));
+    return { user: withActiveSchool(user), passwordChangeRequired: !!me.passwordChangeRequired };
   },
 
   logout() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
-    localStorage.removeItem('passwordChangeRequired');
+    setActiveSchoolId(null);
     window.location.href = '/login';
   },
 
   getStoredUser(): User | null {
-    const userStr = localStorage.getItem('user');
-    return userStr ? JSON.parse(userStr) : null;
-  },
-
-  getToken(): string | null {
-    return localStorage.getItem('token');
-  },
-
-  isAuthenticated(): boolean {
-    return !!this.getToken();
-  },
-
-  isPasswordChangeRequired(): boolean {
-    return localStorage.getItem('passwordChangeRequired') === 'true';
-  },
-
-  clearPasswordChangeRequired() {
-    localStorage.removeItem('passwordChangeRequired');
+    // An expired login must lead to the login page, not to pages with no data
+    if (isTokenExpired(localStorage.getItem('token'))) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      return null;
+    }
+    const user = storedUser();
+    return user ? withActiveSchool(user) : null;
   },
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await apiService.post('/auth/change-password', {
-      currentPassword,
-      newPassword,
-    });
-    // Clear the flag after successful change
-    this.clearPasswordChangeRequired();
+    await apiService.post('/auth/change-password', { currentPassword, newPassword });
   },
 
-  async forgotPassword(email: string): Promise<void> {
-    await apiService.post('/auth/forgot-password', { email });
+  async forgotPassword(email: string): Promise<{ message?: string }> {
+    return apiService.post('/auth/forgot-password', { email });
   },
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

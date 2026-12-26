@@ -1,51 +1,38 @@
 import apiService from './api';
-import { School, SchoolConfiguration } from '../types';
+import { uploadFile } from './uploads';
+import { PublicSchool, School, SchoolLevel } from '../types';
+
+export interface EmailConfig {
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpUsername?: string;
+  /** Never sent back by the server. Empty keeps the saved one. */
+  smtpPassword?: string;
+  fromEmail?: string;
+  fromName?: string;
+  enableSSL?: boolean;
+  enableTLS?: boolean;
+}
 
 export const schoolService = {
-  async getById(id: string): Promise<School> {
-    // Backend exposes configuration (and school object) via this endpoint
-    return apiService.get<School>(`/admin/schools/${id}/configuration`);
-  },
+  list: () => apiService.get<School[]>('/admin/schools'),
+  create: (data: Partial<School>, level: SchoolLevel) => apiService.post<School>(`/admin/schools?level=${level}`, data),
+  update: (id: string, data: Partial<School>) => apiService.put<School>(`/admin/schools/${id}`, data),
+  remove: (id: string) => apiService.delete<void>(`/admin/schools/${id}`),
 
-  async create(data: Partial<School>): Promise<School> {
-    return apiService.post<School>(`/admin/schools`, data);
-  },
+  /** What everyone in the school may see, with the rules filled in. Without a sign-in: name and logo, by id or login code. */
+  getPublicBasic: (id: string) => apiService.get<PublicSchool>(`/schools/${encodeURIComponent(id)}/public`),
 
-  async update(id: string, data: Partial<School>): Promise<School> {
-    // Backend expects School model at /configuration path
-    const payload: any = {
-      name: data.name,
-      logo: data.logo,
-      contactInfo: data.contactInfo,
-      address: data.address,
-      configuration: data.configuration,
-      cmsPages: data.cmsPages,
-      branding: data.branding,
-    };
-    return apiService.put<School>(`/admin/schools/${id}/configuration`, payload);
-  },
+  getById: (id: string) => apiService.get<School>(`/admin/schools/${id}/configuration`),
+  /** Leaves out: unchanged. */
+  updateConfiguration: (id: string, data: Partial<School>) =>
+    apiService.put<School>(`/admin/schools/${id}/configuration`, data),
+  uploadLogo: (id: string, file: File) => uploadFile<{ url: string }>(`/admin/schools/${id}/logo`, file),
+  uploadPrincipalSignature: (id: string, file: File) =>
+    uploadFile<{ url: string }>(`/admin/schools/${id}/principal-signature`, file),
 
-  async list(): Promise<School[]> {
-    return apiService.get<School[]>(`/admin/schools`);
-  },
-
-  async getPublicBasic(id: string): Promise<{
-    id: string;
-    name: string;
-    logo?: string;
-    branding?: any;
-    address?: { street?: string; city?: string; state?: string; zipCode?: string };
-    contactInfo?: { phone?: string; email?: string; website?: string };
-    configuration?: SchoolConfiguration;
-  }> {
-    return apiService.get(`/schools/${id}/public`);
-  },
-
-  async uploadPrincipalSignature(schoolId: string, file: File): Promise<{ url: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return apiService.post(`/admin/schools/${schoolId}/principal-signature`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-  },
+  getEmailConfig: (id: string) => apiService.get<EmailConfig>(`/admin/schools/${id}/email-config`),
+  updateEmailConfig: (id: string, data: EmailConfig) => apiService.put<any>(`/admin/schools/${id}/email-config`, data),
+  testEmail: (id: string, data: EmailConfig & { testEmail: string }) =>
+    apiService.post<any>(`/admin/schools/${id}/test-email`, data),
 };

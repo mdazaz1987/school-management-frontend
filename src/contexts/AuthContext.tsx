@@ -1,15 +1,18 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, UserRole } from '../types';
-import { authService } from '../services';
+import { authService } from '../services/authService';
 
 export interface AuthContextType {
   user: User | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** The password was made up by the school office and has to be replaced before anything else. */
+  mustChangePassword: boolean;
+  passwordChanged: () => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  hasRole: (role: UserRole) => boolean;
+  hasRole: (...roles: UserRole[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,24 +20,32 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
-  useEffect(() => {
-    // Check if user is stored in localStorage
-    const storedUser = authService.getStoredUser();
-    if (storedUser) {
-      setUser(storedUser);
+  const refresh = useCallback(async () => {
+    try {
+      const fresh = await authService.refresh();
+      if (fresh) {
+        setUser(fresh.user);
+        setMustChangePassword(fresh.passwordChangeRequired);
+      }
+    } catch {
+      // The server is not reachable: keep what we know, the pages show their own message
     }
-    setIsLoading(false);
   }, []);
 
+  useEffect(() => {
+    const stored = authService.getStoredUser();
+    setUser(stored);
+    setIsLoading(false);
+    if (stored) refresh();
+  }, [refresh]);
+
   const login = async (email: string, password: string) => {
-    console.log('AuthContext: Logging in...');
-    const { user, token } = await authService.login({ email, password });
-    console.log('AuthContext: Login successful');
-    console.log('AuthContext: Token:', token);
-    console.log('AuthContext: User:', user);
-    console.log('AuthContext: User roles:', user?.roles);
-    setUser(user);
+    const result = await authService.login({ email, password });
+    setMustChangePassword(result.passwordChangeRequired);
+    setUser(result.user);
+    refresh();
   };
 
   const logout = () => {
@@ -42,9 +53,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(null);
   };
 
-  const hasRole = (role: UserRole): boolean => {
-    return user?.roles.includes(role) || false;
-  };
+  const hasRole = (...roles: UserRole[]): boolean => roles.some((role) => !!user?.roles.includes(role));
 
   return (
     <AuthContext.Provider
@@ -53,6 +62,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser,
         isAuthenticated: !!user,
         isLoading,
+        mustChangePassword,
+        passwordChanged: () => setMustChangePassword(false),
         login,
         logout,
         hasRole,

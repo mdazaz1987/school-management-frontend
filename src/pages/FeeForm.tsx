@@ -1,311 +1,144 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Button, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Layout } from '../components/Layout';
-import { Container, Row, Col, Card, Form, Button, Alert, Spinner, Badge } from 'react-bootstrap';
+import { Section, useFields } from '../components/Fields';
+import { Page } from '../components/Page';
+import { StudentPicker } from '../components/StudentPicker';
 import { useAuth } from '../contexts/AuthContext';
-import { Fee, Student } from '../types';
+import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
+import { classService } from '../services/classService';
 import { feeService } from '../services/feeService';
 import { studentService } from '../services/studentService';
+import { Fee, Student } from '../types';
+import { classLabel, readable } from '../utils/format';
+
+const TYPES = ['TUITION', 'ADMISSION', 'EXAMINATION', 'TRANSPORT', 'LIBRARY', 'LABORATORY', 'SPORTS', 'HOSTEL', 'OTHER'];
 
 export const FeeForm: React.FC = () => {
   const { id } = useParams();
-  const isEdit = !!id;
-  const navigate = useNavigate();
   const { user } = useAuth();
+  const { t } = useLang();
+  const { rules, money } = useSchool();
+  const navigate = useNavigate();
+  const [form, setForm] = useState<Partial<Fee>>({ feeType: 'TUITION' });
+  const [target, setTarget] = useState('student');
+  const [student, setStudent] = useState<Student | null>(null);
+  const [saving, setSaving] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
 
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-
-  const [students, setStudents] = useState<Student[]>([]);
-
-  const [form, setForm] = useState<Partial<Fee>>({
-    schoolId: user?.schoolId || '',
-    studentId: '',
-    classId: '',
-    feeType: '',
-    amount: 0,
-    discountAmount: 0,
-    discountReason: '',
-    netAmount: 0,
-    status: 'PENDING',
-    dueDate: '',
-    term: '',
-    academicYear: new Date().getFullYear().toString(),
-  });
-
-  const studentOptions = useMemo(() => {
-    return students.map((s) => ({
-      id: s.id,
-      label: `${s.firstName} ${s.lastName}${s.admissionNumber ? ` (${s.admissionNumber})` : ''}`,
-    }));
-  }, [students]);
+  const { data, loading, error } = useLoad(async () => {
+    const [classes, options, fee] = await Promise.all([classService.getAllClasses(), feeService.options(), id ? feeService.getById(id) : null]);
+    return { classes: classes.filter((c) => c.isActive), options, fee, student: fee ? await studentService.getStudentById(fee.studentId) : null };
+  }, [id, user?.schoolId]);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        setError('');
-        const stuList = user?.schoolId ? await studentService.getStudentsBySchool(user.schoolId) : [];
-        setStudents(stuList);
-        if (isEdit && id) {
-          const fee = await feeService.getById(id);
-          setForm(fee);
-        }
-      } catch (e: any) {
-        setError(e.response?.data?.message || 'Failed to load fee');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, isEdit, user?.schoolId]);
+    if (!data) return;
+    if (data.fee) {
+      setForm({ ...data.fee, dueDate: data.fee.dueDate?.slice(0, 10) });
+      setStudent(data.student);
+    } else {
+      setForm((f) => ({ academicYear: data.options.academicYear, ...f }));
+    }
+  }, [data]);
 
-  const handleChange = (key: keyof Fee, value: any) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  };
+  // The usual fee of the class is a suggestion for tuition only
+  const chosenClass = data?.classes.find((c) => c.id === (target === 'class' ? form.classId : student?.classId));
+  const suggestion = !id && form.feeType === 'TUITION' && !form.amount && chosenClass?.fees;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
-    setSaving(true);
+    if (target === 'student' && !student) {
+      setSaveError(t('Choose a student first.'));
+      return;
+    }
+    setSaveError('');
+    setSaving(t('Saving...'));
     try {
-      const payload: Partial<Fee> = {
-        schoolId: form.schoolId || user?.schoolId || '',
-        studentId: form.studentId || '',
-        classId: form.classId || '',
-        feeType: form.feeType || '',
-        amount: Number(form.amount ?? 0),
-        discountAmount: Number(form.discountAmount ?? 0),
-        discountReason: form.discountReason || '',
-        dueDate: form.dueDate || '',
-        term: form.term || '',
-        academicYear: form.academicYear || '',
-        status: form.status,
-      };
-      if (isEdit && id) {
-        await feeService.update(id, payload);
-        setSuccess('Fee updated successfully');
+      if (id) {
+        // The items no longer add up when the amount was changed
+        await feeService.update(id, form.amount === data?.fee?.amount ? form : { ...form, feeItems: undefined });
+      } else if (target === 'student') {
+        await feeService.create({ ...form, studentId: student!.id, classId: student!.classId });
       } else {
-        await feeService.create(payload);
-        setSuccess('Fee created successfully');
+        const students = await studentService.getStudentsByClass(form.classId!);
+        if (!students.length) throw new Error(t('There are no students in this class'));
+        let done = 0;
+        try {
+          for (const s of students) {
+            await feeService.create({ ...form, studentId: s.id, classId: s.classId });
+            done++;
+            setSaving(`${done} / ${students.length}`);
+          }
+        } catch (err) {
+          throw new Error(`${errorText(err)} ${t('{done} of {total} fees were created.', { done, total: students.length })}`);
+        }
       }
-      setTimeout(() => navigate('/fees'), 800);
-    } catch (e: any) {
-      setError(e.response?.data?.message || 'Failed to save fee');
+      navigate('/fees', { replace: true });
+    } catch (err) {
+      setSaveError(errorText(err));
     } finally {
-      setSaving(false);
+      setSaving('');
     }
   };
 
+  const terms = (rules?.feeTerms || []).map((x) => ({ value: x, label: x }));
   return (
-    <Layout>
-      <Container className="py-4">
-        <Row className="mb-4">
-          <Col>
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h2>{isEdit ? 'Edit Fee' : 'New Fee'}</h2>
-                <p className="text-muted">{isEdit ? 'Update fee details' : 'Create a new fee'}</p>
-              </div>
-              <div>
-                <Button variant="secondary" onClick={() => navigate('/fees')}>Back to List</Button>
-              </div>
-            </div>
-          </Col>
-        </Row>
-
-        {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert variant="success" dismissible onClose={() => setSuccess('')}>
-            {success}
-          </Alert>
-        )}
-
-        <Card className="border-0 shadow-sm">
-          <Card.Body>
-            {loading ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading...</p>
-              </div>
-            ) : (
-              <Form onSubmit={handleSubmit}>
-                <Row>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Student</Form.Label>
-                      <Form.Select
-                        value={form.studentId || ''}
-                        onChange={(e) => {
-                          const sid = e.target.value;
-                          const stu = students.find((s) => s.id === sid);
-                          setForm((prev) => ({
-                            ...prev,
-                            studentId: sid,
-                            classId: stu?.classId || '',
-                          }));
-                        }}
-                        required
-                      >
-                        <option value="">Select Student</option>
-                        {studentOptions.map((opt) => (
-                          <option key={opt.id} value={opt.id}>{opt.label}</option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                  <Col md={6} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Fee Type</Form.Label>
-                      <Form.Select
-                        value={form.feeType || ''}
-                        onChange={(e) => handleChange('feeType', e.target.value)}
-                        required
-                      >
-                        <option value="">Select Type</option>
-                        <option value="TUITION">TUITION</option>
-                        <option value="ADMISSION">ADMISSION</option>
-                        <option value="EXAMINATION">EXAMINATION</option>
-                        <option value="TRANSPORT">TRANSPORT</option>
-                        <option value="LIBRARY">LIBRARY</option>
-                        <option value="SPORTS">SPORTS</option>
-                        <option value="HOSTEL">HOSTEL</option>
-                        <option value="LABORATORY">LABORATORY</option>
-                        <option value="OTHER">OTHER</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Amount</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={form.amount ?? 0}
-                        onChange={(e) => handleChange('amount', parseFloat(e.target.value || '0'))}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Discount</Form.Label>
-                      <Form.Control
-                        type="number"
-                        value={form.discountAmount ?? 0}
-                        onChange={(e) => handleChange('discountAmount', parseFloat(e.target.value || '0'))}
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Due Date</Form.Label>
-                      <Form.Control
-                        type="date"
-                        value={form.dueDate || ''}
-                        onChange={(e) => handleChange('dueDate', e.target.value)}
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Term</Form.Label>
-                      <Form.Control
-                        type="text"
-                        value={form.term || ''}
-                        onChange={(e) => handleChange('term', e.target.value)}
-                        placeholder="e.g., Term 1"
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Academic Year</Form.Label>
-                      <Form.Control
-                        type="text"
-                        value={form.academicYear || ''}
-                        onChange={(e) => handleChange('academicYear', e.target.value)}
-                        placeholder="e.g., 2025-2026"
-                        required
-                      />
-                    </Form.Group>
-                  </Col>
-                  <Col md={4} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Status</Form.Label>
-                      <Form.Select
-                        value={form.status as any}
-                        onChange={(e) => handleChange('status', e.target.value as any)}
-                      >
-                        <option value="PENDING">PENDING</option>
-                        <option value="PAID">PAID</option>
-                        <option value="PARTIAL">PARTIAL</option>
-                        <option value="OVERDUE">OVERDUE</option>
-                        <option value="WAIVED">WAIVED</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                <Row>
-                  <Col md={12} className="mb-3">
-                    <Form.Group>
-                      <Form.Label>Discount Reason</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={2}
-                        value={form.discountReason || ''}
-                        onChange={(e) => handleChange('discountReason', e.target.value)}
-                      />
-                    </Form.Group>
-                  </Col>
-                </Row>
-
-                {isEdit && (
-                  <div className="mb-3">
-                    <Badge bg={form.status === 'PAID' ? 'success' : form.status === 'OVERDUE' ? 'danger' : 'warning'}>
-                      {form.status}
-                    </Badge>
-                  </div>
-                )}
-
-                <div className="d-flex gap-2">
-                  <Button type="submit" variant="primary" disabled={saving}>
-                    {saving ? (
-                      <>
-                        <Spinner size="sm" animation="border" className="me-2" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-check-lg me-2"></i>
-                        Save
-                      </>
-                    )}
-                  </Button>
-                  <Button variant="outline-secondary" type="button" onClick={() => navigate('/fees')} disabled={saving}>
-                    Cancel
-                  </Button>
+    <Page
+      title={t(id ? 'Edit fee' : 'New fee')}
+      actions={<Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>}
+      error={error || saveError}
+      onCloseError={saveError ? () => setSaveError('') : undefined}
+      loading={loading}
+    >
+      {data && (
+        <Form onSubmit={save}>
+          <Section title="For whom">
+            {id ? <strong>{[student && `${student.firstName} ${student.lastName}`, student?.className].filter(Boolean).join(' • ')}</strong> : (
+              <>
+                <div className="mb-3">
+                  <Form.Check inline type="radio" name="target" id="target-student" label={t('One student')} checked={target === 'student'} onChange={() => setTarget('student')} />
+                  <Form.Check inline type="radio" name="target" id="target-class" label={t('Every student of a class')} checked={target === 'class'} onChange={() => setTarget('class')} />
                 </div>
-              </Form>
+                {target === 'student'
+                  ? <StudentPicker value={student} onChange={setStudent} />
+                  : <Row>{select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: `${classLabel(c)} (${c.studentIds?.length || 0})` })), { required: true, empty: 'Choose a class' })}</Row>}
+              </>
             )}
-          </Card.Body>
-        </Card>
-      </Container>
-    </Layout>
+          </Section>
+          <Section title="Fee">
+            <Row>
+              {select('feeType', 'Type', TYPES.map((x) => ({ value: x, label: readable(x) })), { md: 4 })}
+              {input('feeDescription', 'Description', { md: 8 })}
+              {input('amount', 'Amount', { md: 4, type: 'number', min: 0, step: 0.01, required: true, hint: data.fee?.feeItems?.length ? 'This fee has items. A new amount replaces them.' : undefined })}
+              {input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: form.amount, step: 0.01 })}
+              {input('discountReason', 'Remarks', { md: 4 })}
+              {input('dueDate', 'Due date', { md: 4, type: 'date', required: true })}
+              {terms.length ? select('term', 'Term', terms, { md: 4, empty: 'None' }) : input('term', 'Term', { md: 4 })}
+              {input('academicYear', 'Academic year', { md: 4 })}
+            </Row>
+            {data.fee && !data.fee.paidAmount && (
+              <Form.Check
+                type="switch" id="waived" className="mb-3" label={t('Waived: nothing has to be paid')} checked={form.status === 'WAIVED'}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.checked ? 'WAIVED' : 'PENDING' }))}
+              />
+            )}
+            {suggestion && (
+              <Button variant="link" className="p-0 mb-2" onClick={() => setForm((f) => ({ ...f, amount: suggestion }))}>
+                {t('Use the fee of the class: {amount}', { amount: money(suggestion) })}
+              </Button>
+            )}
+            <Col><strong>{t('Total')}: {money((form.amount || 0) - (form.discountAmount || 0))}</strong></Col>
+          </Section>
+          <div className="d-flex gap-2 mb-4">
+            <Button type="submit" disabled={!!saving}>{saving || t('Save')}</Button>
+            <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Cancel')}</Button>
+          </div>
+        </Form>
+      )}
+    </Page>
   );
 };

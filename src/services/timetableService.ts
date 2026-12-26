@@ -1,5 +1,5 @@
 import apiService from './api';
-import { Timetable, TimetableEntry, DayOfWeek } from '../types';
+import { Timetable } from '../types';
 
 const ensureSeconds = (t?: string): string | undefined => {
   if (!t) return t;
@@ -35,6 +35,13 @@ const normalizeTimetable = (t: any): Timetable => {
   } as Timetable;
 };
 
+export type TimetableInput = Pick<Timetable, 'schoolId' | 'classId' | 'section' | 'academicYear' | 'term' | 'entries'>;
+
+const toPayload = (data: TimetableInput) => ({
+  ...data,
+  entries: data.entries.map((e) => ({ ...e, startTime: ensureSeconds(e.startTime), endTime: ensureSeconds(e.endTime) })),
+});
+
 export const timetableService = {
   async list(params?: { schoolId?: string; academicYear?: string }): Promise<Timetable[]> {
     const data = await apiService.get<any[]>('/timetables', params);
@@ -53,60 +60,11 @@ export const timetableService = {
     return normalizeTimetable(data);
   },
 
-  async create(data: Partial<Timetable>): Promise<Timetable> {
-    const payload: any = {
-      schoolId: data.schoolId,
-      classId: data.classId,
-      section: data.section,
-      academicYear: data.academicYear,
-      term: data.term,
-      entries: (data.entries || []).map((e) => ({
-        ...e,
-        startTime: ensureSeconds(e.startTime),
-        endTime: ensureSeconds(e.endTime),
-      } as TimetableEntry)),
-    };
-    const created = await apiService.post<any>('/timetables', payload);
-    return normalizeTimetable(created);
-  },
-
-  async update(id: string, data: Partial<Timetable>): Promise<Timetable> {
-    const payload: any = {
-      schoolId: data.schoolId,
-      classId: data.classId,
-      section: data.section,
-      academicYear: data.academicYear,
-      term: data.term,
-      entries: (data.entries || []).map((e) => ({
-        ...e,
-        startTime: ensureSeconds(e.startTime),
-        endTime: ensureSeconds(e.endTime),
-      } as TimetableEntry)),
-    };
-    const updated = await apiService.put<any>(`/timetables/${id}`, payload);
-    return normalizeTimetable(updated);
-  },
+  create: async (data: TimetableInput) => normalizeTimetable(await apiService.post<any>('/timetables', toPayload(data))),
+  update: async (id: string, data: TimetableInput) => normalizeTimetable(await apiService.put<any>(`/timetables/${id}`, toPayload(data))),
 
   async remove(id: string): Promise<{ success: boolean; message: string }> {
     return apiService.delete(`/timetables/${id}`);
-  },
-
-  async addEntry(id: string, entry: TimetableEntry): Promise<Timetable> {
-    const payload = { ...entry, startTime: ensureSeconds(entry.startTime), endTime: ensureSeconds(entry.endTime) };
-    return apiService.post<Timetable>(`/timetables/${id}/entries`, payload);
-  },
-
-  async updateEntry(id: string, index: number, entry: TimetableEntry): Promise<Timetable> {
-    const payload = { ...entry, startTime: ensureSeconds(entry.startTime), endTime: ensureSeconds(entry.endTime) };
-    return apiService.put<Timetable>(`/timetables/${id}/entries/${index}`, payload);
-  },
-
-  async deleteEntry(id: string, index: number): Promise<Timetable> {
-    return apiService.delete<Timetable>(`/timetables/${id}/entries/${index}`);
-  },
-
-  async getEntriesByDay(id: string, day: DayOfWeek): Promise<TimetableEntry[]> {
-    return apiService.get<TimetableEntry[]>(`/timetables/${id}/day/${day}`);
   },
 
   async toggleActive(id: string): Promise<{ success: boolean; message: string }> {
