@@ -1,6 +1,6 @@
 import { SchoolRules } from '../types';
 
-export type Feature = 'diary' | 'messages' | 'meetings' | 'requests' | 'health' | 'gallery' | 'onlineLearning';
+export type Feature = 'diary' | 'messages' | 'meetings' | 'requests' | 'health' | 'gallery' | 'onlineLearning' | 'payroll';
 
 /** The parts of the app a school may switch off in Settings; the keys are those of the server. */
 export const FEATURES: { key: Feature; label: string; hint: string }[] = [
@@ -11,6 +11,7 @@ export const FEATURES: { key: Feature; label: string; hint: string }[] = [
   { key: 'onlineLearning', label: 'Quizzes and study material', hint: 'Teachers put them in the app for their classes.' },
   { key: 'health', label: 'Health details', hint: 'Allergies, medicines and the doctor of a student.' },
   { key: 'gallery', label: 'Photo gallery', hint: 'Photos of school events.' },
+  { key: 'payroll', label: 'Salaries of teachers', hint: 'Monthly salaries, deductions for leave without pay, and payslips.' },
 ];
 
 const PAGES: [RegExp, Feature][] = [
@@ -21,6 +22,7 @@ const PAGES: [RegExp, Feature][] = [
   [/^\/(student\/(quizzes|study-materials)|teacher\/(quiz-test|study-materials))(\/|$)/, 'onlineLearning'],
   [/^\/(student|parent)\/health(\/|$)/, 'health'],
   [/^\/(admin\/)?gallery(\/|$)/, 'gallery'],
+  [/^\/(payroll|teacher\/salary)(\/|$)/, 'payroll'],
 ];
 
 export const featureOf = (path: string): Feature | undefined => PAGES.find(([pattern]) => pattern.test(path))?.[1];

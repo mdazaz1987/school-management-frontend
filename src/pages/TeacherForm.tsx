@@ -126,7 +126,7 @@ export const TeacherForm: React.FC = () => {
               {j.input('designation', 'Designation', { md: 4 })}
               {j.input('department', 'Department', { md: 4 })}
               {j.input('employmentType', 'Employment type', { md: 4, placeholder: t('Full-time, part-time, contract') })}
-              {j.input('salary', 'Salary', { md: 4, type: 'number', min: 0, step: 0.01 })}
+              {j.input('salary', 'Monthly salary', { md: 4, type: 'number', min: 0, step: 0.01 })}
             </Row>
             <Row>
               <Col md={6}><CheckList id="subject" label="Subjects" options={data.subjects.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.name }))} selected={form.subjectIds} onChange={(subjectIds) => setForm((x) => ({ ...x, subjectIds }))} /></Col>

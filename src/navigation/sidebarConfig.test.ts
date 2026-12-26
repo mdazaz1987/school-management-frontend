@@ -13,10 +13,10 @@ test('the menu is short and names every page once', () => {
 });
 
 test('what the school has switched off is not in the menu', () => {
-  const off = ['diary', 'meetings', 'requests', 'health', 'gallery', 'onlineLearning'];
+  const off = ['diary', 'meetings', 'requests', 'health', 'gallery', 'onlineLearning', 'payroll'];
   (['ADMIN', 'TEACHER', 'STUDENT', 'PARENT'] as const).forEach((role) => {
     const left = paths(getSidebar([role], rules(off, false))).join(' ');
-    expect(left).not.toMatch(/diary|meetings|requests|gate-passes|health|gallery|quiz|study-materials|messages/);
+    expect(left).not.toMatch(/diary|meetings|requests|gate-passes|health|gallery|quiz|study-materials|messages|payroll|salary/);
     expect(left).toMatch(/attendance/);
   });
 });
@@ -35,8 +35,19 @@ test('a receptionist sees the students and nothing else of the school', () => {
   expect(paths(getSidebar(['ACCOUNTANT', 'RECEPTIONIST']))).toEqual(['/fees', '/students', '/notifications', '/holidays']);
 });
 
-test('an admin has the work of the accountant and the receptionist in the menu', () => {
-  expect(paths(getSidebar(['ADMIN']))).toEqual(expect.arrayContaining(['/fees', '/students']));
+test('HR sees the teachers, their leave and their salaries, and nothing of the students', () => {
+  expect(paths(getSidebar(['HR']))).toEqual(['/teachers', '/staff/leave', '/payroll', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['HR'], rules(['payroll'])))).not.toContain('/payroll');
+});
+
+test('the principal sees the leave of teachers but not their salaries', () => {
+  const menu = paths(getSidebar(['TEACHER', 'PRINCIPAL']));
+  expect(menu).toContain('/staff/leave');
+  expect(menu).not.toContain('/payroll');
+});
+
+test('an admin has the work of the accountant, the receptionist and HR in the menu', () => {
+  expect(paths(getSidebar(['ADMIN']))).toEqual(expect.arrayContaining(['/fees', '/students', '/staff/leave', '/payroll']));
 });
 
 test('the principal keeps the menu of a teacher and also gets the whole school, but no accounts or settings', () => {

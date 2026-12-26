@@ -12,6 +12,7 @@ import { useLoad } from '../../hooks/useLoad';
 import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
 import { CertificateTemplate, School, SchoolConfiguration, SchoolRules } from '../../types';
+import { isOn } from '../../utils/features';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
 import { FeatureSettings } from './FeatureSettings';
@@ -29,6 +30,10 @@ const MARKED_BY = [
   { value: 'FIRST_PERIOD_TEACHER', label: 'The teacher of the first lesson' },
   { value: 'CLASS_TEACHER', label: 'The class teacher' },
   { value: 'ANY_CLASS_TEACHER', label: 'Any teacher of the class' },
+];
+const SALARY_DAYS = [
+  { value: 'WORKING_DAYS', label: 'The salary divided by the working days of the month' },
+  { value: 'CALENDAR_DAYS', label: 'The salary divided by all days of the month' },
 ];
 const codes = (kind: 'currency' | 'timeZone'): string[] => {
   try {
@@ -295,7 +300,7 @@ const Office: React.FC<PartProps> = (props) => {
   const { t } = useLang();
   const saver = useSaver();
   const own = props.school.configuration;
-  const { form, change, input } = useConfig(props, {
+  const { form, change, input, select } = useConfig(props, {
     principalName: own?.principalName || '',
     principalSignatureUrl: own?.principalSignatureUrl || '',
     privilegePerYear: own?.teacherLeavePolicy?.privilegePerYear ?? props.rules.privilegeLeavePerYear,
@@ -309,8 +314,8 @@ const Office: React.FC<PartProps> = (props) => {
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, privilegePerYear, sickPerYear } = form;
-      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
+      const { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, privilegePerYear, sickPerYear, salaryDays } = form;
+      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, salaryDays, teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
     }}>
       <Section title="Numbers" hint="{YYYY} is the year, {YY} its last two digits, {MM} the month, {SEQ} the next number and {SEQ:6} the same with six digits.">
         <Row>
@@ -339,6 +344,11 @@ const Office: React.FC<PartProps> = (props) => {
           {input('sickPerYear', 'Days of sick leave', { type: 'number', min: 0, max: 366, required: true })}
         </Row>
       </Section>
+      {isOn(props.rules, 'payroll') && (
+        <Section title="Salaries of teachers">
+          <Row>{select('salaryDays', 'A day without pay costs', SALARY_DAYS, { hint: 'With all days of the month, weekends and holidays inside a leave are not paid either.' })}</Row>
+        </Section>
+      )}
       <p><Link to="/admin/custom-fields">{t('Own fields')}</Link>: {t('Extra questions in the forms for students and teachers.')}</p>
       <SaveBar saver={saver} />
     </Form>

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Button, Table } from 'react-bootstrap';
+import { Button, Form, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
-import { Leave } from '../services/leaveService';
+import { Leave, withPay } from '../services/leaveService';
 import { formatDate, readable } from '../utils/format';
 import { Empty } from './Page';
 import { StatusBadge } from './StatusBadge';
@@ -19,7 +19,7 @@ const isOpen = (l: Leave, today: string) =>
 const lastComment = (l: Leave) => l.adminComments || l.teacherComments || l.principalComments || l.parentComments;
 
 /** Own requests and what became of them. */
-export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCancel?: (leave: Leave) => void }> = ({ leaves, showName, onCancel }) => {
+export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCancel?: (leave: Leave) => void; onSetPaid?: (leave: Leave, paid: boolean) => void }> = ({ leaves, showName, onCancel, onSetPaid }) => {
   const { t } = useLang();
   const { today } = useSchool();
   if (leaves.length === 0) return <Empty icon="bi-calendar-x">{t('No leave requests')}</Empty>;
@@ -32,6 +32,7 @@ export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCance
           <th>{t('Leave Type')}</th>
           <th>{t('Reason')}</th>
           <th>{t('Status')}</th>
+          {onSetPaid && <th>{t('With pay')}</th>}
           {onCancel && <th></th>}
         </tr>
       </thead>
@@ -46,6 +47,13 @@ export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCance
               {lastComment(l) && <div className="small text-muted"><i className="bi bi-chat-left-text me-1"></i>{lastComment(l)}</div>}
             </td>
             <td><StatusBadge status={l.status} /></td>
+            {onSetPaid && (
+              <td>
+                {l.leaveType === 'OTHER'
+                  ? <Form.Check type="switch" id={`paid-${l.id}`} aria-label={t('With pay')} checked={withPay(l)} onChange={(e) => onSetPaid(l, e.target.checked)} />
+                  : t('Yes')}
+              </td>
+            )}
             {onCancel && (
               <td className="text-end">
                 {isOpen(l, today) && (

@@ -42,6 +42,11 @@ export function isoDay(date: Date = new Date(), timeZone?: string): string {
   }
 }
 
+/** "2026-12" as "December 2026". */
+export function formatMonth(value: string): string {
+  return parseDate(`${value}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) || value;
+}
+
 /** "09:30:00" as "09:30". */
 export function shortTime(value?: string | null): string {
   return value ? value.slice(0, 5) : '';
@@ -69,7 +74,8 @@ export function readable(code?: string | null): string {
     .toLowerCase()
     .replace(/_/g, ' ')
     .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
-    .replace(/\bUpi\b/, 'UPI');
+    .replace(/\bUpi\b/, 'UPI')
+    .replace(/\bHr\b/, 'HR');
 }
 
 /** Gives a file the browser already holds to the person. */
