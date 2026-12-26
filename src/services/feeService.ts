@@ -14,6 +14,10 @@ const normalizeFee = (f: any): Fee => {
     paidAmount: paid,
     balance: Number(f.balance ?? Math.max(0, net - paid)),
     payments: f.payments || [],
+    // An older server knows no instalments
+    instalments: f.instalments || [],
+    nextAmount: Number(f.nextAmount ?? f.balance ?? 0),
+    fullPaymentDiscount: Number(f.fullPaymentDiscount ?? 0),
     feeItems: f.feeItems || [],
   };
 };
@@ -45,6 +49,7 @@ const toPayload = (data: Partial<Fee>) => ({
   term: data.term,
   academicYear: data.academicYear,
   feeItems: data.feeItems,
+  instalmentDates: data.instalmentDates,
   remarks: data.discountReason,
   status: data.status,
 });
@@ -56,6 +61,9 @@ export const feeService = {
   students: (params: { query?: string; classId?: string }) => apiService.get<FeeStudent[]>('/fees/students', params),
   classes: () => apiService.get<FeeClass[]>('/fees/classes'),
   payer: (id: string) => apiService.get<FeePayer>(`/fees/${id}/payer`),
+  /** The days on which the parts of a fee would be due, spread over what is left of the year. */
+  instalmentDates: (first: string, count: number, academicYear?: string) =>
+    apiService.get<string[]>('/fees/instalment-dates', { first, count, academicYear }),
   options: () => apiService.get<FeeOptions>('/fees/options'),
   list: (params?: { classId?: string; status?: string }) => list('/fees', params),
   listByStudent: (studentId: string, params?: { status?: string; academicYear?: string }) =>
@@ -64,14 +72,14 @@ export const feeService = {
   create: async (data: Partial<Fee>) => normalizeFee(await apiService.post<any>('/fees', toPayload(data))),
   update: async (id: string, data: Partial<Fee>) => normalizeFee(await apiService.put<any>(`/fees/${id}`, toPayload(data))),
   remove: (id: string) => apiService.delete<void>(`/fees/${id}`),
-  /** Records money the office received. No amount means all that is still open. */
-  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string }) =>
+  /** Records money the office received. No amount means all that is still open; atOnce also takes off the discount for that. */
+  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/pay`, data)),
   applyDiscount: async (id: string, data: { discount: number; reason?: string }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/discount`, data)),
   studentSummary: (studentId: string, params?: { academicYear?: string }) =>
     apiService.get<FeeSummary>(`/fees/student/${studentId}/summary`, params),
   createAdmissionFee: async (data: {
-    studentId: string; academicYear?: string; term?: string; feeItems?: FeeItem[]; discount?: number; dueDate?: string;
+    studentId: string; academicYear?: string; term?: string; feeItems?: FeeItem[]; discount?: number; dueDate?: string; instalments?: number;
   }) => normalizeFee(await apiService.post<any>('/fees/admission', data)),
 };

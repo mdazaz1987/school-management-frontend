@@ -1,9 +1,11 @@
 import { SchoolRules } from '../types';
 
-export type Feature = 'diary' | 'messages' | 'meetings' | 'requests' | 'health' | 'gallery' | 'onlineLearning';
+export type Feature = 'diary' | 'messages' | 'meetings' | 'requests' | 'health' | 'gallery' | 'onlineLearning' | 'hostel' | 'transport';
 
-/** The parts of the app a school may switch off in Settings; the keys are those of the server. */
+/** The parts of the app a school may switch on or off in Settings; the keys are those of the server. */
 export const FEATURES: { key: Feature; label: string; hint: string }[] = [
+  { key: 'hostel', label: 'Hostel', hint: 'Rooms, rules and fees; chosen when a student is admitted.' },
+  { key: 'transport', label: 'Transport', hint: 'Charges by distance; chosen when a student is admitted.' },
   { key: 'diary', label: 'Class diary', hint: 'What was taught each day and the homework.' },
   { key: 'messages', label: 'Messages between parents and teachers', hint: 'Only they can read the messages; the office cannot.' },
   { key: 'meetings', label: 'Parent-teacher meetings', hint: 'Parents choose a time with each teacher.' },
@@ -21,12 +23,18 @@ const PAGES: [RegExp, Feature][] = [
   [/^\/(student\/(quizzes|study-materials)|teacher\/(quiz-test|study-materials))(\/|$)/, 'onlineLearning'],
   [/^\/(student|parent)\/health(\/|$)/, 'health'],
   [/^\/(admin\/)?gallery(\/|$)/, 'gallery'],
+  [/^\/hostels(\/|$)/, 'hostel'],
+  [/^\/transport(\/|$)/, 'transport'],
 ];
 
 export const featureOf = (path: string): Feature | undefined => PAGES.find(([pattern]) => pattern.test(path))?.[1];
 
 export function isOn(rules: SchoolRules | null, feature?: Feature): boolean {
-  if (!rules || !feature) return true;
+  if (!feature) return true;
+  // These two are off until the school switches them on
+  if (feature === 'hostel') return !!rules?.hostelEnabled;
+  if (feature === 'transport') return !!rules?.transportEnabled;
+  if (!rules) return true;
   return feature === 'messages' ? rules.parentMessagesEnabled !== false : !rules.disabledFeatures?.includes(feature);
 }
 

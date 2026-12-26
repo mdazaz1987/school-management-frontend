@@ -28,6 +28,8 @@ const admin: SidebarEntry[] = [
   { label: 'People', icon: 'bi-people', items: [
     { path: '/students', label: 'nav.students', icon: 'bi-people' },
     { path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' },
+    { path: '/hostels', label: 'Hostel', icon: 'bi-house-door' },
+    { path: '/transport', label: 'Transport', icon: 'bi-bus-front' },
     { path: '/admin/users', label: 'User Accounts', icon: 'bi-person-gear' },
   ] },
   { label: 'Classes and lessons', icon: 'bi-door-open', items: [
@@ -92,6 +94,8 @@ const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', it
   { path: '/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
   { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
   { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  { path: '/hostels', label: 'Hostel', icon: 'bi-house-door' },
+  { path: '/transport', label: 'Transport', icon: 'bi-bus-front' },
   { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
 ] };
 
