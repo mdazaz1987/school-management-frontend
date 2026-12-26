@@ -54,6 +54,7 @@ export const StudentForm: React.FC = () => {
   const [form, setForm] = useState<FormData>({ admissionDate: today, nationality: 'Indian' });
   const [ownRollNumber, setOwnRollNumber] = useState(false);
   const [custom, setCustom] = useState<Record<string, any>>({});
+  const [numbersOf, setNumbersOf] = useState<string[]>([]); // other IDs this student had when the page opened
   const [photo, setPhoto] = useState<File>();
   const [documents, setDocuments] = useState<NewDocument[]>([]);
   const [password, setPassword] = useState('');
@@ -71,8 +72,6 @@ export const StudentForm: React.FC = () => {
   const [saveError, setSaveError] = useState('');
   const [savedId, setSavedId] = useState('');
   const [credentials, setCredentials] = useState<Credential[]>([]);
-
-  const [numbersOf, setNumbersOf] = useState<string[]>([]); // other IDs this student had when the page opened
 
   const change = (part: FormData) => setForm((f) => ({ ...f, ...part }));
   const { input, select } = useFields<FormData>(form, change);
