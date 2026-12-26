@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
+import { Alert, Button, Col, Form, InputGroup, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { CustomFieldInputs } from '../components/CustomFieldInputs';
@@ -21,9 +21,12 @@ import { NewDocument, studentDocumentService } from '../services/studentDocument
 import { studentService } from '../services/studentService';
 import { Facilities, FeeItem, Student, StudentCreateRequest } from '../types';
 import { classLabel, isoDay } from '../utils/format';
+import { hasStreams } from '../utils/schoolLevels';
 
 export const GENDERS = [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }];
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+/** Saved as written here; the screens translate them. */
+export const RELIGIONS = ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Parsi (Zoroastrian)', 'Jewish', 'Other'];
 type ParentType = 'father' | 'mother' | 'guardian';
 type FormData = Partial<StudentCreateRequest>;
 
@@ -47,7 +50,8 @@ export const StudentForm: React.FC = () => {
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'); // a receptionist admits students but has no fees
 
-  const [form, setForm] = useState<FormData>({ admissionDate: today });
+  const [form, setForm] = useState<FormData>({ admissionDate: today, nationality: 'Indian' });
+  const [ownRollNumber, setOwnRollNumber] = useState(false);
   const [custom, setCustom] = useState<Record<string, any>>({});
   const [photo, setPhoto] = useState<File>();
   const [documents, setDocuments] = useState<NewDocument[]>([]);
@@ -99,6 +103,10 @@ export const StudentForm: React.FC = () => {
     }
   }, [data]);
 
+  // The server gives the roll number when a student gets a class, unless one is typed here
+  const newClass = (form.classId || '') !== (data?.student?.classId || '');
+  const withStream = hasStreams(data?.classes.find((c) => c.id === form.classId));
+
   const parentEmail = parentLogin ? (form as any)[`${parentLogin}Email`] : '';
   useEffect(() => {
     setParentKnown(false);
@@ -138,7 +146,12 @@ export const StudentForm: React.FC = () => {
     let studentId = id || savedId;
     let step = '';
     try {
-      const values = { ...form, customFields: custom } as any;
+      const values = {
+        ...form,
+        customFields: custom,
+        rollNumber: ownRollNumber ? form.rollNumber?.trim() || undefined : undefined,
+        stream: withStream || !newClass ? form.stream : '',
+      } as any;
       if (studentId) {
         if (!values.aadhaarNumber) delete values.aadhaarNumber;
         await studentService.partialUpdateStudent(studentId, values);
@@ -222,7 +235,7 @@ export const StudentForm: React.FC = () => {
               {select('bloodGroup', 'Blood group', BLOOD_GROUPS, { md: 4, empty: 'Not known' })}
               {input('phone', 'Phone', { md: 4, type: 'tel' })}
               {input('nationality', 'Nationality', { md: 4 })}
-              {input('religion', 'Religion', { md: 4 })}
+              {select('religion', 'Religion', RELIGIONS, { md: 4, empty: 'Choose' })}
               <Col md={6}>
                 <Form.Group className="mb-3" controlId="photo">
                   <Form.Label>{t('Photo')}</Form.Label>
@@ -234,11 +247,35 @@ export const StudentForm: React.FC = () => {
           <Section title="Class and admission">
             <Row>
               {select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: classLabel(c) })), { md: 4, empty: 'No class yet' })}
-              {input('rollNumber', 'Roll number', { md: 4, hint: 'Leave empty to get the next free number.' })}
+              <Col md={4}>
+                <Form.Group className="mb-3" controlId="rollNumber">
+                  <Form.Label>{t('Roll number')}</Form.Label>
+                  <InputGroup>
+                    <Form.Control
+                      disabled={!ownRollNumber}
+                      required={ownRollNumber}
+                      value={ownRollNumber || !newClass ? form.rollNumber || '' : ''}
+                      placeholder={ownRollNumber || (id && !newClass) ? '' : t(form.classId ? 'Given when you save' : 'Given with the class')}
+                      onChange={(e) => change({ rollNumber: e.target.value })}
+                    />
+                    <Button
+                      variant="outline-secondary"
+                      aria-label={`${t('Roll number')}: ${t(ownRollNumber ? 'Automatic' : 'Edit')}`}
+                      onClick={() => {
+                        change({ rollNumber: ownRollNumber || newClass ? data.student?.rollNumber || '' : form.rollNumber });
+                        setOwnRollNumber(!ownRollNumber);
+                      }}
+                    >
+                      {t(ownRollNumber ? 'Automatic' : 'Edit')}
+                    </Button>
+                  </InputGroup>
+                  <Form.Text className="text-muted">{t('The next free number of the class is given automatically.')}</Form.Text>
+                </Form.Group>
+              </Col>
               {input('academicYear', 'Academic year', { md: 4 })}
               {input('admissionNumber', 'Admission number', { md: 4, hint: id ? undefined : 'Leave empty to get the next number in the format of the school.' })}
               {input('admissionDate', 'Admission date', { md: 4, type: 'date' })}
-              {input('stream', 'Stream', { md: 4 })}
+              {withStream && input('stream', 'Stream', { md: 4 })}
               {input('previousSchool', 'Previous school', { md: 4 })}
               {input('previousClass', 'Previous class', { md: 4 })}
               {input('previousPercentage', 'Previous result (%)', { md: 4, type: 'number', min: 0, max: 100, step: 0.01 })}
