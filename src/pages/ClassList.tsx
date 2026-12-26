@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ClassChooser } from '../components/ClassChooser';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
 import { TidyNames } from '../components/TidyNames';
@@ -20,6 +21,7 @@ export const ClassList: React.FC = () => {
   const { money } = useSchool();
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const [choosing, setChoosing] = useState(!!(useLocation().state as any)?.choose);
   const [status, setStatus] = useState('active');
   const [tidying, setTidying] = useState(false);
   const [deleting, setDeleting] = useState<SchoolClass | null>(null);
@@ -49,6 +51,7 @@ export const ClassList: React.FC = () => {
           <Form.Select aria-label={t('Status')} style={{ width: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="active">{t('Active')}</option><option value="inactive">{t('Inactive')}</option><option value="">{t('All')}</option>
           </Form.Select>
+          {office && <Button variant="outline-primary" onClick={() => setChoosing(true)}><i className="bi bi-ui-checks me-2"></i>{t('Choose classes')}</Button>}
           {office && <Button onClick={() => navigate('/classes/new')}><i className="bi bi-plus-lg me-2"></i>{t('Add a class')}</Button>}
         </>
       }
@@ -88,6 +91,7 @@ export const ClassList: React.FC = () => {
           </Table>
         )}
       </Card>
+      <ClassChooser show={office && choosing} onHide={() => setChoosing(false)} onDone={() => navigate('/subjects', { state: { choose: true } })} />
       <TidyNames show={tidying} classes={data?.untidy || []} onHide={() => setTidying(false)} onDone={() => { setTidying(false); reload(); }} />
       <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: classLabel(deleting) })} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={() => deleting && act(classService.deleteClass(deleting.id))}>
         {t('This cannot be undone.')}

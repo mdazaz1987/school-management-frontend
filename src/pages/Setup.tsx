@@ -51,7 +51,7 @@ export const Setup: React.FC = () => {
             <option value="">{t('Choose')}</option>
             {SCHOOL_LEVELS.map((x) => <option key={x.value} value={x.value}>{t(x.label)}</option>)}
           </Form.Select>
-          <Form.Text>{t('Its classes are created with section A. Classes and sections can be changed later.')}</Form.Text>
+          <Form.Text>{t('Its classes are created with section A and the usual CBSE subjects. All of it can be changed later.')}</Form.Text>
         </Form.Group>
         <h5>{t('Your account (super admin)')}</h5>
         <Row>

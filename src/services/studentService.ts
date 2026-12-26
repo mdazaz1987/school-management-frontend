@@ -292,19 +292,6 @@ export const studentService = {
     return this.getStudentByEmail(storedUser()?.email || '');
   },
 
-  /**
-   * Upload an attachment for a government ID for a student
-   * type: 'aadhaar' | 'apaar' | 'birth-certificate'
-   */
-  async uploadGovtIdDocument(studentId: string, type: 'aadhaar' | 'apaar' | 'birth-certificate', file: File): Promise<{
-    success: boolean;
-    message: string;
-    fileId?: string;
-    url?: string;
-  }> {
-    return uploadFile(`/students/${studentId}/documents/${type}`, file);
-  },
-
   /** Upload a student's profile photograph (admin/teacher) */
   async uploadStudentPhoto(studentId: string, file: File): Promise<{
     success: boolean;

@@ -3,6 +3,7 @@ import { Alert, Button, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { CustomFieldInputs } from '../components/CustomFieldInputs';
+import { DocumentPicker } from '../components/DocumentPicker';
 import { Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,6 +15,7 @@ import { adminService } from '../services/adminService';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
 import { feeService } from '../services/feeService';
+import { NewDocument, studentDocumentService } from '../services/studentDocumentService';
 import { studentService } from '../services/studentService';
 import { FeeItem, Student, StudentCreateRequest } from '../types';
 import { classLabel, isoDay } from '../utils/format';
@@ -41,7 +43,8 @@ export const StudentForm: React.FC = () => {
 
   const [form, setForm] = useState<FormData>({ admissionDate: today });
   const [custom, setCustom] = useState<Record<string, any>>({});
-  const [files, setFiles] = useState<Record<string, File | undefined>>({});
+  const [photo, setPhoto] = useState<File>();
+  const [documents, setDocuments] = useState<NewDocument[]>([]);
   const [password, setPassword] = useState('');
   const [parentLogin, setParentLogin] = useState<ParentType | ''>('father');
   const [parentPassword, setParentPassword] = useState('');
@@ -93,11 +96,8 @@ export const StudentForm: React.FC = () => {
   }, [parentEmail, id]);
 
   const uploads = async (studentId: string) => {
-    for (const [type, file] of Object.entries(files)) {
-      if (!file) continue;
-      if (type === 'photo') await studentService.uploadStudentPhoto(studentId, file);
-      else await studentService.uploadGovtIdDocument(studentId, type as any, file);
-    }
+    if (photo) await studentService.uploadStudentPhoto(studentId, photo);
+    await studentDocumentService.addAll(studentId, documents, (d) => setDocuments((list) => list.filter((x) => x.id !== d.id)));
   };
 
   const save = async (e: React.FormEvent) => {
@@ -148,14 +148,6 @@ export const StudentForm: React.FC = () => {
     }
   };
 
-  const file = (type: string, label: string, accept: string) => (
-    <Col md={6}>
-      <Form.Group className="mb-3" controlId={`file-${type}`}>
-        <Form.Label>{t(label)}</Form.Label>
-        <Form.Control type="file" accept={accept} onChange={(e) => setFiles((f) => ({ ...f, [type]: (e.target as HTMLInputElement).files?.[0] }))} />
-      </Form.Group>
-    </Col>
-  );
   const person = (who: ParentType, title: string) => (
     <>
       <h6 className="text-muted">{t(title)}</h6>
@@ -190,7 +182,12 @@ export const StudentForm: React.FC = () => {
               {input('phone', 'Phone', { md: 4, type: 'tel' })}
               {input('nationality', 'Nationality', { md: 4 })}
               {input('religion', 'Religion', { md: 4 })}
-              {file('photo', 'Photo', 'image/*')}
+              <Col md={6}>
+                <Form.Group className="mb-3" controlId="photo">
+                  <Form.Label>{t('Photo')}</Form.Label>
+                  <Form.Control type="file" accept="image/*" onChange={(e) => setPhoto((e.target as HTMLInputElement).files?.[0])} />
+                </Form.Group>
+              </Col>
             </Row>
           </Section>
           <Section title="Class and admission">
@@ -225,12 +222,12 @@ export const StudentForm: React.FC = () => {
           <Section title="Government IDs" hint="Only if your school needs them.">
             <Row>
               {input('aadhaarNumber', 'Aadhaar number', { pattern: '\\d{12}', maxLength: 12, hint: id ? 'Leave empty to keep the saved number.' : '12 digits' })}
-              {file('aadhaar', 'Aadhaar document', 'image/*,application/pdf')}
               {input('apaarId', 'APAAR ID', { pattern: '[A-Z0-9]{12}', maxLength: 12, hint: '12 letters or digits' })}
-              {file('apaar', 'APAAR document', 'image/*,application/pdf')}
               {input('birthCertificateNumber', 'Birth certificate number')}
-              {file('birth-certificate', 'Birth certificate', 'image/*,application/pdf')}
             </Row>
+          </Section>
+          <Section title="Documents" hint="Optional. You can also add them later on the page of the student.">
+            <DocumentPicker documents={documents} onChange={setDocuments} disabled={saving} />
           </Section>
           {!id && !savedId && (
             <>

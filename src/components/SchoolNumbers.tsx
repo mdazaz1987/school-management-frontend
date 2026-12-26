@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { Alert, Card, Col, Row } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -35,6 +35,26 @@ export const SchoolNumbers: React.FC<{ children?: ReactNode }> = ({ children }) 
   if (!data) return null;
   return (
     <>
+      {office && data.stats.totalStudents === 0 && (
+        <Card className="border-primary mb-4">
+          <Card.Body>
+            <h5>{t('First steps for your school')}</h5>
+            <ol className="mb-0 ps-3">
+              {([
+                ['Choose the classes and sections', () => navigate('/classes', { state: { choose: true } }), data.stats.totalClasses],
+                ['Choose the subjects of each class', () => navigate('/subjects', { state: { choose: true } }), data.subjects],
+                ['Add the teachers', () => navigate('/teachers/new'), data.stats.totalTeachers],
+                ['Add the students', () => navigate('/students/new'), 0],
+              ] as [string, () => void, number][]).map(([label, open, count]) => (
+                <li key={label} className="mt-2">
+                  <Button variant="link" className="p-0 align-baseline" onClick={open}>{t(label)}</Button>
+                  {count > 0 && <span className="text-muted ms-2">({count})</span>}
+                </li>
+              ))}
+            </ol>
+          </Card.Body>
+        </Card>
+      )}
       <Row className="g-3 mb-4">
         <Col sm={6} xl={3}><StatCard label={t('nav.students')} value={data.stats.totalStudents} icon="bi-people" onClick={() => navigate('/students')} /></Col>
         <Col sm={6} xl={3}><StatCard label={t('nav.teachers')} value={data.stats.totalTeachers} icon="bi-person-badge" color="success" onClick={() => navigate('/teachers')} /></Col>
