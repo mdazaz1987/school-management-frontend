@@ -20,6 +20,8 @@ interface SchoolContextValue {
   selectSchool: (id: string) => void;
   /** Before the sign-in: the school whose login page is shown, by its login code or id. Null for none. */
   showLoginOf: (codeOrId: string | null) => void;
+  /** A login page that was opened although no such school exists. */
+  unknownLogin: string | null;
   reload: () => Promise<void>;
   money: (amount?: number | null) => string;
   /** Today at the school, as "2025-06-01". */
@@ -38,6 +40,7 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const { t } = useLang();
   const [loaded, setSchool] = useState<PublicSchool | null>(null);
   const [loginOf, setLoginOf] = useState(loginSchool);
+  const [unknownLogin, setUnknownLogin] = useState<string | null>(null);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [schools, setSchools] = useState<School[]>([]);
   const schoolId = user?.schoolId;
@@ -70,7 +73,10 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     } catch (e: any) {
       setSchool(null);
       // A mistyped link, or a school that is gone
-      if (!user && e?.response?.status === 404) showLoginOf(null);
+      if (!user && e?.response?.status === 404) {
+        setUnknownLogin(id);
+        showLoginOf(null);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!user, schoolId, user ? null : loginOf]);
@@ -130,13 +136,14 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       schools,
       selectSchool,
       showLoginOf,
+      unknownLogin,
       reload: async () => {
         await Promise.all([reload(), loadSchools()]);
       },
       money: (amount) => formatMoney(amount, rules?.currency),
       today: isoDay(new Date(), rules?.timezone),
     }),
-    [school, rules, appName, setup, schools, showLoginOf, reload, loadSchools]
+    [school, rules, appName, setup, schools, showLoginOf, unknownLogin, reload, loadSchools]
   );
 
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;

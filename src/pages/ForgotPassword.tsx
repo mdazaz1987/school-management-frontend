@@ -3,6 +3,7 @@ import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { errorText } from '../services/api';
+import { loginPath } from '../services/session';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { PublicPage } from '../components/PublicPage';
@@ -49,7 +50,7 @@ export const ForgotPassword: React.FC = () => {
         </Form>
       )}
       <div className="text-center mt-3">
-        <Link to="/login">{t('Back to sign in')}</Link>
+        <Link to={loginPath()}>{t('Back to sign in')}</Link>
       </div>
     </PublicPage>
   );

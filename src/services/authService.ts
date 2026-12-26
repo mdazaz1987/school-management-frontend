@@ -1,6 +1,6 @@
 import apiService from './api';
 import { AuthResponse, LoginRequest, User, UserRole } from '../types';
-import { activeSchoolId, setActiveSchoolId, storedUser } from './session';
+import { activeSchoolId, loginPath, setActiveSchoolId, storedUser } from './session';
 
 function readToken(token: string): any {
   const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
@@ -71,11 +71,11 @@ export const authService = {
     return { user: withActiveSchool(user), passwordChangeRequired: !!me.passwordChangeRequired };
   },
 
-  logout() {
+  logout(next = loginPath()) {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setActiveSchoolId(null);
-    window.location.href = '/login';
+    window.location.href = next;
   },
 
   getStoredUser(): User | null {
@@ -97,7 +97,7 @@ export const authService = {
     return apiService.post('/auth/forgot-password', { email, schoolId });
   },
 
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    await apiService.post('/auth/reset-password', { token, newPassword });
+  async resetPassword(token: string, newPassword: string): Promise<{ loginPath?: string }> {
+    return apiService.post('/auth/reset-password', { token, newPassword });
   },
 };

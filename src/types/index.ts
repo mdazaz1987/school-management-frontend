@@ -18,7 +18,7 @@ export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 
 export interface LoginRequest {
   /** Or the admission number of a student. */
   email: string;
-  /** The school whose login page is shown, if any. */
+  /** The school whose login page is shown, by its id or login code. Empty on the main page. */
   schoolId?: string;
   password: string;
 }

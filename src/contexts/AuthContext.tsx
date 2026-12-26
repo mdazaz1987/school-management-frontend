@@ -12,7 +12,8 @@ export interface AuthContextType {
   passwordChanged: () => void;
   /** With an email address, or with the admission number of a student. */
   login: (email: string, password: string, schoolId?: string) => Promise<void>;
-  logout: () => void;
+  /** @param next the page to open, else the login page of the person's school */
+  logout: (next?: string) => void;
   hasRole: (...roles: UserRole[]) => boolean;
 }
 
@@ -49,8 +50,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     refresh();
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = (next?: string) => {
+    authService.logout(next);
     setUser(null);
   };
 
