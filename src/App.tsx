@@ -71,6 +71,10 @@ import { ContactSupport } from './pages/ContactSupport';
 import { AdminReports } from './pages/AdminReports';
 import { AdminCalendar } from './pages/AdminCalendar';
 import { AdminApprovals } from './pages/AdminApprovals';
+import { StaffLeave } from './pages/StaffLeave';
+import { Payroll } from './pages/Payroll';
+import { PayslipPage } from './pages/PayslipPage';
+import { TeacherSalary } from './pages/TeacherSalary';
 import { Gallery } from './pages/Gallery';
 import { ClassDiary, ParentDiary, StudentDiary } from './pages/ClassDiary';
 import { Documents, ParentDocuments, StudentDocuments } from './pages/Documents';
@@ -137,6 +141,8 @@ const Dashboard: React.FC = () => {
       return <Navigate to="/fees" replace />;
     case 'RECEPTIONIST':
       return <Navigate to="/students" replace />;
+    case 'HR':
+      return <Navigate to="/staff/leave" replace />;
     case 'STUDENT':
       return <StudentDashboard />;
     case 'PARENT':
@@ -174,10 +180,10 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/students/new', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
   { path: '/students/:id/edit', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
   { path: '/students/:id', page: <StudentDetail />, roles: [...STAFF, 'RECEPTIONIST'] },
-  { path: '/teachers', page: <TeacherList />, roles: SCHOOL_VIEW },
+  { path: '/teachers', page: <TeacherList />, roles: [...SCHOOL_VIEW, 'HR'] },
   { path: '/teachers/new', page: <TeacherForm />, roles: ADMIN },
   { path: '/teachers/:id/edit', page: <TeacherForm />, roles: ADMIN },
-  { path: '/teachers/:id', page: <TeacherDetail />, roles: SCHOOL_VIEW },
+  { path: '/teachers/:id', page: <TeacherDetail />, roles: [...SCHOOL_VIEW, 'HR'] },
   { path: '/classes', page: <ClassList />, roles: SCHOOL_VIEW },
   { path: '/classes/new', page: <ClassForm />, roles: ADMIN },
   { path: '/classes/edit/:id', page: <ClassForm />, roles: ADMIN },
@@ -197,6 +203,9 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/admin/reports', page: <AdminReports />, roles: SCHOOL_VIEW },
   { path: '/admin/calendar', page: <AdminCalendar />, roles: ADMIN },
   { path: '/admin/approvals', page: <AdminApprovals />, roles: ADMIN },
+  { path: '/staff/leave', page: <StaffLeave />, roles: [...SCHOOL_VIEW, 'HR'] },
+  { path: '/payroll', page: <Payroll />, roles: [...ADMIN, 'HR'] },
+  { path: '/payroll/:month/:teacherId', page: <PayslipPage />, roles: [...ADMIN, 'HR'] },
   { path: '/admin/users', page: <UserAccounts />, roles: ADMIN },
   { path: '/admin/custom-fields', page: <CustomFieldsManagement />, roles: ADMIN },
   { path: '/admin/schools', page: <Schools />, roles: ['SUPER_ADMIN'] },
@@ -228,6 +237,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/teacher/students', page: <TeacherStudents />, roles: TEACHER },
   { path: '/teacher/meetings', page: <Meetings />, roles: TEACHER },
   { path: '/teacher/gate-passes', page: <TeacherGatePasses />, roles: TEACHER },
+  { path: '/teacher/salary', page: <TeacherSalary />, roles: TEACHER },
   { path: '/teacher/approvals', page: <TeacherApprovals />, roles: TEACHER },
 
   { path: '/student/assignments', page: <StudentAssignments />, roles: STUDENT },

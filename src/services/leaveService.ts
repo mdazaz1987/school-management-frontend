@@ -23,6 +23,23 @@ export interface Leave extends LeaveRequest {
   teacherComments?: string;
   principalComments?: string;
   adminComments?: string;
+  /** Set when the office decided otherwise than usual; see {@link withPay}. */
+  paid?: boolean | null;
+}
+
+/** Leave of a teacher that costs no salary. Other leave is without pay unless the office says it is paid. */
+export const withPay = (l: Leave) => l.paid ?? l.leaveType !== 'OTHER';
+
+/** One teacher in the leave register, in days of this academic year. */
+export interface LeaveRegisterLine {
+  teacherId: string;
+  teacherName: string;
+  employeeId?: string;
+  privilege: number;
+  sick: number;
+  other: number;
+  unpaid: number;
+  waiting: number;
 }
 
 export interface LeaveBalances {
@@ -30,6 +47,7 @@ export interface LeaveBalances {
   allowedSick: number;
   usedPrivilege: number;
   usedSick: number;
+  unpaid: number;
 }
 
 /** Someone who decides on requests: what waits for them, yes and no. */
@@ -62,8 +80,10 @@ export const leaveService = {
   /** Leave of teachers, decided by the principal. */
   principal: approver('/principal/teacher/leave'),
   adminStudents: approver('/admin/leave'),
+  register: () => apiService.get<LeaveRegisterLine[]>('/admin/teacher/leave/register'),
   adminTeachers: {
     ...approver('/admin/teacher/leave'),
+    setPaid: (id: string, paid: boolean) => apiService.put<Leave>(`/admin/teacher/leave/${id}/with-pay`, { paid }),
     all: (status?: string) => apiService.get<Leave[]>('/admin/teacher/leave', status ? { status } : undefined),
   },
 };

@@ -8,11 +8,12 @@ export type SidebarEntry = SidebarItem | SidebarGroup;
 export const isGroup = (entry: SidebarEntry): entry is SidebarGroup => 'items' in entry;
 
 /** Which menu a person sees when they have several roles: the one with the most rights. */
-export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'STUDENT' | 'PARENT' | null {
+export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'HR' | 'STUDENT' | 'PARENT' | null {
   if (roles.some((r) => r === 'SUPER_ADMIN' || r === 'SCHOOL_ADMIN' || r === 'ADMIN')) return 'ADMIN';
   if (roles.includes('TEACHER')) return 'TEACHER';
   if (roles.includes('ACCOUNTANT')) return 'ACCOUNTANT';
   if (roles.includes('RECEPTIONIST')) return 'RECEPTIONIST';
+  if (roles.includes('HR')) return 'HR';
   if (roles.includes('STUDENT')) return 'STUDENT';
   if (roles.includes('PARENT')) return 'PARENT';
   return null;
@@ -23,11 +24,16 @@ const notifications: SidebarItem = { path: '/notifications', label: 'nav.notific
 const holidays: SidebarItem = { path: '/holidays', label: 'nav.holidays', icon: 'bi-calendar-event' };
 const gallery: SidebarItem = { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' };
 
+const staffLeave: SidebarItem = { path: '/staff/leave', label: 'Leave of teachers', icon: 'bi-calendar2-x' };
+const salaries: SidebarItem = { path: '/payroll', label: 'Salaries', icon: 'bi-wallet2' };
+
 const admin: SidebarEntry[] = [
   dashboard,
   { label: 'People', icon: 'bi-people', items: [
     { path: '/students', label: 'nav.students', icon: 'bi-people' },
     { path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' },
+    staffLeave,
+    salaries,
     { path: '/hostels', label: 'Hostel', icon: 'bi-house-door' },
     { path: '/transport', label: 'Transport', icon: 'bi-bus-front' },
     { path: '/admin/users', label: 'User Accounts', icon: 'bi-person-gear' },
@@ -83,6 +89,7 @@ const teacher: SidebarEntry[] = [
     { path: '/teacher/meetings', label: 'Parent-teacher meetings', icon: 'bi-calendar-heart' },
     { path: '/teacher/gate-passes', label: 'Gate passes', icon: 'bi-box-arrow-right' },
   ] },
+  { path: '/teacher/salary', label: 'My salary', icon: 'bi-wallet2' },
   { label: 'Notices and events', icon: 'bi-megaphone', items: [notifications, holidays, gallery] },
 ];
 
@@ -90,6 +97,7 @@ const teacher: SidebarEntry[] = [
 const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', items: [
   { path: '/students', label: 'nav.students', icon: 'bi-people' },
   { path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' },
+  staffLeave,
   { path: '/classes', label: 'nav.classes', icon: 'bi-door-open' },
   { path: '/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
   { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
@@ -99,10 +107,11 @@ const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', it
   { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
 ] };
 
-/** The accountant and the receptionist: only their own work. One person may do both. */
+/** The accountant, the receptionist and HR: only their own work. One person may do several of these. */
 const deskWork = (roles: UserRole[]): SidebarEntry[] => [
   ...(roles.includes('ACCOUNTANT') ? [{ path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' }] : []),
   ...(roles.includes('RECEPTIONIST') ? [{ path: '/students', label: 'nav.students', icon: 'bi-people' }] : []),
+  ...(roles.includes('HR') ? [{ path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' }, staffLeave, salaries] : []),
   notifications,
   holidays,
 ];
@@ -165,6 +174,7 @@ function menuOf(roles: UserRole[]): SidebarEntry[] {
       ];
     case 'ACCOUNTANT':
     case 'RECEPTIONIST':
+    case 'HR':
       return roles.includes('PARENT') ? [...deskWork(roles), children] : deskWork(roles);
     case 'STUDENT':
       return student;
