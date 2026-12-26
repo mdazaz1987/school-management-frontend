@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Col, ListGroup, Row, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { BirthdayCard } from '../components/BirthdayCard';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { LeaveDialog, TEACHER_LEAVE_TYPES } from '../components/LeaveDialog';
 import { LeaveTable } from '../components/LeaveTable';
@@ -105,6 +106,7 @@ export const TeacherDashboard: React.FC = () => {
         </Col>
         <Col lg={6}><CalendarWidget /></Col>
       </Row>
+      <BirthdayCard schoolId={user?.schoolId} />
       <Card className="border-0 shadow-sm mb-4">
         <Card.Header className="bg-white d-flex justify-content-between align-items-center">
           <h5 className="mb-0">{t('Recently handed in')}</h5>

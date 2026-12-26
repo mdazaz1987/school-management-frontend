@@ -47,6 +47,13 @@ export function formatMonth(value: string): string {
   return parseDate(`${value}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) || value;
 }
 
+/** The day that many days after "2025-06-01". */
+export function addDays(day: string, days: number): string {
+  const date = parseDate(day)!;
+  date.setDate(date.getDate() + days);
+  return isoDay(date);
+}
+
 /** "09:30:00" as "09:30". */
 export function shortTime(value?: string | null): string {
   return value ? value.slice(0, 5) : '';

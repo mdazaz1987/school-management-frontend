@@ -2,6 +2,7 @@ import React from 'react';
 import { Badge, Button, Card, Col, ListGroup, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarWidget } from '../components/CalendarWidget';
+import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
@@ -20,11 +21,12 @@ export const ParentDashboard: React.FC = () => {
   const { money, rules } = useSchool();
   const navigate = useNavigate();
   const { data, loading, error } = useLoad(async () => {
-    const [dashboard, news] = await Promise.all([
+    const [dashboard, news, children] = await Promise.all([
       parentService.getDashboard(),
       notificationService.getMyNotifications().catch(() => []),
+      parentService.getMyChildren().catch(() => []),
     ]);
-    return { dashboard, news };
+    return { dashboard, news, classOf: new Map(children.map((c) => [c.id, c.classId])) };
   }, [user?.id]);
 
   const fact = (label: string, value: React.ReactNode, path: string, warn = false) => (
@@ -71,6 +73,9 @@ export const ParentDashboard: React.FC = () => {
           </Col>
         ))}
       </Row>
+      {data?.dashboard.children.map((c) => (
+        <HomeworkCard key={c.studentId} classId={data.classOf.get(c.studentId)} to={`/parent/diary?child=${c.studentId}`} title={data.dashboard.children.length > 1 ? c.studentName : undefined} />
+      ))}
       <Row className="g-3">
         <Col lg={7}>
           <Card className="border-0 shadow-sm h-100">

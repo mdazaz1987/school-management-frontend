@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { CalendarBadge } from '../components/CalendarParts';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
 import { leaveDays } from '../components/LeaveTable';
@@ -10,7 +11,10 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
-import { CalendarEvent, CalendarEventInput, calendarService, isFromSettings } from '../services/calendarService';
+import { CalendarEntry, CalendarEvent, CalendarEventInput, calendarService, isFromSettings } from '../services/calendarService';
+
+/** Exams are listed here, but changed on their own page. */
+const isOwn = (x: CalendarEntry): x is CalendarEvent => x.type !== 'EXAM';
 
 type Draft = CalendarEventInput & { id?: string };
 
@@ -21,7 +25,7 @@ export const AdminCalendar: React.FC = () => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
   const [formError, setFormError] = useState('');
-  const { data, loading, error, setError, reload } = useLoad(() => calendarService.list(), [user?.schoolId]);
+  const { data, loading, error, setError, reload } = useLoad(() => calendarService.all(true), [user?.schoolId]);
   const { input, select } = useFields(draft || ({} as Draft), (part) => setDraft((d) => d && { ...d, ...part }));
 
   const edit = (d: Draft) => {
@@ -56,7 +60,7 @@ export const AdminCalendar: React.FC = () => {
 
   return (
     <Page
-      title={t('Holidays and events')}
+      title={t('School calendar')}
       subtitle={t('Attendance is not taken on holidays.')}
       actions={<Button onClick={() => edit({ title: '', type: 'HOLIDAY', startDate: today })}><i className="bi bi-plus-lg me-2"></i>{t('Add')}</Button>}
       error={error}
@@ -72,9 +76,9 @@ export const AdminCalendar: React.FC = () => {
                 <tr key={x.id} className={(x.endDate || x.startDate) < today ? 'opacity-50' : ''}>
                   <td><strong>{x.title}</strong>{x.description && <div className="small text-muted">{x.description}</div>}</td>
                   <td>{leaveDays({ startDate: x.startDate, endDate: x.endDate || x.startDate })}</td>
-                  <td><Badge bg={x.type === 'HOLIDAY' ? 'success' : 'info'}>{t(x.type === 'HOLIDAY' ? 'Holiday' : 'Event')}</Badge></td>
+                  <td><CalendarBadge type={x.type} /></td>
                   <td className="text-end text-nowrap">
-                    {isFromSettings(x) ? <Link to="/settings?tab=days">{t('Change in Settings')}</Link> : (
+                    {!isOwn(x) ? <Link to="/exams">{t('Exams')}</Link> : isFromSettings(x) ? <Link to="/settings?tab=days">{t('Change in Settings')}</Link> : (
                       <>
                         <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => edit(x)}><i className="bi bi-pencil"></i></Button>
                         <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(x)}><i className="bi bi-trash"></i></Button>

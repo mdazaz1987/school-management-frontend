@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Modal, ProgressBar, Row, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -12,6 +12,8 @@ import { Empty, Loading, StatCard } from './Page';
 import { StatusBadge } from './StatusBadge';
 
 const STATUSES: Attendance['status'][] = ['PRESENT', 'ABSENT', 'LATE', 'HALF_DAY', 'EXCUSED'];
+
+const monthName = (month: string) => parseDate(`${month}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
 /** Attendance of one student, with asking for a correction. Used by the student and by the parents. */
 export const AttendanceView: React.FC<{ studentId: string; readOnly?: boolean }> = ({ studentId, readOnly }) => {
@@ -69,6 +71,35 @@ export const AttendanceView: React.FC<{ studentId: string; readOnly?: boolean }>
         <Col sm={6} lg={3}><StatCard label={t('Late')} value={s?.lateDays ?? '-'} icon="bi-clock" color="warning" /></Col>
       </Row>
       {low && <Alert variant="warning">{t('Attendance is below the {min} the school asks for.', { min: formatPercent(min) })}</Alert>}
+
+      {!!s?.months?.length && (
+        <Card className="border-0 shadow-sm mb-4">
+          <Card.Header className="bg-white"><h5 className="mb-0">{t('Month by month')}</h5></Card.Header>
+          <Table responsive hover className="mb-0 align-middle">
+            <thead>
+              <tr>
+                <th>{t('Month')}</th><th style={{ minWidth: 110 }}>{t('Attendance')}</th><th className="text-end">{t('School days')}</th><th className="text-end">{t('Present')}</th><th className="text-end">{t('Absent')}</th>
+                <th className="text-end">{t('Late')}</th><th className="text-end">{t('Half Day')}</th><th className="text-end">{t('Excused')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.months.map((x) => {
+                const below = x.attendancePercentage != null && min != null && x.attendancePercentage < min;
+                return (
+                  <tr key={x.month} className={x.month === month ? 'table-active' : ''}>
+                    <td><Button variant="link" className="p-0 text-nowrap" onClick={() => setMonth(x.month)}>{monthName(x.month)}</Button></td>
+                    <td>
+                      <div className={below ? 'text-danger fw-bold' : ''}>{formatPercent(x.attendancePercentage)}</div>
+                      {x.attendancePercentage != null && <ProgressBar style={{ height: 6 }} now={x.attendancePercentage} variant={below ? 'danger' : 'success'} aria-hidden />}
+                    </td>
+                    {[x.totalDays, x.presentDays, x.absentDays, x.lateDays, x.halfDays, x.excusedDays].map((n, i) => <td key={i} className="text-end">{n}</td>)}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </Card>
+      )}
 
       <Card className="border-0 shadow-sm mb-4">
         <Card.Header className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
