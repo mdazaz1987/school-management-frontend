@@ -5,14 +5,14 @@ import { useSchool } from '../contexts/SchoolContext';
 import { errorText } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
-import { formatDate, readable } from '../utils/format';
+import { formatDate, formatMonth, readable } from '../utils/format';
 
 /** Records money the office received for a fee, all of it or a part. */
 export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPaid: (fee: Fee) => void }> = ({ fee, onHide, onPaid }) => {
   const { t } = useLang();
-  const { rules, money } = useSchool();
+  const { rules, money, today } = useSchool();
   const methods = rules?.paymentMethods || [];
-  const [what, setWhat] = useState<'next' | 'all' | 'other'>('other');
+  const [what, setWhat] = useState<'next' | 'due' | 'all' | 'other'>('other');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
   const [reference, setReference] = useState('');
@@ -28,6 +28,9 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
   }, [fee]);
 
+  /** Several parts whose day has come */
+  const late = (f: Fee) => Math.round(f.instalments.filter((p) => p.dueDate <= today).reduce((sum, p) => sum + p.amount - p.paid, 0) * 100) / 100;
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fee) return;
@@ -35,7 +38,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
     try {
       onPaid(await feeService.pay(fee.id, {
-        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined }));
+        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -55,8 +58,14 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
               <div className="mb-3">
                 <Form.Check
                   type="radio" name="pay-what" id="pay-next" checked={what === 'next'} onChange={() => setWhat('next')}
-                  label={<>{t('The next part')}: <strong>{money(fee.nextAmount)}</strong> ({formatDate(fee.dueDate)})</>}
+                  label={<>{fee.monthlyAmount ? formatMonth(fee.dueDate) : t('The next part')}: <strong>{money(fee.nextAmount)}</strong> ({formatDate(fee.dueDate)})</>}
                 />
+                {late(fee) > fee.nextAmount && late(fee) < fee.balance && (
+                  <Form.Check
+                    type="radio" name="pay-what" id="pay-due" checked={what === 'due'} onChange={() => setWhat('due')}
+                    label={<>{t('All that is due up to today')}: <strong>{money(late(fee))}</strong></>}
+                  />
+                )}
                 <Form.Check
                   type="radio" name="pay-what" id="pay-all" checked={what === 'all'} onChange={() => setWhat('all')}
                   label={<>{t('All at once')}: <strong>{money(fee.balance - fee.fullPaymentDiscount)}</strong>{fee.fullPaymentDiscount > 0 && <span className="text-success"> ({t('Discount')} {money(fee.fullPaymentDiscount)})</span>}</>}

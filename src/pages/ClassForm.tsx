@@ -12,6 +12,7 @@ import { classService } from '../services/classService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
 import { SchoolClass } from '../types';
+import { isMonthly } from '../utils/feePlan';
 import { classLabel, fullName } from '../utils/format';
 
 const FEE_PERIODS = [{ value: 'ANNUAL', label: 'Annual' }, { value: 'TERM', label: 'Term' }, { value: 'MONTHLY', label: 'Monthly' }];
@@ -34,6 +35,10 @@ export const ClassForm: React.FC = () => {
     ]);
     return { subjects: subjects.filter((s) => s.isActive), teachers, cls };
   }, [id, user?.schoolId]);
+
+  // A new class is paid as Settings say
+  const monthlyFees = isMonthly(rules, 'TUITION');
+  useEffect(() => { if (!id && monthlyFees) setForm((f) => ({ ...f, feesType: 'MONTHLY' })); }, [id, monthlyFees]);
 
   useEffect(() => {
     if (!data?.cls) return;

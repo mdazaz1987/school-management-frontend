@@ -86,12 +86,20 @@ export const FacilityChooser: React.FC<{
           {hostel?.rules && <Col xs={12} className="small text-muted mb-3"><strong>{t('Rules of the hostel')}</strong><div style={{ whiteSpace: 'pre-wrap' }}>{hostel.rules}</div></Col>}
         </Row>
       )}
+      {kind === 'transport' && !!rules?.transportCharges.length && (
+        <div className="small text-muted mb-2">
+          {rules.transportCharges.map((c, i) => (
+            <React.Fragment key={c.upToKm}>{i > 0 && ' • '}<span className={c === charge ? 'fw-bold text-body' : ''}>{t('Up to {km} km: {amount}', { km: c.upToKm, amount: money(c.yearlyFee) })}</span></React.Fragment>
+          ))}
+        </div>
+      )}
       {kind === 'transport' && (
         <Row>
           <Col md={4}>
             <Form.Group className="mb-3" controlId="transportKm">
               <Form.Label>{t('Distance from the school (km)')} <span className="text-danger">*</span></Form.Label>
               <Form.Control required type="number" min={0.1} step={0.1} value={value.transportKm || ''} onChange={(e) => change({ transportKm: Number(e.target.value) || 0 })} />
+              {!!charge && <Form.Text>{t('Charge used: up to {km} km', { km: charge.upToKm })}</Form.Text>}
               {!!value.transportKm && !charge && <Form.Text className="text-danger">{t('No transport charge is set for this distance. Add it on the Transport page.')}</Form.Text>}
             </Form.Group>
           </Col>
@@ -105,19 +113,19 @@ export const FacilityChooser: React.FC<{
       )}
       {kind !== 'own' && yearly !== undefined && (
         <Alert variant="light" className="border mb-0">
-          <div>{t('Fee for the academic year')}: <strong>{money(value.amount ?? yearly)}</strong></div>
-          {plan && plan.instalments > 1 && (
+          <div>{t(plan?.monthly ? 'Fee per month' : 'Fee for the academic year')}: <strong>{money(value.amount ?? yearly)}</strong></div>
+          {plan && (plan.monthly || plan.instalments > 1) && (
             <div className="small text-muted">
-              {t('Paid in {count} parts, or all at once', { count: plan.instalments })}
+              {plan.monthly ? t('For every month to the end of the academic year, or all at once') : t('Paid in {count} parts, or all at once', { count: plan.instalments })}
               {plan.fullPaymentDiscount > 0 && ` (${t('{percent}% less', { percent: plan.fullPaymentDiscount })})`}
             </div>
           )}
           <div className="small text-muted">{t('It is added to the fees of the student when you save.')}</div>
           {office && (
             <Form.Group className="mt-2" controlId="facilityAmount" style={{ maxWidth: 320 }}>
-              <Form.Label className="small mb-1">{t('Another amount for this student')}</Form.Label>
+              <Form.Label className="small mb-1">{t(plan?.monthly ? 'Another amount per month for this student' : 'Another amount for this student')}</Form.Label>
               <Form.Control type="number" min={0} step={0.01} value={value.amount ?? ''} onChange={(e) => change({ amount: e.target.value === '' ? undefined : Number(e.target.value) })} />
-              <Form.Text>{t('For example when the student joins in the middle of the year.')}</Form.Text>
+              {!plan?.monthly && <Form.Text>{t('For example when the student joins in the middle of the year.')}</Form.Text>}
             </Form.Group>
           )}
         </Alert>

@@ -12,6 +12,7 @@ import { useLoad } from '../../hooks/useLoad';
 import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
 import { CertificateTemplate, FeePlan, School, SchoolConfiguration, SchoolRules } from '../../types';
+import { isMonthly } from '../../utils/feePlan';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
 import { FeatureSettings } from './FeatureSettings';
@@ -230,6 +231,10 @@ const Days: React.FC<PartProps> = (props) => {
 
 const PLAN_LABELS: Record<string, string> = { TUITION: 'Tuition', ADMISSION: 'Admission', HOSTEL: 'Hostel', TRANSPORT: 'Transport', OTHER: 'All other fees' };
 
+/** What schools charge by the month; every other fee can still be made monthly when it is added. */
+const MONTHLY_KINDS = ['TUITION', 'HOSTEL', 'TRANSPORT'];
+const hasParts = (p: FeePlan) => p.monthly || p.instalments > 1;
+
 const Fees: React.FC<PartProps> = (props) => {
   const { t } = useLang();
   const [plans, setPlans] = useState(props.rules.feePlans);
@@ -283,21 +288,34 @@ const Fees: React.FC<PartProps> = (props) => {
         </Row>
       </Section>
       <Section title="Instalments and discount" hint="Used for new fees. The parts are spread evenly over the academic year.">
-        <Table responsive className="align-middle mb-2" style={{ maxWidth: 640 }}>
-          <thead><tr><th>{t('Fee')}</th><th>{t('Number of parts')}</th><th>{t('Discount for paying all at once (%)')}</th></tr></thead>
+        <Table responsive className="align-middle mb-2" style={{ maxWidth: 760 }}>
+          <thead><tr><th>{t('Fee')}</th><th>{t('Charged')}</th><th>{t('Number of parts')}</th><th>{t('Discount for paying all at once (%)')}</th></tr></thead>
           <tbody>
             {shownPlans.map((p) => {
               const label = t(PLAN_LABELS[p.feeType] || p.feeType);
               return (
                 <tr key={p.feeType}>
                   <td>{label}</td>
-                  <td><Form.Control required type="number" min={1} max={12} aria-label={`${label}: ${t('Number of parts')}`} value={p.instalments || ''} onChange={(e) => plan(p.feeType, { instalments: Number(e.target.value) })} /></td>
-                  <td><Form.Control type="number" min={0} max={100} step="any" disabled={p.instalments < 2} aria-label={`${label}: ${t('Discount for paying all at once (%)')}`} value={p.instalments < 2 ? '' : p.fullPaymentDiscount || ''} placeholder="0" onChange={(e) => plan(p.feeType, { fullPaymentDiscount: Number(e.target.value) })} /></td>
+                  <td>
+                    {MONTHLY_KINDS.includes(p.feeType) ? (
+                      <Form.Select style={{ minWidth: 140 }} aria-label={`${label}: ${t('Charged')}`} value={p.monthly ? 'month' : 'year'} onChange={(e) => plan(p.feeType, { monthly: e.target.value === 'month' })}>
+                        <option value="year">{t('For the year')}</option>
+                        <option value="month">{t('Every month')}</option>
+                      </Form.Select>
+                    ) : t('Once')}
+                  </td>
+                  <td>{p.monthly ? <span className="text-muted">{t('One for each month')}</span> : <Form.Control required type="number" min={1} max={12} aria-label={`${label}: ${t('Number of parts')}`} value={p.instalments || ''} onChange={(e) => plan(p.feeType, { instalments: Number(e.target.value) })} />}</td>
+                  <td><Form.Control type="number" min={0} max={100} step="any" disabled={!hasParts(p)} aria-label={`${label}: ${t('Discount for paying all at once (%)')}`} value={!hasParts(p) ? '' : p.fullPaymentDiscount || ''} placeholder="0" onChange={(e) => plan(p.feeType, { fullPaymentDiscount: Number(e.target.value) })} /></td>
                 </tr>
               );
             })}
           </tbody>
         </Table>
+        {shownPlans.filter((p) => ['HOSTEL', 'TRANSPORT'].includes(p.feeType) && !!p.monthly !== isMonthly(props.rules, p.feeType)).map((p) => (
+          <Alert key={p.feeType} variant="warning" className="py-2">
+            {t(p.monthly ? 'The amounts on the {page} page will count for a month. Check them after you save.' : 'The amounts on the {page} page will count for a year. Check them after you save.', { page: t(PLAN_LABELS[p.feeType]) })}
+          </Alert>
+        ))}
         <p className="small text-muted mb-0">{t('The discount is given when a fee with several parts is paid at once by the day its first part is due. The app takes it off by itself.')}</p>
       </Section>
       <Section title="Admission fee" hint="These items are suggested when a new student is entered.">

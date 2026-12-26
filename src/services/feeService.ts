@@ -50,6 +50,7 @@ const toPayload = (data: Partial<Fee>) => ({
   academicYear: data.academicYear,
   feeItems: data.feeItems,
   instalmentDates: data.instalmentDates,
+  monthlyAmount: data.monthlyAmount ?? undefined,
   remarks: data.discountReason,
   status: data.status,
 });
@@ -64,6 +65,9 @@ export const feeService = {
   /** The days on which the parts of a fee would be due, spread over what is left of the year. */
   instalmentDates: (first: string, count: number, academicYear?: string) =>
     apiService.get<string[]>('/fees/instalment-dates', { first, count, academicYear }),
+  /** Every month from the first day to the end of the academic year. */
+  monthlyDates: (first: string, academicYear?: string) =>
+    apiService.get<string[]>('/fees/instalment-dates', { first, academicYear, monthly: true }),
   options: () => apiService.get<FeeOptions>('/fees/options'),
   list: (params?: { classId?: string; status?: string }) => list('/fees', params),
   listByStudent: (studentId: string, params?: { status?: string; academicYear?: string }) =>

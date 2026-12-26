@@ -11,7 +11,8 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee, FeeStudent } from '../types';
-import { classLabel, readable } from '../utils/format';
+import { isMonthly } from '../utils/feePlan';
+import { classLabel, formatMonth, readable } from '../utils/format';
 
 const TYPES = ['TUITION', 'ADMISSION', 'EXAMINATION', 'TRANSPORT', 'LIBRARY', 'LABORATORY', 'SPORTS', 'HOSTEL', 'OTHER'];
 
@@ -28,6 +29,7 @@ export const FeeForm: React.FC = () => {
   const [target, setTarget] = useState('student');
   const [student, setStudent] = useState<FeeStudent | null>(null);
   const [parts, setParts] = useState<number>();
+  const [byMonth, setByMonth] = useState<boolean>();
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
   const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
@@ -40,33 +42,51 @@ export const FeeForm: React.FC = () => {
   useEffect(() => {
     if (!data) return;
     if (data.fee) {
-      setForm({ ...data.fee, dueDate: data.fee.dueDate?.slice(0, 10) });
+      setForm({ ...data.fee, amount: data.fee.monthlyAmount ?? data.fee.amount, dueDate: data.fee.dueDate?.slice(0, 10) });
       setStudent(data.student);
     } else {
       setForm((f) => ({ academicYear: data.options.academicYear, ...f }));
     }
   }, [data]);
 
-  // Several parts: the days come from the server and can be changed here
+  // Several parts or months: the days come from the server and can be changed here
+  const chosenClass = data?.classes.find((c) => c.id === (target === 'class' ? form.classId : student?.classId));
+  const classMonthly = form.feeType === 'TUITION' && !!chosenClass?.fees && chosenClass.feesType === 'MONTHLY';
+  const saved = data?.fee;
+  const monthly = byMonth ?? (id ? !!saved?.monthlyAmount : classMonthly || isMonthly(rules, form.feeType));
+  const savedDays = monthly === !!saved?.monthlyAmount ? saved?.instalmentDates : undefined;
   const plans = rules?.feePlans;
   const plan = plans?.find((p) => p.feeType === form.feeType) || plans?.find((p) => p.feeType === 'OTHER');
-  const count = parts ?? (id ? data?.fee?.instalmentDates?.length || 1 : plan?.instalments || 1);
   const { dueDate, academicYear } = form;
-  const [days, setDays] = useState<string[]>([]);
+  const [allDays, setAllDays] = useState<string[]>([]);
+  const count = parts ?? (savedDays?.length || (monthly ? allDays.length : id ? 1 : plan?.instalments || 1));
+  const days = allDays.slice(0, count);
   // On an existing fee the days stay until the number of parts is changed
-  const spread = count > 1 && !(id && parts === undefined);
+  const keepsDays = !!savedDays?.length && (monthly || parts === undefined);
+  const spread = (monthly || count > 1) && !keepsDays;
+  const first = keepsDays ? savedDays![0].slice(0, 10) : dueDate;
+  const wanted = monthly ? 0 : count; // the months are all fetched at once
   useEffect(() => {
-    if (!spread || !dueDate) return;
-    let current = true;
-    feeService.instalmentDates(dueDate, count, academicYear).then((d) => { if (current) setDays(d); }).catch((e) => { if (current) setSaveError(errorText(e)); });
-    return () => { current = false; };
-  }, [spread, dueDate, count, academicYear]);
-  useEffect(() => { if (data?.fee?.instalmentDates) setDays(data.fee.instalmentDates.map((d) => d.slice(0, 10))); }, [data]);
-  const total = (form.amount || 0) - (form.discountAmount || 0);
+    const kept = keepsDays ? savedDays!.map((d) => d.slice(0, 10)) : [];
+    if (keepsDays && !monthly) setAllDays(kept);
+    else if (first && (monthly || wanted > 1)) {
+      let current = true;
+      (monthly ? feeService.monthlyDates(first, academicYear) : feeService.instalmentDates(first, wanted, academicYear))
+        .then((d) => { if (current) setAllDays([...kept, ...d.slice(kept.length)]); })
+        .catch((e) => { if (current) setSaveError(errorText(e)); });
+      return () => { current = false; };
+    }
+    return undefined;
+  }, [keepsDays, savedDays, monthly, first, wanted, academicYear]);
+  const samePrice = form.amount === saved?.monthlyAmount;
+  /** Paid months keep their price; so do all others until the price is changed. */
+  const monthPrice = (i: number) => (savedDays && saved?.monthAmounts && i < saved.monthAmounts.length && (samePrice || saved.instalments[i]?.paid > 0) ? saved.monthAmounts[i] : form.amount || 0);
+  const gross = monthly ? days.reduce((sum, _, i) => sum + monthPrice(i), 0) : form.amount || 0;
+  const total = gross - (form.discountAmount || 0);
+  const partAmount = (i: number) => (monthly ? monthPrice(i) : i ? Math.floor(total / days.length) : total - Math.floor(total / days.length) * (days.length - 1));
 
   // The usual fee of the class is a suggestion for tuition only
-  const chosenClass = data?.classes.find((c) => c.id === (target === 'class' ? form.classId : student?.classId));
-  const suggestion = !id && form.feeType === 'TUITION' && !form.amount && chosenClass?.fees;
+  const suggestion = !id && form.feeType === 'TUITION' && !form.amount && monthly === classMonthly && chosenClass?.fees;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,13 +94,19 @@ export const FeeForm: React.FC = () => {
       setSaveError(t('Choose a student first.'));
       return;
     }
+    if (monthly && !days.length) {
+      setSaveError(t('Choose the day of the first month.'));
+      return;
+    }
     setSaveError('');
     setSaving(t('Saving...'));
-    const sent = { ...form, instalmentDates: count > 1 ? days : dueDate ? [dueDate] : undefined };
+    const sent = monthly
+      ? { ...form, monthlyAmount: form.amount, amount: gross, instalmentDates: days, feeItems: undefined }
+      : { ...form, monthlyAmount: undefined, instalmentDates: count > 1 ? days : dueDate ? [dueDate] : undefined };
     try {
       if (id) {
         // The items no longer add up when the amount was changed
-        await feeService.update(id, form.amount === data?.fee?.amount ? sent : { ...sent, feeItems: undefined });
+        await feeService.update(id, !monthly && form.amount === data?.fee?.amount ? sent : { ...sent, feeItems: undefined });
       } else if (target === 'student') {
         await feeService.create({ ...sent, studentId: student!.id, classId: student!.classId });
       } else {
@@ -133,26 +159,35 @@ export const FeeForm: React.FC = () => {
             <Row>
               {select('feeType', 'Type', TYPES.map((x) => ({ value: x, label: readable(x) })), { md: 4 })}
               {input('feeDescription', 'Description', { md: 8 })}
-              {input('amount', 'Amount', { md: 4, type: 'number', min: 0, step: 0.01, required: true, hint: data.fee?.feeItems?.length ? 'This fee has items. A new amount replaces them.' : undefined })}
-              {office && input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: form.amount, step: 0.01 })}
+              <Col md={4}>
+                <Form.Group className="mb-3" controlId="charged">
+                  <Form.Label>{t('Charged')}</Form.Label>
+                  <Form.Select value={monthly ? 'month' : 'once'} onChange={(e) => { setByMonth(e.target.value === 'month'); setParts(undefined); }}>
+                    <option value="once">{t('Once, or in parts')}</option>
+                    <option value="month">{t('Every month')}</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              {input('amount', monthly ? 'Amount per month' : 'Amount', { md: 4, type: 'number', min: 0, step: 0.01, required: true, hint: data.fee?.feeItems?.length ? 'This fee has items. A new amount replaces them.' : undefined })}
+              {office && input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: gross, step: 0.01 })}
               {office && input('discountReason', 'Remarks', { md: 4 })}
-              {!(id && count > 1 && !spread) && input('dueDate', count > 1 ? 'First part due on' : 'Due date', { md: 4, type: 'date', required: true })}
+              {!keepsDays && input('dueDate', monthly ? 'First month due on' : count > 1 ? 'First part due on' : 'Due date', { md: 4, type: 'date', required: true })}
               <Col md={4}>
                 <Form.Group className="mb-3" controlId="parts">
-                  <Form.Label>{t('Number of parts')}</Form.Label>
-                  <Form.Control type="number" required min={1} max={12} value={count || ''} onChange={(e) => setParts(Math.min(12, Number(e.target.value)))} />
-                  <Form.Text className="text-muted">{t('1 means all of it is due at once.')}</Form.Text>
+                  <Form.Label>{t(monthly ? 'Number of months' : 'Number of parts')}</Form.Label>
+                  <Form.Control type="number" required min={1} max={monthly ? allDays.length || 12 : 12} value={count || ''} onChange={(e) => setParts(Math.min(12, Number(e.target.value)))} />
+                  <Form.Text className="text-muted">{t(monthly ? 'To the end of the academic year, unless you change it.' : '1 means all of it is due at once.')}</Form.Text>
                 </Form.Group>
               </Col>
               {terms.length ? select('term', 'Term', terms, { md: 4, empty: 'None' }) : input('term', 'Term', { md: 4 })}
               {input('academicYear', 'Academic year', { md: 4 })}
             </Row>
-            {count > 1 && days.length > 0 && (
+            {(monthly || count > 1) && days.length > 0 && (
               <Row className="g-2 mb-3">
                 {days.map((day, i) => (
                   <Col key={i} xs={6} md={3}>
-                    <Form.Label className="small mb-1" htmlFor={`part-${i}`}>{t('Part {number}', { number: i + 1 })}: {money(i ? Math.floor(total / days.length) : total - Math.floor(total / days.length) * (days.length - 1))}</Form.Label>
-                    <Form.Control id={`part-${i}`} type="date" required value={day} disabled={spread && i === 0} onChange={(e) => setDays(days.map((d, n) => (n === i ? e.target.value : d)))} />
+                    <Form.Label className="small mb-1" htmlFor={`part-${i}`}>{monthly ? formatMonth(day) : t('Part {number}', { number: i + 1 })}: {money(partAmount(i))}</Form.Label>
+                    <Form.Control id={`part-${i}`} type="date" required value={day} disabled={spread && i === 0} onChange={(e) => setAllDays(allDays.map((d, n) => (n === i ? e.target.value : d)))} />
                   </Col>
                 ))}
                 {!!plan?.fullPaymentDiscount && !id && <Col xs={12} className="small text-muted">{t('Paid all at once by the first day: {percent}% less', { percent: plan.fullPaymentDiscount })}</Col>}

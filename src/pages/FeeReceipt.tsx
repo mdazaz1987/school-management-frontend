@@ -9,7 +9,7 @@ import { resolveUrl } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee, FeePayer, FeePayment } from '../types';
 import { amountInWords } from '../utils/amountInWords';
-import { formatDate, fullName, readable } from '../utils/format';
+import { formatDate, formatMonth, fullName, readable } from '../utils/format';
 
 /** Every payment has a receipt of its own. Fees paid in older versions have no list of payments: they were paid in one go. */
 function paymentsOf(fee: Fee): FeePayment[] {
@@ -24,13 +24,20 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
   const a = school?.address;
   const { student } = payer;
   const name = [fee.feeDescription || t(readable(fee.feeType)), fee.term && `(${fee.term})`].filter(Boolean).join(' ');
+  // The months this payment was for: money fills them in their order
+  let before = -(paidSoFar - payment.amount);
+  const months = fee.monthlyAmount ? fee.instalments.filter((p) => {
+    const from = before;
+    before += p.amount;
+    return before > 0.004 && from < payment.amount - 0.004;
+  }).map((p) => formatMonth(p.dueDate)) : [];
   const whole = payment.amount === fee.netAmount;
   const rows: [string, number][] = whole
     ? [
       ...(fee.feeItems?.length ? fee.feeItems.map((i): [string, number] => [i.itemName, i.itemAmount]) : [[name, fee.amount] as [string, number]]),
       ...(fee.discountAmount ? [[t('Discount'), -fee.discountAmount] as [string, number]] : []),
     ]
-    : [[`${name} - ${t('part payment')}`, payment.amount]];
+    : [[`${name} - ${months.length ? Array.from(new Set([months[0], months[months.length - 1]])).join(' – ') : t('part payment')}`, payment.amount]];
   // The amounts include the tax; it is only shown separately
   const tax = rules?.gstin && rules.gstRate ? payment.amount - payment.amount / (1 + rules.gstRate) : 0;
   const details: [string, string | undefined][] = [

@@ -122,6 +122,8 @@ export interface FeePlan {
   feeType: string;
   instalments: number;
   fullPaymentDiscount: number;
+  /** Charged by the month, one part for each month; the number of parts is not used then. */
+  monthly?: boolean;
 }
 
 /** What a student uses besides the lessons: a bed in a hostel, or transport. */
@@ -561,6 +563,10 @@ export interface Fee {
   /** The parts it is paid in; one for a fee that is due at once. */
   instalments: { dueDate: string; amount: number; paid: number }[];
   instalmentDates?: string[];
+  /** What a month costs, for a fee that is charged by the month. */
+  monthlyAmount?: number | null;
+  /** The price of each of its months: it may change during the year. */
+  monthAmounts?: number[] | null;
   /** What is to be paid next. */
   nextAmount: number;
   /** What paying everything today saves. */
@@ -579,7 +585,7 @@ export interface Fee {
 /** What fee work needs to know about a student, and all an accountant sees of them. */
 export type FeeStudent = Pick<Student, 'id' | 'firstName' | 'lastName' | 'admissionNumber' | 'rollNumber' | 'classId' | 'className'>;
 
-export type FeeClass = Pick<SchoolClass, 'id' | 'className' | 'section' | 'isActive' | 'fees'> & { studentCount: number };
+export type FeeClass = Pick<SchoolClass, 'id' | 'className' | 'section' | 'isActive' | 'fees' | 'feesType'> & { studentCount: number };
 
 /** Who a receipt is for. */
 export interface FeePayer {
