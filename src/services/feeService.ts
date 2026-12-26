@@ -77,8 +77,11 @@ export const feeService = {
   update: async (id: string, data: Partial<Fee>) => normalizeFee(await apiService.put<any>(`/fees/${id}`, toPayload(data))),
   remove: (id: string) => apiService.delete<void>(`/fees/${id}`),
   /** Records money the office received. No amount means all that is still open; atOnce also takes off the discount for that. */
-  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean }) =>
+  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean; paidOn?: string }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/pay`, data)),
+  /** For a payment entered by mistake; it stays in the list with the reason. Only the school admin may do this. */
+  cancelPayment: async (id: string, data: { receiptNumber?: string; reason: string }) =>
+    normalizeFee(await apiService.post<any>(`/fees/${id}/cancel-payment`, data)),
   applyDiscount: async (id: string, data: { discount: number; reason?: string }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/discount`, data)),
   studentSummary: (studentId: string, params?: { academicYear?: string }) =>

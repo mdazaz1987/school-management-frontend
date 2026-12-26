@@ -476,6 +476,15 @@ code {
   margin: 6px 0 10px;
 }
 
+.receipt-cancelled {
+  border: 2px solid #b02a37;
+  color: #b02a37;
+  font-weight: 700;
+  text-align: center;
+  margin: 0 4px 10px;
+  padding: 4px;
+}
+
 .fee-receipt dl {
   display: grid;
   grid-template-columns: 1.2fr 1fr;

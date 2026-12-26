@@ -91,7 +91,9 @@ export const authService = {
   },
 
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await apiService.post('/auth/change-password', { currentPassword, newPassword });
+    const { accessToken } = await apiService.post<{ accessToken?: string }>('/auth/change-password', { currentPassword, newPassword });
+    // The new password ended every login of the account, this one too
+    if (accessToken) localStorage.setItem('token', accessToken);
   },
 
   async forgotPassword(email: string, schoolId?: string): Promise<{ message?: string }> {

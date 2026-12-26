@@ -558,6 +558,9 @@ export interface Exam {
   academicYear?: string;
   term?: string;
   isPublished: boolean;
+  /** Only when one exam is opened. */
+  mayMark?: boolean | null;
+  mayPublish?: boolean | null;
 }
 
 export interface ExamResult {
@@ -578,6 +581,10 @@ export interface FeePayment {
   transactionId?: string;
   receiptNumber?: string;
   date: string;
+  /** Set when it was entered by mistake: it does not count, but stays to be seen. */
+  cancelledOn?: string | null;
+  cancelReason?: string | null;
+  cancelledByName?: string | null;
 }
 
 export interface Fee {

@@ -16,6 +16,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('');
   const [reference, setReference] = useState('');
+  const [paidOn, setPaidOn] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -25,8 +26,9 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setAmount(String(fee.balance));
     setMethod('');
     setReference('');
+    setPaidOn(today);
     setError('');
-  }, [fee]);
+  }, [fee, today]);
 
   /** Several parts whose day has come */
   const late = (f: Fee) => Math.round(f.instalments.filter((p) => p.dueDate <= today).reduce((sum, p) => sum + p.amount - p.paid, 0) * 100) / 100;
@@ -38,7 +40,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
     try {
       onPaid(await feeService.pay(fee.id, {
-        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined }));
+        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined, paidOn: paidOn || undefined }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -77,6 +79,10 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
               <Form.Label>{t('Amount')}</Form.Label>
               <Form.Control type="number" required min={0.01} max={fee.balance} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Form.Group>}
+            <Form.Group className="mb-3" controlId="payDate">
+              <Form.Label>{t('Received on')}</Form.Label>
+              <Form.Control type="date" required max={today} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+            </Form.Group>
             <Form.Group className="mb-3" controlId="payMethod">
               <Form.Label>{t('Method')}</Form.Label>
               <Form.Select value={method || methods[0] || ''} onChange={(e) => setMethod(e.target.value)}>

@@ -48,7 +48,9 @@ export const AdminReports: React.FC = () => {
   const cards: [string, React.ReactNode, string][] = !result ? [] : report === 'class-stats' ? [
     ['Students', result.totalStudents, 'bi-people'],
     ['Attendance', formatPercent(result.attendancePercentage), 'bi-calendar-check'],
-    ['Average marks', formatPercent(result.avgScore), 'bi-award'],
+    ['Average marks in exams', formatPercent(result.avgScore), 'bi-award'],
+    ['Passed', formatPercent(result.passPercentage), 'bi-check2-circle'],
+    ['Average in quizzes', formatPercent(result.quizAvgScore), 'bi-question-circle'],
     ['Present', result.presentCount, 'bi-check-circle'],
     ['Absent', result.absentCount, 'bi-x-circle'],
     ['Late', result.lateCount, 'bi-clock'],

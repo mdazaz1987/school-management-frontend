@@ -125,9 +125,9 @@ export const FeeList: React.FC = () => {
                     <td><StatusBadge status={f.status} /></td>
                     <td className="text-end text-nowrap">
                       {collects && f.balance > 0 && f.status !== 'WAIVED' && <Button size="sm" variant="success" className="me-2" onClick={() => setPaying(f)}>{t('Payment received')}</Button>}
-                      {!!f.paidAmount && <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/fees/${f.id}/receipt`)}>{t('Receipt')}</Button>}
+                      {(!!f.paidAmount || f.payments.length > 0) && <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/fees/${f.id}/receipt`)}>{t('Receipt')}</Button>}
                       {office && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/fees/${f.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
-                      {office && !f.paidAmount && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>}
+                      {office && !f.paidAmount && f.payments.length === 0 && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>}
                     </td>
                   </tr>
                 ))}
