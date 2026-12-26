@@ -60,4 +60,6 @@ export const alertsByEnglishText: Record<string, [string, string]> = {
   'Not needed any more': ['अब ज़रूरत नहीं', 'اب ضرورت نہیں'],
   'The most messages for one day were reached': ['एक दिन की संदेश सीमा पूरी हो गई', 'ایک دن کی پیغام حد پوری ہو گئی'],
   'The provider cannot be reached': ['कंपनी के सर्वर तक पहुँच नहीं हो रही', 'کمپنی کے سرور تک رسائی نہیں ہو رہی'],
+  'Send a test message': ['जाँच संदेश भेजें', 'آزمائشی پیغام بھیجیں'],
+  'Mobile number': ['मोबाइल नंबर', 'موبائل نمبر'],
 };

@@ -142,7 +142,7 @@ export const AlertSettings: React.FC = () => {
                   <>
                     <div className="d-flex gap-2 align-items-start bg-light rounded p-2 my-2">
                       <span className="flex-grow-1 text-break" lang={language}>{text}</span>
-                      <Button size="sm" variant="outline-secondary" onClick={async () => setCopied((await copyText(text)) ? text : '')}>{t(copied === text ? 'Copied' : 'Copy')}</Button>
+                      <Button size="sm" className="text-nowrap" variant="outline-secondary" onClick={async () => setCopied((await copyText(text)) ? text : '')}>{t(copied === text ? 'Copied' : 'Copy')}</Button>
                     </div>
                     <Form.Group controlId={`template-${kind}`}>
                       <Form.Label>{t(sms ? 'Template ID at MSG91' : 'Name of the approved template')}</Form.Label>
@@ -182,12 +182,12 @@ export const AlertSettings: React.FC = () => {
                 {KINDS.map((k) => <option key={k.kind} value={k.kind}>{t(k.label)}</option>)}
               </Form.Select>
             </Col>
-            <Col><Button type="submit" variant="outline-primary" disabled={tester.busy}>{t('Send a test')}</Button></Col>
+            <Col><Button type="submit" variant="outline-primary" disabled={tester.busy}>{t('Send a test message')}</Button></Col>
           </Row>
         </Form>
       </Section>
       <ConfirmDialog
-        show={asking} title={t('Send a test')} confirm={t('Send a test')} variant="primary" onHide={() => setAsking(false)}
+        show={asking} title={t('Send a test message')} confirm={t('Send a test message')} variant="primary" onHide={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false);
           tester.run(() => alertService.test(id, phone, testKind), 'The provider took the message. It should arrive in a moment.');
@@ -216,7 +216,7 @@ const SentAlerts: React.FC<{ schoolId: string }> = ({ schoolId }) => {
         <>
           <p>{t('Sent this month: {count}', { count: data.sentThisMonth })}</p>
           <Table responsive hover className="align-middle mb-0">
-            <thead><tr><th>{t('Date')}</th><th>{t('Student')}</th><th>{t('About')}</th><th>{t('Phone number')}</th><th>{t('Status')}</th></tr></thead>
+            <thead><tr><th>{t('Date')}</th><th>{t('Student')}</th><th>{t('About')}</th><th>{t('Mobile number')}</th><th>{t('Status')}</th></tr></thead>
             <tbody>
               {data.messages.map((m) => {
                 const [label, color] = STATUS[m.status];
