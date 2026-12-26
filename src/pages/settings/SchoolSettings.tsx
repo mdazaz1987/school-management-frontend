@@ -44,6 +44,8 @@ const codes = (kind: 'currency' | 'timeZone'): string[] => {
   }
 };
 
+const lines = (text: string) => text.split('\n').map((x) => x.trim()).filter(Boolean);
+
 interface PartProps {
   school: School;
   rules: SchoolRules;
@@ -137,7 +139,7 @@ const Academic: React.FC<PartProps> = (props) => {
     <Form onSubmit={(e) => {
       e.preventDefault();
       saver.run(() => props.save({ configuration: {
-        classNames: String(form.classes).split('\n').map((x) => x.trim()).filter(Boolean),
+        classNames: lines(form.classes),
         academicYear: form.academicYear, academicYearStartMonth: Number(form.academicYearStartMonth), passPercentage: form.passPercentage,
         lateSubmissionGraceDays: form.lateSubmissionGraceDays, gradeScale: bands.map((b) => ({ grade: b.grade.trim(), minPercentage: Number(b.min) })),
       } }));
@@ -269,7 +271,7 @@ const Fees: React.FC<PartProps> = (props) => {
       saver.run(() => props.save({ configuration: {
         currency: form.currency?.toUpperCase(), paymentInstructions: form.paymentInstructions, receiptNote: form.receiptNote, paymentMethods: form.paymentMethods, gstin: form.gstin,
         gstRate: (form.gstPercent || 0) / 100,
-        feeTerms: String(form.terms).split('\n').map((x) => x.trim()).filter(Boolean),
+        feeTerms: lines(form.terms),
         feePlans: plans.map((p) => ({ ...p, instalments: p.instalments || 1, fullPaymentDiscount: p.fullPaymentDiscount || 0 })),
         admissionFeeItems: items.map((x) => ({ itemName: x.itemName.trim(), itemAmount: Number(x.itemAmount) })),
       } }));
@@ -343,6 +345,7 @@ const Office: React.FC<PartProps> = (props) => {
   const saver = useSaver();
   const own = props.school.configuration;
   const { form, change, input, select } = useConfig(props, {
+    designationLines: (props.rules.designations || []).join('\n'),
     principalName: own?.principalName || '',
     principalSignatureUrl: own?.principalSignatureUrl || '',
     privilegePerYear: own?.teacherLeavePolicy?.privilegePerYear ?? props.rules.privilegeLeavePerYear,
@@ -357,7 +360,7 @@ const Office: React.FC<PartProps> = (props) => {
     <Form onSubmit={(e) => {
       e.preventDefault();
       const { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, privilegePerYear, sickPerYear, salaryDays } = form;
-      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, salaryDays, teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
+      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, salaryDays, designations: lines(form.designationLines), teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
     }}>
       <Section title="Numbers" hint="{YYYY} is the year, {YY} its last two digits, {MM} the month, {SEQ} the next number and {SEQ:6} the same with six digits.">
         <Row>
@@ -379,6 +382,9 @@ const Office: React.FC<PartProps> = (props) => {
             </Form.Group>
           </Col>
         </Row>
+      </Section>
+      <Section title="Designations of teachers" hint="The choices in the form of a teacher. Teachers who are already entered keep theirs.">
+        <Row>{input('designationLines', 'Designations, in order', { md: 6, rows: 8, hint: 'One per line. Leave it empty to get the usual list back.' })}</Row>
       </Section>
       <Section title="Leave of teachers per year">
         <Row>

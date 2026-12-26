@@ -3,13 +3,15 @@ import { Alert, Badge, Button, Card, Col, Form, Modal, Row, Table } from 'react-
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
+import { PHOTO_TYPES } from '../components/PhotoUpload';
+import { PayAccountFields, PayTo } from '../components/PayAccount';
 import { Empty, Page, StatCard } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
-import { Pay, payrollService, Payslip, PayslipItem } from '../services/payrollService';
+import { Pay, payrollService, Payslip, PayslipItem, QrChange } from '../services/payrollService';
 import { formatDate, formatMonth, readable } from '../utils/format';
 
 /** A form in a dialog: saves, shows what went wrong and closes when all is well. */
@@ -54,19 +56,19 @@ type DialogProps = { onHide: () => void; onSaved: () => void };
 /** What a teacher earns every month, and the account it goes to. */
 const PayDialog: React.FC<DialogProps & { slip: Payslip }> = ({ slip, ...rest }) => {
   const [pay, setPay] = useState<Pay>({});
+  const [qr, setQr] = useState<QrChange>();
   const { data, error } = useLoad(() => payrollService.payOf(slip.teacherId), [slip.teacherId]);
-  const { input } = useFields(pay, (part) => setPay((p) => ({ ...p, ...part })));
+  const change = (part: Partial<Pay>) => setPay((p) => ({ ...p, ...part }));
+  const { input } = useFields(pay, change);
   useEffect(() => { if (data) setPay(data); }, [data]);
   return (
-    <FormDialog title="Salary and bank account" subtitle={slip.teacherName} disabled={!data} onSave={() => payrollService.setPay(slip.teacherId, pay)} {...rest}>
+    <FormDialog title="Salary and bank account" subtitle={slip.teacherName} size="lg" disabled={!data} onSave={() => payrollService.setPay(slip.teacherId, pay, qr)} {...rest}>
       {error && <Alert variant="danger">{error}</Alert>}
       <Row>
         {input('salary', 'Monthly salary', { type: 'number', min: 0, step: 0.01, required: true, md: 12, hint: 'For a full month, before deductions. Months that are already paid stay as they are.' })}
-        {input('bankName', 'Bank')}
-        {input('bankAccountNumber', 'Account number')}
-        {input('ifscCode', 'Bank code (IFSC, SWIFT)')}
-        {input('panNumber', 'Tax number of the person')}
       </Row>
+      {data && <PayAccountFields account={pay} onChange={change} hasQr={data.upiQr} qrUrl={payrollService.qrUrl(slip.teacherId)} qr={qr} onQr={setQr} />}
+      <Row>{input('panNumber', 'Tax number of the person')}</Row>
     </FormDialog>
   );
 };
@@ -103,23 +105,45 @@ const ItemsDialog: React.FC<DialogProps & { slip: Payslip }> = ({ slip, ...rest 
 };
 
 /** Records that the school has paid the chosen salaries. */
-const PaidDialog: React.FC<DialogProps & { month: string; slips: Payslip[] }> = ({ month, slips, ...rest }) => {
+const PaidDialog: React.FC<DialogProps & { month: string; slips: Payslip[]; onProofFailed: (reason: string) => void }> = ({ month, slips, onProofFailed, ...rest }) => {
   const { t } = useLang();
   const { rules, money, today } = useSchool();
   const methods = rules?.paymentMethods || [];
-  const [form, setForm] = useState({ paidOn: today, paymentMethod: methods.includes('BANK_TRANSFER') ? 'BANK_TRANSFER' : methods[0] || '', reference: '' });
+  const one = slips.length === 1 ? slips[0] : null;
+  // What all of them ask for, when it is the same
+  const wish = slips.every((s) => s.payMethod === slips[0].payMethod) ? slips[0].payMethod : undefined;
+  const [form, setForm] = useState({
+    paidOn: today, reference: '',
+    paymentMethod: wish && methods.includes(wish) ? wish : methods.includes('BANK_TRANSFER') ? 'BANK_TRANSFER' : methods[0] || '',
+  });
+  const [proof, setProof] = useState<File>();
   const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
+  const save = async () => {
+    await payrollService.pay(month, { ...form, teacherIds: slips.map((s) => s.teacherId) });
+    if (!one || !proof) return;
+    // The payment is recorded by now, so this must not look as if it could be done again
+    await payrollService.setProof(month, one.teacherId, proof).catch((e) => onProofFailed(errorText(e)));
+  };
   return (
-    <FormDialog title="Mark as paid" subtitle={formatMonth(month)} button="Mark as paid" onSave={() => payrollService.pay(month, { ...form, teacherIds: slips.map((s) => s.teacherId) })} {...rest}>
+    <FormDialog title="Mark as paid" subtitle={formatMonth(month)} button="Mark as paid" onSave={save} {...rest}>
       <p>
         {t('Teachers')}: <strong>{slips.length}</strong> • {t('Total')}: <strong>{money(slips.reduce((sum, s) => sum + s.net, 0))}</strong>
+        {one && <> • {one.teacherName}</>}
         <br /><span className="text-muted small">{t('The app sends no money. Pay from the bank of the school first, then record it here. The teachers are told.')}</span>
       </p>
+      {one && <PayTo slip={one} />}
       <Row>
         {input('paidOn', 'Paid on', { type: 'date', required: true, max: today })}
         {select('paymentMethod', 'Method', methods.map((m) => ({ value: m, label: readable(m) })), { required: true })}
         {input('reference', 'Reference', { md: 12, placeholder: t('Transaction or cheque number') })}
       </Row>
+      {one ? (
+        <Form.Group controlId="proof">
+          <Form.Label>{t('Screenshot of the payment')}</Form.Label>
+          <Form.Control type="file" accept={`${PHOTO_TYPES},application/pdf`} onChange={(e) => setProof((e.target as HTMLInputElement).files?.[0])} />
+          <Form.Text className="text-muted">{t('Not required. The teacher sees it with the payslip.')}</Form.Text>
+        </Form.Group>
+      ) : <p className="text-muted small mb-0">{t('To add a screenshot, choose one teacher at a time, or add it later from the payslip.')}</p>}
     </FormDialog>
   );
 };
@@ -138,6 +162,7 @@ export const Payroll: React.FC = () => {
   const [open, setOpen] = useState<{ kind: 'pay' | 'items' | 'back'; slip: Payslip } | null>(null);
   const [paying, setPaying] = useState(false);
   const [message, setMessage] = useState('');
+  const [proofError, setProofError] = useState('');
   const { data, loading, error, setError, reload } = useLoad(() => payrollService.month(month), [month, user?.schoolId]);
   useEffect(() => setChosen([]), [month]);
 
@@ -176,6 +201,7 @@ export const Payroll: React.FC = () => {
         <Col md={4}><StatCard label={t('Paid')} value={sum(slips.filter((s) => s.paid))} icon="bi-check-circle" color="success" /></Col>
         <Col md={4}><StatCard label={t('Still to pay')} value={sum(slips.filter((s) => !s.paid))} icon="bi-hourglass" color="warning" /></Col>
       </Row>
+      {proofError && <Alert variant="warning" dismissible onClose={() => setProofError('')}>{t('The payment was saved, but the screenshot was not. Add it from the payslip.')} {t(proofError)}</Alert>}
       {month === thisMonth && slips.some((s) => !s.paid) && <Alert variant="info">{t('This month is not over yet. Leave without pay that comes later can still change a salary until it is paid.')}</Alert>}
       <Card className="border-0 shadow-sm">
         {slips.length === 0 ? <Empty icon="bi-wallet2">{t('Nobody worked at the school in this month')}</Empty> : (
@@ -193,7 +219,8 @@ export const Payroll: React.FC = () => {
                 return (
                   <tr key={s.id}>
                     <td>{payable.includes(s) && <Form.Check aria-label={s.teacherName} checked={chosen.includes(s.teacherId)} onChange={(e) => setChosen(e.target.checked ? [...chosen, s.teacherId] : chosen.filter((x) => x !== s.teacherId))} />}</td>
-                    <td><strong>{s.teacherName}</strong> {!s.active && <Badge bg="secondary">{t('Left the school')}</Badge>}<div className="small text-muted">{[s.employeeId, s.designation].filter(Boolean).join(' • ')}</div></td>
+                    <td><strong>{s.teacherName}</strong> {!s.active && <Badge bg="secondary">{t('Left the school')}</Badge>}<div className="small text-muted">{[s.employeeId, t(s.designation || '')].filter(Boolean).join(' • ')}</div>
+                      {!s.paid && s.payMethod && <div className="small text-muted">{t('Wants to be paid by')}: {t(readable(s.payMethod))}</div>}</td>
                     <td className="text-end text-nowrap">{s.salary ? money(s.salary) : <Button size="sm" variant="outline-warning" disabled={s.paid} onClick={() => setOpen({ kind: 'pay', slip: s })}>{t('Enter the salary')}</Button>}</td>
                     <td className="text-end">
                       {cut > 0 && <span className="text-danger text-nowrap">{money(-cut)}</span>}
@@ -204,7 +231,7 @@ export const Payroll: React.FC = () => {
                     <td className="text-end text-nowrap"><strong>{s.salary || s.paid ? money(s.net) : '-'}</strong></td>
                     <td>
                       <Badge bg={s.paid ? 'success' : 'warning'} text={s.paid ? undefined : 'dark'}>{t(s.paid ? 'Paid' : 'Not paid')}</Badge>
-                      {s.paid && <div className="small text-muted text-nowrap">{formatDate(s.paidOn)}</div>}
+                      {s.paid && <div className="small text-muted text-nowrap">{formatDate(s.paidOn)}{s.proof && <i className="bi bi-paperclip ms-1" title={t('Proof of the payment')}></i>}</div>}
                     </td>
                     <td className="text-end text-nowrap">
                       {!s.paid && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Allowances and deductions')} aria-label={t('Allowances and deductions')} disabled={!s.salary} onClick={() => setOpen({ kind: 'items', slip: s })}><i className="bi bi-plus-slash-minus"></i></Button>}
@@ -221,7 +248,7 @@ export const Payroll: React.FC = () => {
       </Card>
       {open?.kind === 'pay' && <PayDialog slip={open.slip} onHide={() => setOpen(null)} onSaved={() => saved(t('Saved.'))} />}
       {open?.kind === 'items' && <ItemsDialog slip={open.slip} onHide={() => setOpen(null)} onSaved={() => saved(t('Saved.'))} />}
-      {paying && <PaidDialog month={month} slips={selected} onHide={() => setPaying(false)} onSaved={() => saved(t('Payment saved.'))} />}
+      {paying && <PaidDialog month={month} slips={selected} onHide={() => setPaying(false)} onSaved={() => saved(t('Payment saved.'))} onProofFailed={setProofError} />}
       <ConfirmDialog show={open?.kind === 'back'} title={t('Take back the payment to {name}?', { name: open?.slip.teacherName || '' })} confirm={t('Take the payment back')} onHide={() => setOpen(null)} onConfirm={() => open && takeBack(open.slip)}>
         {t('For a payment that was recorded by mistake. The payslip disappears for the teacher until it is paid again.')}
       </ConfirmDialog>

@@ -21,7 +21,7 @@ import { NewDocument, studentDocumentService } from '../services/studentDocument
 import { studentService } from '../services/studentService';
 import { Facilities, FeeItem, Student, StudentCreateRequest } from '../types';
 import { classLabel, isoDay } from '../utils/format';
-import { hasStreams } from '../utils/schoolLevels';
+import { hasStreams, previousClass } from '../utils/schoolLevels';
 
 export const GENDERS = [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }];
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -71,7 +71,13 @@ export const StudentForm: React.FC = () => {
   const [savedId, setSavedId] = useState('');
   const [credentials, setCredentials] = useState<Credential[]>([]);
 
-  const change = (part: FormData) => setForm((f) => ({ ...f, ...part }));
+  const before = (classId?: string) => previousClass(data?.classes.find((c) => c.id === classId), rules?.classNames);
+  const change = (part: FormData) => setForm((f) => {
+    const next = { ...f, ...part };
+    // A new student comes from the class before, unless something else was typed
+    if (!id && part.classId !== undefined && (!f.previousClass || f.previousClass === before(f.classId))) next.previousClass = before(part.classId);
+    return next;
+  });
   const { input, select } = useFields<FormData>(form, change);
 
   const withHostel = !!rules?.hostelEnabled;

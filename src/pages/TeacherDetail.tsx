@@ -4,20 +4,23 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../components/Avatar';
 import { Facts, Section } from '../components/Fields';
 import { Page } from '../components/Page';
+import { SecureImage } from '../components/SecureImage';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
+import { payrollService } from '../services/payrollService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
+import { isOn } from '../utils/features';
 import { classLabel, formatDate, formatPercent, fullName, readable } from '../utils/format';
 
 export const TeacherDetail: React.FC = () => {
   const { id = '' } = useParams();
   const { t } = useLang();
-  const { money } = useSchool();
+  const { money, rules } = useSchool();
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
@@ -43,7 +46,7 @@ export const TeacherDetail: React.FC = () => {
   return (
     <Page
       title={x ? <span className="d-flex align-items-center gap-3"><Avatar src={x.profilePicture} size={64} />{fullName(x)}</span> : ''}
-      subtitle={x && <>{[x.employeeId, j?.designation].filter(Boolean).join(' • ')} {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>} {!x.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
+      subtitle={x && <>{[x.employeeId, t(j?.designation || '')].filter(Boolean).join(' • ')} {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>} {!x.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
       actions={
         <>
           {office && <Button onClick={() => navigate(`/teachers/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>}
@@ -82,7 +85,9 @@ export const TeacherDetail: React.FC = () => {
           </Col>
           {(office || hrOnly) && <Col lg={6}>
             <Section title="Bank details">
-              <Facts facts={[['Bank', j?.bankName], ['Account number', j?.bankAccountNumber], ['Bank code (IFSC, SWIFT)', j?.ifscCode], ['Tax number of the person', j?.panNumber]]} />
+              <Facts facts={[['Bank', j?.bankName], ['Account number', j?.bankAccountNumber], ['Bank code (IFSC, SWIFT)', j?.ifscCode], ['Tax number of the person', j?.panNumber],
+                ['Name of the account holder', j?.accountHolder], ['UPI ID', j?.upiId], ['Wants to be paid by', j?.payMethod && t(readable(j.payMethod))]]} />
+              {j?.upiQr && isOn(rules, 'payroll') && <SecureImage src={payrollService.qrUrl(id)} alt={t('UPI QR code')} className="mt-2" style={{ maxWidth: '100%', maxHeight: 220 }} />}
             </Section>
           </Col>}
           {data.fields.length > 0 && (

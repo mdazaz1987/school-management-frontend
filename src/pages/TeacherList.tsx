@@ -72,7 +72,7 @@ export const TeacherList: React.FC = () => {
                   <td>
                     <div className="d-flex align-items-center">
                       <Avatar src={x.profilePicture} size={32} className="me-2" />
-                      <div><strong>{fullName(x)}</strong> {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>}<div className="small text-muted">{x.employmentInfo?.designation}</div></div>
+                      <div><strong>{fullName(x)}</strong> {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>}<div className="small text-muted">{t(x.employmentInfo?.designation || '')}</div></div>
                     </div>
                   </td>
                   {seesSubjects && <td>{(x.subjectIds || []).map((id) => data?.subjects.get(id)).filter(Boolean).join(', ') || '-'}</td>}

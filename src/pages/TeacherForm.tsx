@@ -5,6 +5,7 @@ import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { CustomFieldInputs } from '../components/CustomFieldInputs';
 import { CheckList, Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
+import { PayAccountFields } from '../components/PayAccount';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -12,11 +13,16 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
+import { payrollService, QrChange } from '../services/payrollService';
+import { schoolService } from '../services/schoolService';
 import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
 import { Address, EmploymentInfo, QualificationInfo, Teacher } from '../types';
+import { isOn } from '../utils/features';
 import { classLabel } from '../utils/format';
 import { BLOOD_GROUPS, GENDERS } from './StudentForm';
+
+const OTHER = 'OTHER';
 
 const list = (text: string) => text.split(',').map((x) => x.trim()).filter(Boolean);
 
@@ -24,12 +30,15 @@ export const TeacherForm: React.FC = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { t } = useLang();
-  const { today } = useSchool();
+  const { today, rules, reload } = useSchool();
+  const designations = rules?.designations || [];
   const navigate = useNavigate();
   const [form, setForm] = useState<Partial<Teacher> & { password?: string }>({ joiningDate: today });
   const [address, setAddress] = useState<Address>({});
   const [study, setStudy] = useState<QualificationInfo>({});
   const [job, setJob] = useState<EmploymentInfo>({});
+  const [qr, setQr] = useState<QrChange>();
+  const [otherDesignation, setOtherDesignation] = useState(false);
   const [custom, setCustom] = useState<Record<string, any>>({});
   const [certificates, setCertificates] = useState('');
   const [specialities, setSpecialities] = useState('');
@@ -63,11 +72,26 @@ export const TeacherForm: React.FC = () => {
     setSpecialities((teacher.qualificationInfo?.specializations || []).join(', '));
   }, [data]);
 
+  /** A designation written by hand goes on the list of the school, so that it can be chosen for the next teacher. */
+  const saveDesignation = async () => {
+    const name = job.designation?.trim().replace(/\s+/g, ' ') || '';
+    if (!otherDesignation || !name) return name;
+    const listed = designations.find((x) => x.toLowerCase() === name.toLowerCase());
+    if (!listed && user?.schoolId) {
+      await schoolService.updateConfiguration(user.schoolId, { configuration: { designations: [...designations, name] } });
+      await reload();
+    }
+    setJob((x) => ({ ...x, designation: listed || name }));
+    setOtherDesignation(false);
+    return listed || name;
+  };
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setSaveError('');
     try {
+      const designation = await saveDesignation();
       const { firstName, lastName, email, password, employeeId, phone, dateOfBirth, gender, bloodGroup, nationality, maritalStatus, subjectIds, classIds, joiningDate, isPrincipal } = form;
       const payload = {
         firstName, lastName, email, password, employeeId, phone, dateOfBirth, gender, bloodGroup, nationality, maritalStatus, joiningDate, isPrincipal,
@@ -76,14 +100,17 @@ export const TeacherForm: React.FC = () => {
         schoolId: user?.schoolId,
         address,
         qualificationInfo: { ...study, certifications: list(certificates), specializations: list(specialities) },
-        employmentInfo: job,
+        employmentInfo: { ...job, designation },
         customFields: custom,
       };
       if (id) {
         await teacherService.updateTeacher(id, payload);
+        await payrollService.setQr(id, qr);
         navigate(-1);
       } else {
-        const { credentialsCreated } = await teacherService.createTeacher(payload);
+        const { teacher, credentialsCreated } = await teacherService.createTeacher(payload);
+        // The teacher exists by now: a second try would be refused, so the QR code is added from the edit page then
+        await payrollService.setQr(teacher.id, qr).catch((err) => window.alert(`${t('The teacher was saved, but the QR code was not. Add it on the page of the teacher.')} ${t(errorText(err))}`));
         if (credentialsCreated.length) setCredentials(credentialsCreated);
         else navigate('/teachers');
       }
@@ -123,7 +150,30 @@ export const TeacherForm: React.FC = () => {
             <Row>
               {f.input('employeeId', 'Employee ID', { md: 4, hint: id ? undefined : 'Leave empty to get the next number in the format of the school.' })}
               {f.input('joiningDate', 'Joining date', { md: 4, type: 'date' })}
-              {j.input('designation', 'Designation', { md: 4 })}
+              <Col md={4}>
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="designation">{t('Designation')}</Form.Label>
+                  <Form.Select
+                    id="designation"
+                    value={otherDesignation ? OTHER : job.designation || ''}
+                    onChange={(e) => {
+                      const other = e.target.value === OTHER;
+                      setOtherDesignation(other);
+                      setJob((x) => ({ ...x, designation: other ? '' : e.target.value }));
+                    }}
+                  >
+                    <option value="">{t('Choose')}</option>
+                    {/* An older value that is not on the list must not disappear when the form is saved */}
+                    {!otherDesignation && job.designation && !designations.includes(job.designation) && <option value={job.designation}>{job.designation}</option>}
+                    {designations.map((x) => <option key={x} value={x}>{t(x)}</option>)}
+                    <option value={OTHER}>{t('Other')}</option>
+                  </Form.Select>
+                  {otherDesignation && (
+                    <Form.Control id="designationName" className="mt-2" autoFocus required maxLength={60} aria-label={t('Write the designation')} placeholder={t('Write the designation')} value={job.designation || ''} onChange={(e) => setJob((x) => ({ ...x, designation: e.target.value }))} />
+                  )}
+                  {otherDesignation && <Form.Text className="text-muted">{t('It is added to the list of the school.')}</Form.Text>}
+                </Form.Group>
+              </Col>
               {j.input('department', 'Department', { md: 4 })}
               {j.input('employmentType', 'Employment type', { md: 4, placeholder: t('Full-time, part-time, contract') })}
               {j.input('salary', 'Monthly salary', { md: 4, type: 'number', min: 0, step: 0.01 })}
@@ -156,11 +206,9 @@ export const TeacherForm: React.FC = () => {
           </Section>
           <Section title="Bank details">
             <Row>
-              {j.input('bankName', 'Bank')}
-              {j.input('bankAccountNumber', 'Account number')}
-              {j.input('ifscCode', 'Bank code (IFSC, SWIFT)')}
               {j.input('panNumber', 'Tax number of the person')}
             </Row>
+            <PayAccountFields account={job} onChange={(part) => setJob((x) => ({ ...x, ...part }))} hasQr={!!job.upiQr} qrUrl={id && payrollService.qrUrl(id)} qr={qr} onQr={isOn(rules, 'payroll') ? setQr : undefined} />
           </Section>
           {data.fields.length > 0 && <Section title="More about the teacher"><CustomFieldInputs fields={data.fields} values={custom} onChange={setCustom} /></Section>}
           <div className="d-flex gap-2 mb-4">

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../components/Avatar';
 import { Facts, Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
+import { MyPayAccount } from '../components/PayAccount';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -11,12 +12,13 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { authService } from '../services/authService';
 import { profileService, ProfileUpdateData } from '../services/profileService';
+import { isOn } from '../utils/features';
 import { fullName, readable } from '../utils/format';
 
 export const Profile: React.FC = () => {
-  const { user, setUser } = useAuth();
+  const { user, setUser, hasRole } = useAuth();
   const { t } = useLang();
-  const { school } = useSchool();
+  const { school, rules } = useSchool();
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ProfileUpdateData>({ firstName: '', lastName: '' });
@@ -89,6 +91,7 @@ export const Profile: React.FC = () => {
               <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save')}</Button>
             </Form>
           </Section>
+          {hasRole('TEACHER') && isOn(rules, 'payroll') && <div id="salary-account"><MyPayAccount /></div>}
         </Col>
       </Row>
     </Page>
