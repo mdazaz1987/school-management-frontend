@@ -1318,4 +1318,8 @@ export const byEnglishText: Record<string, [string, string]> = {
   'The super admin signs in on the main login page, not on the page of a school.': ['सुपर एडमिन मुख्य लॉगिन पेज पर लॉगिन करता है, किसी स्कूल के पेज पर नहीं।', 'سپر ایڈمن مرکزی لاگ اِن صفحے پر لاگ اِن کرتا ہے، کسی اسکول کے صفحے پر نہیں۔'],
   'Sign in on the login page of your own school. Search for your school by its name.': ['अपने स्कूल के लॉगिन पेज पर लॉगिन करें। अपने स्कूल को नाम से खोजें।', 'اپنے اسکول کے لاگ اِن صفحے پر لاگ اِن کریں۔ اپنے اسکول کو نام سے تلاش کریں۔'],
   'This account is not of this school. Sign in on the login page of your own school.': ['यह खाता इस स्कूल का नहीं है। अपने स्कूल के लॉगिन पेज पर लॉगिन करें।', 'یہ اکاؤنٹ اس اسکول کا نہیں ہے۔ اپنے اسکول کے لاگ اِن صفحے پر لاگ اِن کریں۔'],
+  'Not copied. Select the text and copy it yourself.': ['कॉपी नहीं हुआ। टेक्स्ट को चुनकर खुद कॉपी करें।', 'کاپی نہیں ہوا۔ متن چن کر خود کاپی کریں۔'],
+  'You are already signed in as {name}. To sign in to this school, sign out first.': ['आप पहले से {name} के नाम से लॉगिन हैं। इस स्कूल में लॉगिन करने के लिए पहले लॉगआउट करें।', 'آپ پہلے سے {name} کے نام سے لاگ اِن ہیں۔ اس اسکول میں لاگ اِن کرنے کے لیے پہلے لاگ آؤٹ کریں۔'],
+  'Sign out and open this page': ['लॉगआउट करके यह पेज खोलें', 'لاگ آؤٹ کر کے یہ صفحہ کھولیں'],
+  'Back to my account': ['मेरे खाते पर वापस जाएं', 'میرے اکاؤنٹ پر واپس جائیں'],
 };

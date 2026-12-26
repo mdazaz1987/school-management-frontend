@@ -109,7 +109,7 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
     return (
       <PublicPage title={t('Choose your own password')} subtitle={t('Your password was set by the school. Replace it before you continue.')}>
         <ChangePasswordForm onChanged={passwordChanged} />
-        <Button variant="link" className="mt-3 p-0" onClick={logout}>{t('Sign out')}</Button>
+        <Button variant="link" className="mt-3 p-0" onClick={() => logout()}>{t('Sign out')}</Button>
       </PublicPage>
     );
   }

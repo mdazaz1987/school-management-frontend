@@ -71,8 +71,7 @@ export const authService = {
     return { user: withActiveSchool(user), passwordChangeRequired: !!me.passwordChangeRequired };
   },
 
-  logout() {
-    const next = loginPath();
+  logout(next = loginPath()) {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setActiveSchoolId(null);
