@@ -24,6 +24,12 @@ export function setActiveSchoolId(id: string | null) {
 /** The school whose login page this browser shows: the one of its last login link or its last sign-in. */
 export const loginSchool = (): string | null => localStorage.getItem(LOGIN_SCHOOL);
 
+/** Where to sign in again: on the page of one's own school. A super admin belongs to none and uses the main page. */
+export function loginPath(user: User | null = storedUser()): string {
+  const school = user?.roles?.includes('SUPER_ADMIN') ? null : loginSchool();
+  return school ? `/s/${encodeURIComponent(school)}` : '/login';
+}
+
 export function setLoginSchool(codeOrId: string | null) {
   if (codeOrId) localStorage.setItem(LOGIN_SCHOOL, codeOrId);
   else localStorage.removeItem(LOGIN_SCHOOL);

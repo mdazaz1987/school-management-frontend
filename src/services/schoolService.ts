@@ -14,6 +14,13 @@ export interface EmailConfig {
   enableTLS?: boolean;
 }
 
+/** A school found by its name, with the end of the address of its login page. */
+export interface FoundSchool {
+  page: string;
+  name: string;
+  city?: string;
+}
+
 export const schoolService = {
   list: () => apiService.get<School[]>('/admin/schools'),
   create: (data: Partial<School>, level: SchoolLevel) => apiService.post<School>(`/admin/schools?level=${level}`, data),
@@ -22,6 +29,9 @@ export const schoolService = {
 
   /** What everyone in the school may see, with the rules filled in. Without a sign-in: name and logo, by id or login code. */
   getPublicBasic: (id: string) => apiService.get<PublicSchool>(`/schools/${encodeURIComponent(id)}/public`),
+
+  /** Without a sign-in: a few schools whose name matches. */
+  search: (name: string) => apiService.get<{ schools: FoundSchool[]; more: boolean }>('/schools/search', { name }),
 
   getById: (id: string) => apiService.get<School>(`/admin/schools/${id}/configuration`),
   /** Leaves out: unchanged. */

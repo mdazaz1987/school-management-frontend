@@ -3,6 +3,7 @@ import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { errorText } from '../services/api';
+import { loginPath } from '../services/session';
 import { useLang } from '../contexts/LangContext';
 import { PublicPage } from '../components/PublicPage';
 import { MIN_PASSWORD_LENGTH } from '../components/ChangePasswordForm';
@@ -26,8 +27,8 @@ export const ResetPassword: React.FC = () => {
     setError('');
     setBusy(true);
     try {
-      await authService.resetPassword(token, password);
-      navigate('/login', { state: { message: t('Password changed. You can sign in now.') } });
+      const done = await authService.resetPassword(token, password);
+      navigate(done.loginPath || loginPath(), { state: { message: t('Password changed. You can sign in now.') } });
     } catch (err) {
       setError(errorText(err));
       setBusy(false);
@@ -63,7 +64,7 @@ export const ResetPassword: React.FC = () => {
         </Form>
       )}
       <div className="text-center mt-3">
-        <Link to="/login">{t('Back to sign in')}</Link>
+        <Link to={loginPath()}>{t('Back to sign in')}</Link>
       </div>
     </PublicPage>
   );

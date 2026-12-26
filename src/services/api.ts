@@ -1,7 +1,7 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { API_ORIGIN, API_URL } from '../config';
 import { PageResponse } from '../types';
-import { activeSchoolId } from './session';
+import { activeSchoolId, loginPath } from './session';
 
 /** Turns an address the backend gives ("/api/...") into one the browser can load. */
 export function resolveUrl(pathOrUrl?: string | null): string {
@@ -40,9 +40,10 @@ class ApiService {
         // A 401 from the login call means a wrong password: let the login page show the message
         const isLoginCall = error.config?.url?.endsWith('/auth/login');
         if (error.response?.status === 401 && !isLoginCall) {
+          const next = loginPath();
           localStorage.removeItem('token');
           localStorage.removeItem('user');
-          if (window.location.pathname !== '/login') window.location.href = '/login';
+          if (window.location.pathname !== next) window.location.href = next;
         }
         return Promise.reject(error);
       }

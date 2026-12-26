@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Alert, Button, Container, Spinner } from 'react-bootstrap';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { loginPath } from './services/session';
 import { SchoolProvider, useSchool } from './contexts/SchoolContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LangProvider, useLang } from './contexts/LangContext';
@@ -103,7 +104,7 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
       </Container>
     );
   }
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: pathname + search }} />;
+  if (!isAuthenticated) return <Navigate to={loginPath()} replace state={{ from: pathname + search }} />;
   if (mustChangePassword) {
     return (
       <PublicPage title={t('Choose your own password')} subtitle={t('Your password was set by the school. Replace it before you continue.')}>
