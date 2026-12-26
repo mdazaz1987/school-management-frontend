@@ -3,9 +3,11 @@ import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeeParts } from '../components/FeeParts';
+import { FeeTabs } from '../components/FeeTabs';
 import { Empty, Page, StatCard } from '../components/Page';
 import { Pager } from '../components/Pager';
 import { PaymentDialog } from '../components/PaymentDialog';
+import { ReasonDialog } from '../components/ReasonDialog';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -34,6 +36,7 @@ export const FeeList: React.FC = () => {
   const [page, setPage] = useState(0);
   const [paying, setPaying] = useState<Fee | null>(null);
   const [deleting, setDeleting] = useState<Fee | null>(null);
+  const [waiving, setWaiving] = useState<Fee | null>(null);
   const [message, setMessage] = useState('');
   const { data, loading, error, setError, reload } = useLoad(async () => {
     const [fees, classes, missing] = await Promise.all([feeService.list(), feeService.classes(), withFacilities ? facilityService.missingFees() : 0]);
@@ -62,6 +65,18 @@ export const FeeList: React.FC = () => {
     }
   };
 
+  const waive = async (reason: string) => {
+    if (!waiving) return;
+    setWaiving(null);
+    try {
+      await feeService.waiveFine(waiving.id, reason);
+      setMessage(t('The late fine was waived.'));
+      reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
   const remove = async () => {
     if (!deleting) return;
     setDeleting(null);
@@ -83,6 +98,7 @@ export const FeeList: React.FC = () => {
       onCloseSuccess={() => setMessage('')}
       loading={loading && !data}
     >
+      <FeeTabs />
       {!!data?.missing && (
         <Alert variant="info" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
           <span>{t('{count} students in the hostel or on the transport have no fee for {year} yet.', { count: data.missing, year: rules?.academicYear || '' })}</span>
@@ -121,10 +137,14 @@ export const FeeList: React.FC = () => {
                     <td>{f.feeDescription || t(readable(f.feeType))}<div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div><FeeParts fee={f} /></td>
                     <td>{formatDate(f.dueDate)}</td>
                     <td className="text-end">{money(f.netAmount)}{!!f.discountAmount && <div className="small text-muted">{t('Discount')}: {money(f.discountAmount)}</div>}</td>
-                    <td className="text-end">{money(f.balance)}</td>
+                    <td className="text-end">
+                      {money(f.balance)}
+                      {f.lateFine > 0 && <div className="small text-danger text-nowrap">+ {t('Late fine')} {money(f.lateFine)}</div>}
+                      {f.lateFine > 0 && office && <Button size="sm" variant="link" className="p-0 small" onClick={() => setWaiving(f)}>{t('Waive the fine')}</Button>}
+                    </td>
                     <td><StatusBadge status={f.status} /></td>
                     <td className="text-end text-nowrap">
-                      {collects && f.balance > 0 && f.status !== 'WAIVED' && <Button size="sm" variant="success" className="me-2" onClick={() => setPaying(f)}>{t('Payment received')}</Button>}
+                      {collects && (f.balance > 0 || f.lateFine > 0) && f.status !== 'WAIVED' && <Button size="sm" variant="success" className="me-2" onClick={() => setPaying(f)}>{t('Payment received')}</Button>}
                       {(!!f.paidAmount || f.payments.length > 0) && <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/fees/${f.id}/receipt`)}>{t('Receipt')}</Button>}
                       {office && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/fees/${f.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
                       {office && !f.paidAmount && f.payments.length === 0 && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>}
@@ -138,6 +158,9 @@ export const FeeList: React.FC = () => {
         )}
       </Card>
       <PaymentDialog fee={paying} onHide={() => setPaying(null)} onPaid={() => { setPaying(null); setMessage(t('Payment saved.')); reload(); }} />
+      <ReasonDialog show={!!waiving} title={t('Waive the late fine?')} confirm={t('Waive the fine')} onHide={() => setWaiving(null)} onConfirm={waive}>
+        <p>{waiving?.studentName} • {money(waiving?.lateFine)}. {rules?.lateFine?.per !== 'ONCE' && !!waiving?.balance && t('While the fee is not paid, a new fine goes on from today.')}</p>
+      </ReasonDialog>
       <ConfirmDialog show={!!deleting} title={t('Delete this fee?')} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={remove}>
         {deleting?.studentName} • {money(deleting?.netAmount)}. {t('This cannot be undone.')}
       </ConfirmDialog>

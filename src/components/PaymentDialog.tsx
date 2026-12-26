@@ -17,6 +17,8 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
   const [method, setMethod] = useState('');
   const [reference, setReference] = useState('');
   const [paidOn, setPaidOn] = useState('');
+  const [fineDue, setFineDue] = useState(0);
+  const [fine, setFine] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -30,8 +32,27 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
   }, [fee, today]);
 
+  // The fine follows the day the money came
+  const feeId = fee?.id;
+  const fines = !!rules?.lateFine?.enabled;
+  useEffect(() => {
+    setFineDue(0);
+    setFine('');
+    if (!feeId || !fines || !paidOn) return;
+    let open = true;
+    feeService.lateFine(feeId, paidOn).then((due) => {
+      if (!open) return;
+      setFineDue(due);
+      setFine(due ? String(due) : '');
+    }).catch((err) => open && setError(errorText(err)));
+    return () => { open = false; };
+  }, [feeId, fines, paidOn]);
+
   /** Several parts whose day has come */
   const late = (f: Fee) => Math.round(f.instalments.filter((p) => p.dueDate <= today).reduce((sum, p) => sum + p.amount - p.paid, 0) * 100) / 100;
+
+  /** What the choice comes to, without the fine. */
+  const chosen = (f: Fee) => (what === 'all' ? f.balance - f.fullPaymentDiscount : what === 'next' ? f.nextAmount : what === 'due' ? late(f) : Number(amount) || 0);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +61,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
     try {
       onPaid(await feeService.pay(fee.id, {
-        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined, paidOn: paidOn || undefined }));
+        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined, paidOn: paidOn || undefined, fine: Number(fine) || undefined }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -75,10 +96,17 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
                 <Form.Check type="radio" name="pay-what" id="pay-other" checked={what === 'other'} onChange={() => setWhat('other')} label={t('Another amount')} />
               </div>
             )}
-            {what === 'other' && <Form.Group className="mb-3" controlId="payAmount">
+            {what === 'other' && fee.balance > 0 && <Form.Group className="mb-3" controlId="payAmount">
               <Form.Label>{t('Amount')}</Form.Label>
               <Form.Control type="number" required min={0.01} max={fee.balance} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Form.Group>}
+            {fineDue > 0 && (
+              <Form.Group className="mb-3" controlId="payFine">
+                <Form.Label>{t('Late fine')}</Form.Label>
+                <Form.Control type="number" min={fee.balance > 0 ? 0 : 0.01} max={fineDue} step="0.01" value={fine} onChange={(e) => setFine(e.target.value)} />
+                <Form.Text className="text-muted">{t('What is not received now stays open: {amount} up to this day.', { amount: money(fineDue) })}</Form.Text>
+              </Form.Group>
+            )}
             <Form.Group className="mb-3" controlId="payDate">
               <Form.Label>{t('Received on')}</Form.Label>
               <Form.Control type="date" required max={today} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
@@ -95,6 +123,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
+            {fineDue > 0 && <span className="me-auto">{t('To receive')}: <strong>{money(chosen(fee) + (Number(fine) || 0))}</strong></span>}
             <Button variant="secondary" onClick={onHide}>{t('Cancel')}</Button>
             <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save payment')}</Button>
           </Modal.Footer>

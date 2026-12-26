@@ -69,6 +69,7 @@ export const AdminReports: React.FC = () => {
     ['Discount', money(result.discount), 'bi-tag'],
     ['Waived', money(result.waived), 'bi-slash-circle'],
     ['Paid', money(result.paid), 'bi-check-circle'],
+    ...(result.lateFines ? [['Late fine received', money(result.lateFines), 'bi-clock-history'] as [string, React.ReactNode, string]] : []),
     ['Still open', money(result.outstanding), 'bi-hourglass'],
     ['Open fees', result.pendingCount, 'bi-list-check'],
   ];
