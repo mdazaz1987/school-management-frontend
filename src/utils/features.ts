@@ -7,7 +7,7 @@ export const FEATURES: { key: Feature; label: string; hint: string }[] = [
   { key: 'hostel', label: 'Hostel', hint: 'Rooms, rules and fees; chosen when a student is admitted.' },
   { key: 'transport', label: 'Transport', hint: 'Charges by distance; chosen when a student is admitted.' },
   { key: 'diary', label: 'Class diary', hint: 'What was taught each day and the homework.' },
-  { key: 'messages', label: 'Messages between parents and teachers', hint: 'Only they can read the messages; the office cannot.' },
+  { key: 'messages', label: 'Messages with teachers', hint: 'Between teachers, students and parents. The office cannot read them.' },
   { key: 'meetings', label: 'Parent-teacher meetings', hint: 'Parents choose a time with each teacher.' },
   { key: 'requests', label: 'Gate passes and certificates', hint: 'Parents and students ask for them, the office decides.' },
   { key: 'onlineLearning', label: 'Quizzes and study material', hint: 'Teachers put them in the app for their classes.' },

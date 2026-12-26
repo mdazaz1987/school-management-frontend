@@ -7,6 +7,10 @@ export interface Conversation {
   teacherUserId: string;
   teacherName: string;
   asTeacher: boolean;
+  asStudent: boolean;
+  /** Who of the family has a login. */
+  studentReads: boolean;
+  parentsRead: boolean;
   canWrite: boolean;
   lastText?: string | null;
   lastAt?: string | null;
@@ -17,16 +21,23 @@ export interface ChatMessage {
   id: string;
   fromName: string;
   fromTeacher: boolean;
+  fromStudent: boolean;
+  /** Otherwise only the parents and the teacher read it. */
+  forStudent: boolean;
   text: string;
   at: string;
   readAt?: string | null;
+  studentReadAt?: string | null;
 }
 
 type Between = Pick<Conversation, 'studentId' | 'teacherUserId'>;
+
+export const conversationKey = (c: Between) => `${c.studentId}:${c.teacherUserId}`;
 
 export const messageService = {
   conversations: () => apiService.get<Conversation[]>('/messages/conversations'),
   /** Also marks what the other side wrote as read. */
   read: ({ studentId, teacherUserId }: Between) => apiService.get<ChatMessage[]>('/messages', { studentId, teacherUserId }),
-  send: ({ studentId, teacherUserId }: Between, text: string) => apiService.post<ChatMessage>('/messages', { studentId, teacherUserId, text }),
+  send: ({ studentId, teacherUserId }: Between, text: string, forStudent = false) =>
+    apiService.post<ChatMessage>('/messages', { studentId, teacherUserId, text, forStudent }),
 };

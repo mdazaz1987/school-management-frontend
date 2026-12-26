@@ -21,6 +21,10 @@ test('what the school has switched off is not in the menu', () => {
   });
 });
 
+test('teachers, parents and students find their messages', () => {
+  (['TEACHER', 'PARENT', 'STUDENT'] as const).forEach((role) => expect(paths(getSidebar([role]))).toContain('/messages'));
+});
+
 test('a group with one page left becomes that page', () => {
   const menu = getSidebar(['ADMIN'], rules(['requests']));
   expect(menu.some((e) => !isGroup(e) && e.path === '/admin/approvals')).toBe(true);
