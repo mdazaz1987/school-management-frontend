@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Card, Col, ListGroup, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { BirthdayCard } from '../components/BirthdayCard';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page, StatCard } from '../components/Page';
@@ -102,6 +103,7 @@ export const AdminDashboard: React.FC = () => {
         </Col>
         <Col lg={4}><CalendarWidget limit={3} /></Col>
       </Row>
+      <BirthdayCard schoolId={user?.schoolId} />
       <div className="mb-4"><LeaveApprovals title={t('Leave of students')} service={leaveService.adminStudents} hideWhenEmpty /></div>
       <div className="mb-4"><LeaveApprovals title={t('Leave of teachers')} service={leaveService.adminTeachers} hideWhenEmpty /></div>
       <Card className="border-0 shadow-sm">

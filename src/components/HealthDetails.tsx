@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Button, Form, Row } from 'react-bootstrap';
+import { Alert, Button, Form, Row, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
@@ -34,7 +34,7 @@ const HealthForm: React.FC<{ studentId: string; record: HealthRecord; onHide: ()
         {input('medicines', 'Medicines', { rows: 2, hint: 'What the child takes, and when' })}
         {input('vaccinations', 'Vaccinations', { rows: 2 })}
         {input('heightCm', 'Height (cm)', { md: 3, type: 'number', min: 30, max: 250, step: 'any' })}
-        {input('weightKg', 'Weight (kg)', { md: 3, type: 'number', min: 1, max: 300, step: 'any' })}
+        {input('weightKg', 'Weight (kg)', { md: 3, type: 'number', min: 1, max: 300, step: 'any', hint: 'Earlier values are kept with their date.' })}
         {input('vision', 'Eyesight')}
         {input('emergencyName', 'Whom to call in an emergency')}
         {input('emergencyPhone', 'Emergency phone', { type: 'tel' })}
@@ -71,6 +71,19 @@ export const HealthDetails: React.FC<{ studentId: string }> = ({ studentId }) =>
             ['Doctor', r.doctorName], ['Phone of the doctor', phone(r.doctorPhone)], ['Vaccinations', r.vaccinations],
             ['Height (cm)', r.heightCm], ['Weight (kg)', r.weightKg], ['Eyesight', r.vision], ['More to know', r.notes],
           ]} />
+          {(r.measurements?.length || 0) > 1 && (
+            <>
+              <h6 className="mt-4">{t('Height and weight over time')}</h6>
+              <Table size="sm" className="mb-0" style={{ maxWidth: 420 }}>
+                <thead><tr><th>{t('Date')}</th><th className="text-end">{t('Height (cm)')}</th><th className="text-end">{t('Weight (kg)')}</th></tr></thead>
+                <tbody>
+                  {[...r.measurements!].reverse().map((m) => (
+                    <tr key={m.date}><td>{formatDate(m.date)}</td><td className="text-end">{m.heightCm ?? '-'}</td><td className="text-end">{m.weightKg ?? '-'}</td></tr>
+                  ))}
+                </tbody>
+              </Table>
+            </>
+          )}
           {r.updatedAt && <div className="small text-muted mt-3">{t('Last changed on {date} by {name}', { date: formatDate(r.updatedAt), name: r.updatedByName || '-' })}</div>}
         </>
       )}

@@ -11,6 +11,19 @@ export interface AttendanceSummary {
   /** Null while nothing has been marked. */
   attendancePercentage?: number | null;
   minAttendancePercentage?: number;
+  /** Oldest first. Missing from servers before this was added. */
+  months?: AttendanceMonth[];
+}
+
+export interface AttendanceMonth {
+  month: string; // yyyy-MM
+  totalDays: number;
+  presentDays: number;
+  absentDays: number;
+  lateDays: number;
+  halfDays: number;
+  excusedDays: number;
+  attendancePercentage?: number | null;
 }
 
 export const attendanceService = {
