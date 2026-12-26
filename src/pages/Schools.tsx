@@ -6,6 +6,7 @@ import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
+import { LoginLink } from '../components/LoginLink';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { schoolService } from '../services/schoolService';
@@ -58,11 +59,12 @@ export const Schools: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {!data?.length ? <Empty icon="bi-buildings">{t('No schools yet')}</Empty> : (
           <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Name')}</th><th>{t('City')}</th><th>{t('Phone')}</th><th></th></tr></thead>
+            <thead><tr><th>{t('Name')}</th><th>{t('Login page')}</th><th>{t('City')}</th><th>{t('Phone')}</th><th></th></tr></thead>
             <tbody>
               {data.map((s) => (
                 <tr key={s.id}>
                   <td><strong>{s.name}</strong> {s.id === user?.schoolId && <Badge bg="success">{t('Open now')}</Badge>}</td>
+                  <td><LoginLink school={s} /></td>
                   <td>{s.address?.city || '-'}</td>
                   <td>{s.contactInfo?.phone || '-'}</td>
                   <td className="text-end text-nowrap">
