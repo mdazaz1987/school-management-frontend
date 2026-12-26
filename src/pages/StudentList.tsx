@@ -64,7 +64,7 @@ export const StudentList: React.FC = () => {
         <Col md={3}>
           <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(0); }}>
             <option value="">{t('All classes')}</option>
-            {classes.data?.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+            {classes.data?.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
           </Form.Select>
         </Col>
         <Col md={3}>

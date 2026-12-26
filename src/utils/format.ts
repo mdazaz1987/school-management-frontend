@@ -107,3 +107,10 @@ export function classLabel(c?: { fullClassName?: string; className?: string; sec
   if (!c) return '';
   return c.fullClassName || [c.className, c.section].filter(Boolean).join('-');
 }
+
+/** Classes to choose from: those of now first, then the closed ones with their year. */
+export function classChoices<T extends { id: string; isActive?: boolean; academicYear?: string; fullClassName?: string; className?: string; section?: string }>(classes?: T[] | null) {
+  const closed = (c: T) => c.isActive === false;
+  return [...(classes || [])].sort((a, b) => Number(closed(a)) - Number(closed(b)))
+    .map((c) => ({ value: c.id, label: closed(c) ? [classLabel(c), c.academicYear].filter(Boolean).join(' • ') : classLabel(c) }));
+}

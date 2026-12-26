@@ -15,7 +15,7 @@ import { errorText } from '../services/api';
 import { facilityService } from '../services/facilityService';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
-import { classLabel, formatDate, readable } from '../utils/format';
+import { classChoices, formatDate, readable } from '../utils/format';
 
 const STATUSES = ['PENDING', 'PARTIAL', 'OVERDUE', 'PAID', 'WAIVED'];
 const PAGE_SIZE = 50;
@@ -99,7 +99,7 @@ export const FeeList: React.FC = () => {
         <Col md={3}>
           <Form.Select aria-label={t('Class')} value={classId} onChange={filter(setClassId)}>
             <option value="">{t('All classes')}</option>
-            {data?.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+            {classChoices(data?.classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Form.Select>
         </Col>
         <Col md={3}>

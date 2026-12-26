@@ -9,7 +9,7 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { examService } from '../services/examService';
 import { Exam } from '../types';
-import { classLabel, formatDate, shortTime } from '../utils/format';
+import { classChoices, classLabel, formatDate, shortTime } from '../utils/format';
 import { loadExamClasses, mayChangeExams } from './ExamForm';
 
 export const ExamList: React.FC = () => {
@@ -54,7 +54,7 @@ export const ExamList: React.FC = () => {
         <Col md={4}>
           <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => setClassId(e.target.value)}>
             <option value="">{t('All classes')}</option>
-            {data?.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+            {classChoices(data?.classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Form.Select>
         </Col>
       </Row>
@@ -66,7 +66,7 @@ export const ExamList: React.FC = () => {
               {exams.map((x) => (
                 <tr key={x.id}>
                   <td><strong>{x.name}</strong><div className="small text-muted">{[x.term, x.academicYear].filter(Boolean).join(' • ')}</div></td>
-                  <td>{classLabel(data?.classes.find((c) => c.id === x.classId)) || '-'}</td>
+                  <td>{classLabel(data?.classes.find((c) => c.id === x.classId)) || x.className || '-'}</td>
                   <td>{x.subjectName || '-'}</td>
                   <td>{formatDate(x.examDate)}<div className="small text-muted">{x.startTime && `${shortTime(x.startTime)} - ${shortTime(x.endTime)}`}</div></td>
                   <td>{x.totalMarks}</td>

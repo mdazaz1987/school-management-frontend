@@ -87,6 +87,7 @@ import { Holidays } from './pages/Holidays';
 import { GalleryAlbumPage } from './pages/GalleryAlbumPage';
 import { Hostels } from './pages/Hostels';
 import { Transport } from './pages/Transport';
+import { NewSchoolYear } from './pages/NewSchoolYear';
 import { pageIsOn } from './utils/features';
 import './App.css';
 
@@ -189,6 +190,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/classes/new', page: <ClassForm />, roles: ADMIN },
   { path: '/classes/edit/:id', page: <ClassForm />, roles: ADMIN },
   { path: '/classes/:id', page: <ClassDetail />, roles: SCHOOL_VIEW },
+  { path: '/school-year', page: <NewSchoolYear />, roles: ADMIN },
   { path: '/subjects', page: <SubjectList />, roles: ADMIN },
   { path: '/subjects/new', page: <SubjectForm />, roles: ADMIN },
   { path: '/subjects/:id/edit', page: <SubjectForm />, roles: ADMIN },
