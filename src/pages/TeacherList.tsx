@@ -14,9 +14,10 @@ import { Teacher } from '../types';
 import { fullName } from '../utils/format';
 
 export const TeacherList: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('active');
   const [leaving, setLeaving] = useState<Teacher | null>(null);
@@ -44,7 +45,7 @@ export const TeacherList: React.FC = () => {
   return (
     <Page
       title={t('nav.teachers')}
-      actions={<Button onClick={() => navigate('/teachers/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a teacher')}</Button>}
+      actions={office && <Button onClick={() => navigate('/teachers/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a teacher')}</Button>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}
@@ -78,10 +79,10 @@ export const TeacherList: React.FC = () => {
                   <td><Badge bg={x.isActive ? 'success' : 'secondary'}>{t(x.isActive ? 'Active' : 'Inactive')}</Badge></td>
                   <td className="text-end text-nowrap">
                     <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/teachers/${x.id}`)}>{t('View')}</Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/teachers/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>
-                    {x.isActive
+                    {office && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/teachers/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
+                    {office && (x.isActive
                       ? <Button size="sm" variant="outline-danger" title={t('Deactivate')} aria-label={t('Deactivate')} onClick={() => setLeaving(x)}><i className="bi bi-person-dash"></i></Button>
-                      : <Button size="sm" variant="outline-success" title={t('Activate')} aria-label={t('Activate')} onClick={() => setActive(x, true)}><i className="bi bi-person-check"></i></Button>}
+                      : <Button size="sm" variant="outline-success" title={t('Activate')} aria-label={t('Activate')} onClick={() => setActive(x, true)}><i className="bi bi-person-check"></i></Button>)}
                   </td>
                 </tr>
               ))}

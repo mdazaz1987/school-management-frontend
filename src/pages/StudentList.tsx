@@ -17,9 +17,11 @@ import { classLabel, fullName } from '../utils/format';
 const PAGE_SIZE = 25;
 
 export const StudentList: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const admits = office || hasRole('RECEPTIONIST');
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [classId, setClassId] = useState('');
@@ -52,7 +54,7 @@ export const StudentList: React.FC = () => {
     <Page
       title={t('nav.students')}
       subtitle={data ? t('{count} students', { count: data.totalElements }) : ''}
-      actions={<Button onClick={() => navigate('/students/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a student')}</Button>}
+      actions={admits && <Button onClick={() => navigate('/students/new')}><i className="bi bi-person-plus me-2"></i>{t('Add a student')}</Button>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}
@@ -93,10 +95,10 @@ export const StudentList: React.FC = () => {
                     <td><Badge bg={s.isActive ? 'success' : 'secondary'}>{t(s.isActive ? 'Active' : 'Inactive')}</Badge></td>
                     <td className="text-end text-nowrap">
                       <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/students/${s.id}`)}>{t('View')}</Button>
-                      <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/students/${s.id}/edit`)}><i className="bi bi-pencil"></i></Button>
-                      {s.isActive
+                      {admits && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/students/${s.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
+                      {office && (s.isActive
                         ? <Button size="sm" variant="outline-danger" title={t('Deactivate')} aria-label={t('Deactivate')} onClick={() => setLeaving(s)}><i className="bi bi-person-dash"></i></Button>
-                        : <Button size="sm" variant="outline-success" title={t('Activate')} aria-label={t('Activate')} onClick={() => setActive(s, true)}><i className="bi bi-person-check"></i></Button>}
+                        : <Button size="sm" variant="outline-success" title={t('Activate')} aria-label={t('Activate')} onClick={() => setActive(s, true)}><i className="bi bi-person-check"></i></Button>)}
                     </td>
                   </tr>
                 ))}

@@ -21,6 +21,13 @@ import { classLabel, shortTime } from '../utils/format';
 export const loadExamClasses = async (office: boolean): Promise<SchoolClass[]> =>
   office ? (await classService.getAllClasses()).filter((c) => c.isActive) : teacherService.getMyClasses();
 
+/** Whether the person may change an exam of the class; the principal reads those of the other classes. */
+export const mayChangeExams = async (office: boolean): Promise<(classId: string) => boolean> => {
+  if (office) return () => true;
+  const own = new Set((await loadExamClasses(false)).map((c) => c.id));
+  return (classId) => own.has(classId);
+};
+
 export const ExamForm: React.FC = () => {
   const { id } = useParams();
   const { user, hasRole } = useAuth();

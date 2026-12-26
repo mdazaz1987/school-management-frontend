@@ -3,14 +3,31 @@ import { Button, Form, ListGroup } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { errorText } from '../services/api';
 import { studentService } from '../services/studentService';
-import { Student } from '../types';
+import { FeeStudent, Student } from '../types';
 import { fullName } from '../utils/format';
 
+async function searchAll(q: string): Promise<Student[]> {
+  const [byName, byNumber] = await Promise.all([
+    studentService.searchStudents(q),
+    studentService.getStudentByAdmissionNumber(q).catch(() => null),
+  ]);
+  return byNumber ? [byNumber, ...byName.filter((s) => s.id !== byNumber.id)] : byName;
+}
+
+interface StudentPickerProps<T> {
+  value: T | null;
+  onChange: (student: T | null) => void;
+  /** Where to look instead of in the full records. It has to stay the same function from one drawing to the next. */
+  search?: (query: string) => Promise<T[]>;
+}
+
 /** Finds a student by name or admission number. */
-export const StudentPicker: React.FC<{ value: Student | null; onChange: (student: Student | null) => void }> = ({ value, onChange }) => {
+export function StudentPicker<T extends FeeStudent = Student>({
+  value, onChange, search = searchAll as unknown as (query: string) => Promise<T[]>,
+}: StudentPickerProps<T>) {
   const { t } = useLang();
   const [query, setQuery] = useState('');
-  const [found, setFound] = useState<Student[] | null>(null);
+  const [found, setFound] = useState<T[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -22,13 +39,10 @@ export const StudentPicker: React.FC<{ value: Student | null; onChange: (student
     let current = true;
     const id = window.setTimeout(async () => {
       try {
-        const [byName, byNumber] = await Promise.all([
-          studentService.searchStudents(q),
-          studentService.getStudentByAdmissionNumber(q).catch(() => null),
-        ]);
+        const students = await search(q);
         if (!current) return;
         setError('');
-        setFound(byNumber ? [byNumber, ...byName.filter((s) => s.id !== byNumber.id)] : byName);
+        setFound(students);
       } catch (e) {
         if (current) setError(errorText(e));
       }
@@ -37,7 +51,7 @@ export const StudentPicker: React.FC<{ value: Student | null; onChange: (student
       current = false;
       window.clearTimeout(id);
     };
-  }, [query]);
+  }, [query, search]);
 
   if (value) {
     return (
@@ -66,4 +80,4 @@ export const StudentPicker: React.FC<{ value: Student | null; onChange: (student
       )}
     </>
   );
-};
+}

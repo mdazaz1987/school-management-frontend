@@ -25,3 +25,23 @@ test('a group with one page left becomes that page', () => {
   const menu = getSidebar(['ADMIN'], rules(['requests']));
   expect(menu.some((e) => !isGroup(e) && e.path === '/admin/approvals')).toBe(true);
 });
+
+test('an accountant sees the fees and nothing else of the school', () => {
+  expect(paths(getSidebar(['ACCOUNTANT']))).toEqual(['/fees', '/notifications', '/holidays']);
+});
+
+test('a receptionist sees the students and nothing else of the school', () => {
+  expect(paths(getSidebar(['RECEPTIONIST']))).toEqual(['/students', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['ACCOUNTANT', 'RECEPTIONIST']))).toEqual(['/fees', '/students', '/notifications', '/holidays']);
+});
+
+test('an admin has the work of the accountant and the receptionist in the menu', () => {
+  expect(paths(getSidebar(['ADMIN']))).toEqual(expect.arrayContaining(['/fees', '/students']));
+});
+
+test('the principal keeps the menu of a teacher and also gets the whole school, but no accounts or settings', () => {
+  const menu = paths(getSidebar(['TEACHER', 'PRINCIPAL']));
+  expect(menu).toEqual(expect.arrayContaining([...paths(getSidebar(['TEACHER'])), '/students', '/teachers', '/fees', '/admin/reports']));
+  expect(menu.join(' ')).not.toMatch(/admin\/users|settings/);
+  expect(new Set(menu).size).toBe(menu.length);
+});

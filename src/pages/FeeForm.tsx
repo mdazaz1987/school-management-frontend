@@ -9,30 +9,31 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
-import { classService } from '../services/classService';
 import { feeService } from '../services/feeService';
-import { studentService } from '../services/studentService';
-import { Fee, Student } from '../types';
+import { Fee, FeeStudent } from '../types';
 import { classLabel, readable } from '../utils/format';
 
 const TYPES = ['TUITION', 'ADMISSION', 'EXAMINATION', 'TRANSPORT', 'LIBRARY', 'LABORATORY', 'SPORTS', 'HOSTEL', 'OTHER'];
 
+const searchStudents = (query: string) => feeService.students({ query });
+
 export const FeeForm: React.FC = () => {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { rules, money } = useSchool();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [form, setForm] = useState<Partial<Fee>>({ feeType: 'TUITION' });
   const [target, setTarget] = useState('student');
-  const [student, setStudent] = useState<Student | null>(null);
+  const [student, setStudent] = useState<FeeStudent | null>(null);
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
   const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
 
   const { data, loading, error } = useLoad(async () => {
-    const [classes, options, fee] = await Promise.all([classService.getAllClasses(), feeService.options(), id ? feeService.getById(id) : null]);
-    return { classes: classes.filter((c) => c.isActive), options, fee, student: fee ? await studentService.getStudentById(fee.studentId) : null };
+    const [classes, options, fee, payer] = await Promise.all([feeService.classes(), feeService.options(), id ? feeService.getById(id) : null, id ? feeService.payer(id) : null]);
+    return { classes: classes.filter((c) => c.isActive), options, fee, student: payer?.student || null };
   }, [id, user?.schoolId]);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export const FeeForm: React.FC = () => {
       } else if (target === 'student') {
         await feeService.create({ ...form, studentId: student!.id, classId: student!.classId });
       } else {
-        const students = await studentService.getStudentsByClass(form.classId!);
+        const students = await feeService.students({ classId: form.classId! });
         if (!students.length) throw new Error(t('There are no students in this class'));
         let done = 0;
         try {
@@ -104,8 +105,8 @@ export const FeeForm: React.FC = () => {
                   <Form.Check inline type="radio" name="target" id="target-class" label={t('Every student of a class')} checked={target === 'class'} onChange={() => setTarget('class')} />
                 </div>
                 {target === 'student'
-                  ? <StudentPicker value={student} onChange={setStudent} />
-                  : <Row>{select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: `${classLabel(c)} (${c.studentIds?.length || 0})` })), { required: true, empty: 'Choose a class' })}</Row>}
+                  ? <StudentPicker value={student} onChange={setStudent} search={searchStudents} />
+                  : <Row>{select('classId', 'Class', data.classes.map((c) => ({ value: c.id, label: `${classLabel(c)} (${c.studentCount})` })), { required: true, empty: 'Choose a class' })}</Row>}
               </>
             )}
           </Section>
@@ -114,8 +115,8 @@ export const FeeForm: React.FC = () => {
               {select('feeType', 'Type', TYPES.map((x) => ({ value: x, label: readable(x) })), { md: 4 })}
               {input('feeDescription', 'Description', { md: 8 })}
               {input('amount', 'Amount', { md: 4, type: 'number', min: 0, step: 0.01, required: true, hint: data.fee?.feeItems?.length ? 'This fee has items. A new amount replaces them.' : undefined })}
-              {input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: form.amount, step: 0.01 })}
-              {input('discountReason', 'Remarks', { md: 4 })}
+              {office && input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: form.amount, step: 0.01 })}
+              {office && input('discountReason', 'Remarks', { md: 4 })}
               {input('dueDate', 'Due date', { md: 4, type: 'date', required: true })}
               {terms.length ? select('term', 'Term', terms, { md: 4, empty: 'None' }) : input('term', 'Term', { md: 4 })}
               {input('academicYear', 'Academic year', { md: 4 })}

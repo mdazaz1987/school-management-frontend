@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Avatar } from '../components/Avatar';
 import { Facts, Section } from '../components/Fields';
 import { Page } from '../components/Page';
+import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -18,6 +19,8 @@ export const TeacherDetail: React.FC = () => {
   const { t } = useLang();
   const { money } = useSchool();
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const { data, loading, error } = useLoad(async () => {
     const [teacher, subjects, classes, fields] = await Promise.all([
       teacherService.getTeacherById(id), subjectService.getAllSubjects(), classService.getAllClasses(), customFieldService.list({ entityType: 'TEACHER' }),
@@ -40,7 +43,7 @@ export const TeacherDetail: React.FC = () => {
       subtitle={x && <>{[x.employeeId, j?.designation].filter(Boolean).join(' • ')} {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>} {!x.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
       actions={
         <>
-          <Button onClick={() => navigate(`/teachers/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>
+          {office && <Button onClick={() => navigate(`/teachers/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>
         </>
       }
@@ -74,11 +77,11 @@ export const TeacherDetail: React.FC = () => {
               ]} />
             </Section>
           </Col>
-          <Col lg={6}>
+          {office && <Col lg={6}>
             <Section title="Bank details">
               <Facts facts={[['Bank', j?.bankName], ['Account number', j?.bankAccountNumber], ['Bank code (IFSC, SWIFT)', j?.ifscCode], ['Tax number of the person', j?.panNumber]]} />
             </Section>
-          </Col>
+          </Col>}
           {data.fields.length > 0 && (
             <Col lg={6}>
               <Section title="More about the teacher">

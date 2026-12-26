@@ -13,7 +13,7 @@ export interface User {
   createdAt: string;
 }
 
-export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
+export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'STUDENT' | 'PARENT';
 
 export interface LoginRequest {
   email: string;
@@ -525,6 +525,19 @@ export interface Fee {
   receiptNumber?: string;
   academicYear: string;
   term?: string;
+}
+
+/** What fee work needs to know about a student, and all an accountant sees of them. */
+export type FeeStudent = Pick<Student, 'id' | 'firstName' | 'lastName' | 'admissionNumber' | 'rollNumber' | 'classId' | 'className'>;
+
+export type FeeClass = Pick<SchoolClass, 'id' | 'className' | 'section' | 'isActive' | 'fees'> & { studentCount: number };
+
+/** Who a receipt is for. */
+export interface FeePayer {
+  student: FeeStudent;
+  fatherName?: string;
+  motherName?: string;
+  guardianName?: string;
 }
 
 // Notification types

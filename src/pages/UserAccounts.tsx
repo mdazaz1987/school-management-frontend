@@ -13,7 +13,7 @@ import { errorText } from '../services/api';
 import { UserRole } from '../types';
 import { fullName, readable } from '../utils/format';
 
-const FILTERS = ['SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'];
+const FILTERS = ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'RECEPTIONIST', 'TEACHER', 'STUDENT', 'PARENT'];
 /** Only another super admin may change the account of a super admin. */
 const isSuper = (u: UserAccount) => (u.roles?.length ? u.roles : [u.role]).some((r) => r === 'SUPER_ADMIN');
 type Draft = UserAccountInput & { id?: string };
@@ -33,7 +33,7 @@ export const UserAccounts: React.FC = () => {
     () => adminService.listUsers({ page, size: 25, role: role || undefined }), [page, role, user?.schoolId]);
   const { input, select } = useFields(draft || ({} as Draft), (part) => setDraft((d) => d && { ...d, ...part }));
   // Students and teachers get their login with their record, so that the two belong together
-  const newRoles: UserRole[] = hasRole('SUPER_ADMIN') ? ['ADMIN', 'SUPER_ADMIN', 'PARENT'] : ['ADMIN', 'PARENT'];
+  const newRoles: UserRole[] = hasRole('SUPER_ADMIN') ? ['ADMIN', 'ACCOUNTANT', 'RECEPTIONIST', 'SUPER_ADMIN', 'PARENT'] : ['ADMIN', 'ACCOUNTANT', 'RECEPTIONIST', 'PARENT'];
 
   const run = async (action: () => Promise<any>) => {
     try {
@@ -136,6 +136,8 @@ export const UserAccounts: React.FC = () => {
               {input('email', 'Email', { type: 'email', required: true })}
               {input('phone', 'Phone', { type: 'tel' })}
               {!draft?.id && select('role', 'Role', newRoles.map((r) => ({ value: r, label: readable(r) })), { required: true })}
+              {!draft?.id && draft?.role === 'ACCOUNTANT' && <p className="text-muted small">{t('An accountant adds fees, takes payments and prints receipts, and sees nothing else of the school.')}</p>}
+              {!draft?.id && draft?.role === 'RECEPTIONIST' && <p className="text-muted small">{t('A receptionist admits students and keeps their details and documents, and sees no marks, attendance or fees.')}</p>}
               {!draft?.id && input('password', 'First password', { type: 'password', required: true, minLength: 8, hint: 'At least 8 characters.' })}
             </Row>
           </Modal.Body>

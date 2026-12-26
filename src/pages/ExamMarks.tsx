@@ -4,11 +4,13 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
+import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { examService } from '../services/examService';
 import { formatDate, formatPercent } from '../utils/format';
+import { mayChangeExams } from './ExamForm';
 
 type Entry = { marks: string; absent: boolean; remarks: string };
 
@@ -16,14 +18,16 @@ export const ExamMarks: React.FC = () => {
   const { id = '' } = useParams();
   const { t } = useLang();
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [publishing, setPublishing] = useState(false);
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [exam, rows] = await Promise.all([examService.getById(id), examService.marksheet(id)]);
-    return { exam, rows };
-  }, [id]);
+    const [exam, rows, mayChange] = await Promise.all([examService.getById(id), examService.marksheet(id), mayChangeExams(office)]);
+    return { exam, rows, locked: !mayChange(exam.classId) };
+  }, [id, office]);
 
   useEffect(() => {
     setEntries(Object.fromEntries((data?.rows || []).map((r) => [
@@ -97,25 +101,25 @@ export const ExamMarks: React.FC = () => {
                           <td>{r.rollNumber || '-'}</td>
                           <td>{r.studentName}</td>
                           <td style={{ width: 130 }}>
-                            <Form.Control type="number" size="sm" min={0} max={exam.totalMarks} step="any" aria-label={`${t('Marks')} ${r.studentName}`} disabled={x.absent} value={x.marks} onChange={(e) => set(r.studentId, { marks: e.target.value })} />
+                            <Form.Control type="number" size="sm" min={0} max={exam.totalMarks} step="any" aria-label={`${t('Marks')} ${r.studentName}`} disabled={data?.locked || x.absent} value={x.marks} onChange={(e) => set(r.studentId, { marks: e.target.value })} />
                           </td>
-                          <td><Form.Check aria-label={`${t('Absent')} ${r.studentName}`} checked={x.absent} onChange={(e) => set(r.studentId, { absent: e.target.checked, marks: '' })} /></td>
+                          <td><Form.Check aria-label={`${t('Absent')} ${r.studentName}`} disabled={data?.locked} checked={x.absent} onChange={(e) => set(r.studentId, { absent: e.target.checked, marks: '' })} /></td>
                           <td>{formatPercent(r.percentage)}</td>
                           <td>{r.grade || '-'}</td>
                           <td><StatusBadge status={r.status} /></td>
-                          <td><Form.Control size="sm" aria-label={`${t('Remarks')} ${r.studentName}`} value={x.remarks} onChange={(e) => set(r.studentId, { remarks: e.target.value })} /></td>
+                          <td><Form.Control size="sm" aria-label={`${t('Remarks')} ${r.studentName}`} disabled={data?.locked} value={x.remarks} onChange={(e) => set(r.studentId, { remarks: e.target.value })} /></td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </Table>
-                <Card.Footer className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                {!data?.locked && <Card.Footer className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                   <span className="text-muted">{open > 0 && t('{count} students without marks', { count: open })}</span>
                   <div className="d-flex gap-2">
                     <Button type="submit" disabled={saving || filled.length === 0}>{saving ? t('Saving...') : t('Save marks')}</Button>
                     {!exam.isPublished && <Button variant="success" disabled={saving || filled.length === 0} onClick={() => setPublishing(true)}>{t('Publish results')}</Button>}
                   </div>
-                </Card.Footer>
+                </Card.Footer>}
               </>
             )}
           </Card>
