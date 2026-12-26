@@ -21,6 +21,7 @@ const normalizeStudent = (s: any): Student => {
   const normalized: any = {
     ...s,
     isActive: s?.isActive ?? s?.active ?? false,
+    idNumbers: s?.otherIdNumbers || undefined,
   };
   if (s?.address) {
     const a = s.address;
@@ -87,6 +88,7 @@ const studentFields = (d: Partial<StudentCreateRequest>) => ({
   aadhaarNumber: d.aadhaarNumber,
   apaarId: d.apaarId,
   birthCertificateNumber: d.birthCertificateNumber,
+  idNumbers: d.idNumbers,
   customFields: d.customFields,
 });
 

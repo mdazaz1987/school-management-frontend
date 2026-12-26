@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Alert, Button } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { NewDocument, StudentDocument, studentDocumentService } from '../services/studentDocumentService';
+import { Student } from '../types';
+import { missingCopies, olderCopies } from '../utils/admissionPapers';
 import { formatDate } from '../utils/format';
 import { Attachments } from './Attachments';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -11,8 +14,11 @@ import { DocumentPicker } from './DocumentPicker';
 import { Section } from './Fields';
 
 /** The documents of a student, for the office: open, add and delete them. */
-export const StudentDocuments: React.FC<{ studentId: string }> = ({ studentId }) => {
+export const StudentDocuments: React.FC<{ student: Student }> = ({ student }) => {
+  const studentId = student.id;
+  const previousSchool = student.academicInfo?.previousSchool;
   const { t } = useLang();
+  const { rules } = useSchool();
   const { data, error, setError, reload } = useLoad(() => studentDocumentService.list(studentId), [studentId]);
   const [added, setAdded] = useState<NewDocument[]>([]);
   const [deleting, setDeleting] = useState<StudentDocument | null>(null);
@@ -36,9 +42,12 @@ export const StudentDocuments: React.FC<{ studentId: string }> = ({ studentId })
     if (deleting) await studentDocumentService.delete(studentId, deleting.id);
   }).then(() => setDeleting(null));
 
+  const missing = data ? missingCopies(rules, [...data.map((d) => d.name), ...olderCopies(student)], previousSchool) : [];
+
   return (
     <Section title="Documents" hint="Only the school office can see them.">
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{t(error)}</Alert>}
+      {missing.length > 0 && <Alert variant="warning" className="py-2">{t('Still missing: {names}', { names: missing.map((x) => t(x)).join(', ') })}</Alert>}
       {data?.length === 0 && <p className="text-muted">{t('No documents yet')}</p>}
       {!!data?.length && (
         <ul className="list-group mb-3">
@@ -54,7 +63,7 @@ export const StudentDocuments: React.FC<{ studentId: string }> = ({ studentId })
           ))}
         </ul>
       )}
-      <DocumentPicker documents={added} onChange={setAdded} disabled={busy} />
+      <DocumentPicker documents={added} onChange={setAdded} disabled={busy} previousSchool={previousSchool} />
       {added.length > 0 && <Button className="mt-3" disabled={busy} onClick={save}>{busy ? t('Saving...') : t('Save documents')}</Button>}
       <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: deleting ? t(deleting.name) : '' })} confirm={t('Delete')} busy={busy} onHide={() => setDeleting(null)} onConfirm={remove} />
     </Section>
