@@ -118,6 +118,7 @@ const deskWork = (roles: UserRole[]): SidebarEntry[] => [
 
 const student: SidebarEntry[] = [
   dashboard,
+  { path: '/messages', label: 'Messages', icon: 'bi-chat-dots' },
   { label: 'Learning', icon: 'bi-book', items: [
     { path: '/student/diary', label: 'Class diary', icon: 'bi-journal-text' },
     { path: '/student/assignments', label: 'nav.assignments', icon: 'bi-file-text' },

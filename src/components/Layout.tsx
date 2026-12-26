@@ -109,7 +109,7 @@ export const Layout: React.FC<{ children: ReactNode }> = ({ children }) => {
                   {t('Contact the school')}
                 </NavDropdown.Item>
                 <NavDropdown.Divider />
-                <NavDropdown.Item onClick={logout}>
+                <NavDropdown.Item onClick={() => logout()}>
                   <i className="bi bi-box-arrow-right me-2"></i>
                   {t('Sign out')}
                 </NavDropdown.Item>
