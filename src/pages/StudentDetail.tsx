@@ -10,6 +10,7 @@ import { FeeOverview } from '../components/FeeOverview';
 import { Facts, Section } from '../components/Fields';
 import { HealthDetails } from '../components/HealthDetails';
 import { Page } from '../components/Page';
+import { StudentDocuments } from '../components/StudentDocuments';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -134,6 +135,7 @@ export const StudentDetail: React.FC = () => {
                   </Section>
                 </Col>
               )}
+              {office && <Col lg={6}><StudentDocuments studentId={id} /></Col>}
               {data.fields.length > 0 && (
                 <Col lg={6}>
                   <Section title="More about the student">
