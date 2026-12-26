@@ -38,7 +38,9 @@ export const ClassForm: React.FC = () => {
   useEffect(() => {
     if (!data?.cls) return;
     // Older classes hold the names of subjects and the login of the teacher; the form works with ids
-    const subjects = (data.cls.subjects || []).map((x) => data.subjects.find((s) => s.id === x || s.name === x)?.id || x);
+    const listed = (data.cls.subjects || []).map((x) => data.subjects.find((s) => s.id === x || s.name === x)?.id || x);
+    const linked = data.subjects.filter((s) => s.classIds?.includes(data.cls!.id)).map((s) => s.id);
+    const subjects = Array.from(new Set([...listed, ...linked]));
     const teacher: any = data.teachers.find((x: any) => x.id === data.cls!.teacherId || x.userId === data.cls!.teacherId);
     setForm({ ...data.cls, subjects, teacherId: teacher?.id || data.cls.teacherId });
   }, [data]);

@@ -49,8 +49,9 @@ export interface WorkForm {
 export function subjectsOf(cls: SchoolClass | undefined, subjects: Subject[]): Subject[] {
   if (!cls) return [];
   const listed = cls.subjects || [];
-  const linked = subjects.filter((s) => listed.includes(s.id) || listed.includes(s.name) || s.classIds?.includes(cls.id));
-  return linked.length ? linked : subjects.filter((s) => !s.classIds?.length);
+  const active = subjects.filter((s) => s.isActive);
+  const linked = active.filter((s) => listed.includes(s.id) || listed.includes(s.name) || s.classIds?.includes(cls.id));
+  return linked.length ? linked : active.filter((s) => !s.classIds?.length);
 }
 
 interface WorkPageProps {

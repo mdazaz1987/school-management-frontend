@@ -442,6 +442,14 @@ export interface Subject {
   isActive: boolean;
 }
 
+/** One of the usual CBSE subjects, with the classes that would get it. */
+export interface StandardSubject {
+  code: string;
+  name: string;
+  type: Subject['type'];
+  classes: string[];
+}
+
 // Exam types
 export interface Exam {
   id: string;
