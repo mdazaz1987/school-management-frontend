@@ -69,7 +69,7 @@ export const UserAccounts: React.FC = () => {
     setResetting(null);
     await run(async () => {
       const result = await adminService.resetPassword(account.id);
-      setCredentials([{ name: fullName(account), email: account.email, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
+      setCredentials([{ name: fullName(account), email: account.email || account.username, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
     });
   };
 
@@ -97,12 +97,12 @@ export const UserAccounts: React.FC = () => {
         {!data?.content.length ? <Empty icon="bi-people">{t('Nobody found')}</Empty> : (
           <>
             <Table responsive hover className="mb-0 align-middle">
-              <thead><tr><th>{t('Name')}</th><th>{t('Email')}</th><th>{t('Role')}</th><th>{t('Status')}</th><th></th></tr></thead>
+              <thead><tr><th>{t('Name')}</th><th>{t('Signs in with')}</th><th>{t('Role')}</th><th>{t('Status')}</th><th></th></tr></thead>
               <tbody>
                 {data.content.map((u) => (
                   <tr key={u.id}>
                     <td>{fullName(u) || u.fullName || '-'}</td>
-                    <td>{u.email}</td>
+                    <td>{u.email || u.username}</td>
                     <td>{(u.roles?.length ? u.roles : [u.role]).map((r) => t(readable(r))).join(', ')}</td>
                     <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge></td>
                     <td className="text-end text-nowrap">
@@ -133,7 +133,9 @@ export const UserAccounts: React.FC = () => {
             <Row>
               {input('firstName', 'First name', { required: true })}
               {input('lastName', 'Last name', { required: true })}
-              {input('email', 'Email', { type: 'email', required: true })}
+              {input('email', 'Email', draft?.role === 'STUDENT'
+                ? { type: 'email', hint: 'Can stay empty. The student can always sign in with the admission number.' }
+                : { type: 'email', required: true })}
               {input('phone', 'Phone', { type: 'tel' })}
               {!draft?.id && select('role', 'Role', newRoles.map((r) => ({ value: r, label: readable(r) })), { required: true })}
               {!draft?.id && draft?.role === 'ACCOUNTANT' && <p className="text-muted small">{t('An accountant adds fees, takes payments and prints receipts, and sees nothing else of the school.')}</p>}

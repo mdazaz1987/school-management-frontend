@@ -31,10 +31,10 @@ export const Login: React.FC = () => {
     setError('');
     setBusy(true);
     try {
-      await login(email.trim(), password);
+      await login(email.trim(), password, school?.id || setup?.school?.id);
     } catch (err: any) {
       const minutes = err?.response?.status === 429 && /\d+/.exec(err.response.data?.message || '')?.[0];
-      setError(minutes ? t('Too many wrong passwords. Try again in {minutes} minutes, or ask the school office for a new password.', { minutes }) : errorText(err, t('Sign-in failed. Check your email and password.')));
+      setError(minutes ? t('Too many wrong passwords. Try again in {minutes} minutes, or ask the school office for a new password.', { minutes }) : t(errorText(err, 'Incorrect sign-in details. Check the email or admission number, and the password.')));
       setBusy(false);
     }
   };
@@ -45,9 +45,9 @@ export const Login: React.FC = () => {
       {error && <Alert variant="danger">{error}</Alert>}
       <Form onSubmit={submit}>
         <Form.Group className="mb-3" controlId="email">
-          <Form.Label>{t('Email')}</Form.Label>
+          <Form.Label>{t('Admission number or email')}</Form.Label>
           <Form.Control
-            type="email" size="lg" required autoComplete="username" value={email}
+            type="text" size="lg" required autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </Form.Group>

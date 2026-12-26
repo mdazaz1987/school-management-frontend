@@ -16,7 +16,10 @@ export interface User {
 export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'HR' | 'STUDENT' | 'PARENT';
 
 export interface LoginRequest {
+  /** Or the admission number of a student. */
   email: string;
+  /** The school whose login page is shown, if any. */
+  schoolId?: string;
   password: string;
 }
 

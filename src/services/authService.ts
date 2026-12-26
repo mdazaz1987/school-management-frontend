@@ -37,7 +37,7 @@ export const authService = {
     const payload = readToken(response.accessToken);
     const user: User = {
       id: payload.sub || payload.userId || '',
-      email: payload.email || credentials.email,
+      email: payload.email || '',
       firstName: payload.firstName || '',
       lastName: payload.lastName || '',
       roles: cleanRoles(payload.roles || payload.authorities),
@@ -93,8 +93,8 @@ export const authService = {
     await apiService.post('/auth/change-password', { currentPassword, newPassword });
   },
 
-  async forgotPassword(email: string): Promise<{ message?: string }> {
-    return apiService.post('/auth/forgot-password', { email });
+  async forgotPassword(email: string, schoolId?: string): Promise<{ message?: string }> {
+    return apiService.post('/auth/forgot-password', { email, schoolId });
   },
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

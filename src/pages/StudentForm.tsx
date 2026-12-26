@@ -255,7 +255,7 @@ export const StudentForm: React.FC = () => {
             <Row>
               {input('firstName', 'First name', { md: 4, required: true })}
               {input('lastName', 'Last name', { md: 4 })}
-              {input('email', 'Email', { md: 4, type: 'email', required: true, hint: 'The student signs in with it.' })}
+              {input('email', 'Email', { md: 4, type: 'email', hint: 'Can stay empty. The student can always sign in with the admission number.' })}
               {input('dateOfBirth', 'Date of birth', { md: 4, type: 'date', max: today })}
               {select('gender', 'Gender', GENDERS, { md: 4, empty: 'Choose' })}
               {select('bloodGroup', 'Blood group', BLOOD_GROUPS, { md: 4, empty: 'Not known' })}
