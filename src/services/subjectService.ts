@@ -1,6 +1,6 @@
 import apiService from './api';
 import { authService } from './authService';
-import { StandardSubject, Subject } from '../types';
+import { Board, StandardSubject, Subject } from '../types';
 
 const normalizeSubject = (s: any): Subject => {
   return {
@@ -58,9 +58,9 @@ export const subjectService = {
     return normalizeSubject(updated);
   },
 
-  /** The usual CBSE subjects for the classes that have none. */
-  missingStandard: () => apiService.get<StandardSubject[]>('/subjects/standard'),
-  addStandard: (codes: string[]) => apiService.post<{ added: number }>('/subjects/standard', codes),
+  /** The usual subjects for the classes that have none. Without a board: of the board of the school. */
+  missingStandard: (board?: Board) => apiService.get<StandardSubject[]>('/subjects/standard', { board }),
+  addStandard: (board: Board, codes: string[]) => apiService.post<{ added: number }>(`/subjects/standard?board=${board}`, codes),
 
   async deactivate(id: string): Promise<{ success: boolean; message: string }> {
     return apiService.delete(`/subjects/${id}`);

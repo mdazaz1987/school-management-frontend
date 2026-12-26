@@ -7,6 +7,7 @@ import { setupService } from '../services/setupService';
 import { authService } from '../services/authService';
 import { errorText } from '../services/api';
 import { PublicPage } from '../components/PublicPage';
+import { BOARDS } from '../utils/boards';
 import { SCHOOL_LEVELS } from '../utils/schoolLevels';
 import { MIN_PASSWORD_LENGTH } from '../components/ChangePasswordForm';
 
@@ -14,7 +15,7 @@ import { MIN_PASSWORD_LENGTH } from '../components/ChangePasswordForm';
 export const Setup: React.FC = () => {
   const { setup } = useSchool();
   const { t } = useLang();
-  const [form, setForm] = useState({ schoolName: '', firstName: '', lastName: '', email: '', password: '', level: '' });
+  const [form, setForm] = useState({ schoolName: '', firstName: '', lastName: '', email: '', password: '', level: '', board: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,13 +46,20 @@ export const Setup: React.FC = () => {
           <Form.Label>{t('School name')}</Form.Label>
           <Form.Control size="lg" required value={form.schoolName} onChange={set('schoolName')} />
         </Form.Group>
+        <Form.Group className="mb-4" controlId="board">
+          <Form.Label>{t('Board')}</Form.Label>
+          <Form.Select required value={form.board} onChange={(e) => setForm({ ...form, board: e.target.value })}>
+            <option value="">{t('Choose')}</option>
+            {BOARDS.map((x) => <option key={x.value} value={x.value}>{t(x.label)}</option>)}
+          </Form.Select>
+        </Form.Group>
         <Form.Group className="mb-4" controlId="level">
           <Form.Label>{t('Level of the school')}</Form.Label>
           <Form.Select required value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
             <option value="">{t('Choose')}</option>
             {SCHOOL_LEVELS.map((x) => <option key={x.value} value={x.value}>{t(x.label)}</option>)}
           </Form.Select>
-          <Form.Text>{t('Its classes are created with section A and the usual CBSE subjects. All of it can be changed later.')}</Form.Text>
+          <Form.Text>{t('Its classes are created with section A and the usual subjects of the board. All of it can be changed later.')}</Form.Text>
         </Form.Group>
         <h5>{t('Your account (super admin)')}</h5>
         <Row>
