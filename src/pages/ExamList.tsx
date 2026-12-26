@@ -10,7 +10,7 @@ import { errorText } from '../services/api';
 import { examService } from '../services/examService';
 import { Exam } from '../types';
 import { classLabel, formatDate, shortTime } from '../utils/format';
-import { loadExamClasses } from './ExamForm';
+import { loadExamClasses, mayChangeExams } from './ExamForm';
 
 export const ExamList: React.FC = () => {
   const { user, hasRole } = useAuth();
@@ -20,10 +20,11 @@ export const ExamList: React.FC = () => {
   const [classId, setClassId] = useState('');
   const [deleting, setDeleting] = useState<Exam | null>(null);
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const wholeSchool = office || hasRole('PRINCIPAL');
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [exams, classes] = await Promise.all([examService.list(), loadExamClasses(office)]);
-    return { exams: exams.sort((a, b) => (b.examDate || '').localeCompare(a.examDate || '')), classes };
-  }, [user?.schoolId, office]);
+    const [exams, classes, mayChange] = await Promise.all([examService.list(), loadExamClasses(wholeSchool), mayChangeExams(office)]);
+    return { exams: exams.sort((a, b) => (b.examDate || '').localeCompare(a.examDate || '')), classes, mayChange };
+  }, [user?.schoolId, office, wholeSchool]);
   const q = search.trim().toLowerCase();
   const exams = (data?.exams || [])
     .filter((x) => !classId || x.classId === classId)
@@ -72,7 +73,7 @@ export const ExamList: React.FC = () => {
                   <td><Badge bg={x.isPublished ? 'success' : 'secondary'}>{t(x.isPublished ? 'Published' : 'Not published')}</Badge></td>
                   <td className="text-end text-nowrap">
                     <Button size="sm" className="me-2" onClick={() => navigate(`/exams/${x.id}/marks`)}>{t('Marks')}</Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/exams/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>
+                    {data?.mayChange(x.classId) && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/exams/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
                     {office && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(x)}><i className="bi bi-trash"></i></Button>}
                   </td>
                 </tr>

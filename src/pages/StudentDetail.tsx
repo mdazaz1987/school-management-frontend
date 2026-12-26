@@ -149,7 +149,7 @@ export const StudentDetail: React.FC = () => {
           <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>
           <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>
           {isOn(rules, 'health') && <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>}
-          {office && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
+          {(office || hasRole('PRINCIPAL')) && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
         </Tabs>
       )}
       <CredentialsModal show={credentials.length > 0} credentials={credentials} onHide={() => setCredentials([])} />

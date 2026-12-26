@@ -5,6 +5,7 @@ import { CalendarWidget } from '../components/CalendarWidget';
 import { LeaveDialog, TEACHER_LEAVE_TYPES } from '../components/LeaveDialog';
 import { LeaveTable } from '../components/LeaveTable';
 import { Empty, Page, StatCard } from '../components/Page';
+import { SchoolNumbers } from '../components/SchoolNumbers';
 import { StatusBadge } from '../components/StatusBadge';
 import { schoolClock } from '../components/TimetableGrid';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,7 +18,7 @@ import { teacherService } from '../services/teacherService';
 import { formatDateTime, formatPercent, readable, shortTime } from '../utils/format';
 
 export const TeacherDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { rules, today } = useSchool();
   const { t } = useLang();
   const navigate = useNavigate();
@@ -67,6 +68,7 @@ export const TeacherDashboard: React.FC = () => {
       onCloseSuccess={() => setMessage('')}
       loading={loading}
     >
+      {hasRole('PRINCIPAL') && <><h5>{t('Whole school')}</h5><SchoolNumbers /><h5>{t('My teaching')}</h5></>}
       {s && (
         <Row className="g-3 mb-4">
           <Col sm={6} xl><StatCard label={t('nav.my_classes')} value={s.totalClasses} icon="bi-door-open" onClick={() => navigate('/teacher/my-classes')} /></Col>

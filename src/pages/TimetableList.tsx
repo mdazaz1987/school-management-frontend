@@ -14,9 +14,10 @@ import { Timetable } from '../types';
 import { classLabel } from '../utils/format';
 
 export const TimetableList: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [classId, setClassId] = useState('');
   const [shown, setShown] = useState<Timetable | null>(null);
   const [deleting, setDeleting] = useState<Timetable | null>(null);
@@ -41,7 +42,7 @@ export const TimetableList: React.FC = () => {
   return (
     <Page
       title={t('nav.timetable')}
-      actions={<Button onClick={() => navigate('/timetable/new')}><i className="bi bi-plus-lg me-2"></i>{t('New timetable')}</Button>}
+      actions={office && <Button onClick={() => navigate('/timetable/new')}><i className="bi bi-plus-lg me-2"></i>{t('New timetable')}</Button>}
       error={error}
       onCloseError={() => setError('')}
       loading={loading && !data}
@@ -67,9 +68,11 @@ export const TimetableList: React.FC = () => {
                   <td><Badge bg={x.isActive ? 'success' : 'secondary'}>{t(x.isActive ? 'In use' : 'Not in use')}</Badge></td>
                   <td className="text-end text-nowrap">
                     <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setShown(x)}>{t('Show')}</Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/timetable/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => timetableService.toggleActive(x.id))}>{t(x.isActive ? 'Deactivate' : 'Activate')}</Button>
-                    <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(x)}><i className="bi bi-trash"></i></Button>
+                    {office && <>
+                      <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/timetable/${x.id}/edit`)}><i className="bi bi-pencil"></i></Button>
+                      <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => timetableService.toggleActive(x.id))}>{t(x.isActive ? 'Deactivate' : 'Activate')}</Button>
+                      <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(x)}><i className="bi bi-trash"></i></Button>
+                    </>}
                   </td>
                 </tr>
               ))}

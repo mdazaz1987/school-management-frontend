@@ -131,7 +131,7 @@ export const TeacherForm: React.FC = () => {
             <Row>
               <Col md={6}><CheckList id="subject" label="Subjects" options={data.subjects.filter((s) => s.isActive).map((s) => ({ value: s.id, label: s.name }))} selected={form.subjectIds} onChange={(subjectIds) => setForm((x) => ({ ...x, subjectIds }))} /></Col>
               <Col md={6}><CheckList id="class" label="Classes" options={data.classes.filter((c) => c.isActive).map((c) => ({ value: c.id, label: classLabel(c) }))} selected={form.classIds} onChange={(classIds) => setForm((x) => ({ ...x, classIds }))} /></Col>
-              {f.check('isPrincipal', 'This person is the principal', 'The principal decides about the leave of teachers.')}
+              {f.check('isPrincipal', 'This person is the principal', 'The principal decides about the leave of teachers and can see the whole school, but not change it.')}
             </Row>
           </Section>
           <Section title="Qualification and experience">

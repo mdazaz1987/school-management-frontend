@@ -11,7 +11,6 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
-import { classService } from '../services/classService';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
 import { classLabel, formatDate, readable } from '../utils/format';
@@ -20,10 +19,12 @@ const STATUSES = ['PENDING', 'PARTIAL', 'OVERDUE', 'PAID', 'WAIVED'];
 const PAGE_SIZE = 50;
 
 export const FeeList: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { money } = useSchool();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const collects = office || hasRole('ACCOUNTANT');
   const [status, setStatus] = useState('');
   const [classId, setClassId] = useState('');
   const [search, setSearch] = useState('');
@@ -32,7 +33,7 @@ export const FeeList: React.FC = () => {
   const [deleting, setDeleting] = useState<Fee | null>(null);
   const [message, setMessage] = useState('');
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [fees, classes] = await Promise.all([feeService.list(), classService.getAllClasses()]);
+    const [fees, classes] = await Promise.all([feeService.list(), feeService.classes()]);
     return { fees: fees.sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || '')), classes };
   }, [user?.schoolId]);
 
@@ -59,7 +60,7 @@ export const FeeList: React.FC = () => {
   return (
     <Page
       title={t('nav.fees')}
-      actions={<Button onClick={() => navigate('/fees/new')}><i className="bi bi-plus-lg me-2"></i>{t('New fee')}</Button>}
+      actions={collects && <Button onClick={() => navigate('/fees/new')}><i className="bi bi-plus-lg me-2"></i>{t('New fee')}</Button>}
       error={error}
       onCloseError={() => setError('')}
       success={message}
@@ -101,10 +102,10 @@ export const FeeList: React.FC = () => {
                     <td className="text-end">{money(f.balance)}</td>
                     <td><StatusBadge status={f.status} /></td>
                     <td className="text-end text-nowrap">
-                      {f.balance > 0 && f.status !== 'WAIVED' && <Button size="sm" variant="success" className="me-2" onClick={() => setPaying(f)}>{t('Payment received')}</Button>}
+                      {collects && f.balance > 0 && f.status !== 'WAIVED' && <Button size="sm" variant="success" className="me-2" onClick={() => setPaying(f)}>{t('Payment received')}</Button>}
                       {!!f.paidAmount && <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/fees/${f.id}/receipt`)}>{t('Receipt')}</Button>}
-                      <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/fees/${f.id}/edit`)}><i className="bi bi-pencil"></i></Button>
-                      {!f.paidAmount && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>}
+                      {office && <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/fees/${f.id}/edit`)}><i className="bi bi-pencil"></i></Button>}
+                      {office && !f.paidAmount && <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(f)}><i className="bi bi-trash"></i></Button>}
                     </td>
                   </tr>
                 ))}

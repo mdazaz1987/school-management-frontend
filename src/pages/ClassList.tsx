@@ -15,19 +15,20 @@ import { SchoolClass } from '../types';
 import { classLabel, fullName, readable } from '../utils/format';
 
 export const ClassList: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { money } = useSchool();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [status, setStatus] = useState('active');
   const [tidying, setTidying] = useState(false);
   const [deleting, setDeleting] = useState<SchoolClass | null>(null);
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [classes, teachers, untidy] = await Promise.all([classService.getAllClasses(), teacherService.list(), classService.untidyNames().catch(() => [])]);
+    const [classes, teachers, untidy] = await Promise.all([classService.getAllClasses(), teacherService.list(), office ? classService.untidyNames().catch(() => []) : []]);
     const names = new Map<string, string>();
     teachers.forEach((x: any) => [x.id, x.userId].forEach((key) => key && names.set(key, fullName(x))));
     return { classes, names, untidy };
-  }, [user?.schoolId]);
+  }, [user?.schoolId, office]);
   const classes = (data?.classes || []).filter((c) => !status || c.isActive === (status === 'active'));
 
   const act = async (work: Promise<any>) => {
@@ -48,7 +49,7 @@ export const ClassList: React.FC = () => {
           <Form.Select aria-label={t('Status')} style={{ width: 160 }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="active">{t('Active')}</option><option value="inactive">{t('Inactive')}</option><option value="">{t('All')}</option>
           </Form.Select>
-          <Button onClick={() => navigate('/classes/new')}><i className="bi bi-plus-lg me-2"></i>{t('Add a class')}</Button>
+          {office && <Button onClick={() => navigate('/classes/new')}><i className="bi bi-plus-lg me-2"></i>{t('Add a class')}</Button>}
         </>
       }
       error={error}
@@ -75,9 +76,11 @@ export const ClassList: React.FC = () => {
                   <td>{c.fees ? <>{money(c.fees)} <span className="small text-muted">{t(readable(c.feesType))}</span></> : '-'}</td>
                   <td className="text-end text-nowrap">
                     <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/classes/${c.id}`)}>{t('View')}</Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/classes/edit/${c.id}`)}><i className="bi bi-pencil"></i></Button>
-                    <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => act(classService.updateClassStatus(c.id, !c.isActive))}>{t(c.isActive ? 'Deactivate' : 'Activate')}</Button>
-                    <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} disabled={!!c.studentIds?.length} onClick={() => setDeleting(c)}><i className="bi bi-trash"></i></Button>
+                    {office && <>
+                      <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => navigate(`/classes/edit/${c.id}`)}><i className="bi bi-pencil"></i></Button>
+                      <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => act(classService.updateClassStatus(c.id, !c.isActive))}>{t(c.isActive ? 'Deactivate' : 'Activate')}</Button>
+                      <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} disabled={!!c.studentIds?.length} onClick={() => setDeleting(c)}><i className="bi bi-trash"></i></Button>
+                    </>}
                   </td>
                 </tr>
               ))}

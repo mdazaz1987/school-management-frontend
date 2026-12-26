@@ -8,9 +8,10 @@ export type SidebarEntry = SidebarItem | SidebarGroup;
 export const isGroup = (entry: SidebarEntry): entry is SidebarGroup => 'items' in entry;
 
 /** Which menu a person sees when they have several roles: the one with the most rights. */
-export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT' | null {
+export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNTANT' | 'STUDENT' | 'PARENT' | null {
   if (roles.some((r) => r === 'SUPER_ADMIN' || r === 'SCHOOL_ADMIN' || r === 'ADMIN')) return 'ADMIN';
   if (roles.includes('TEACHER')) return 'TEACHER';
+  if (roles.includes('ACCOUNTANT')) return 'ACCOUNTANT';
   if (roles.includes('STUDENT')) return 'STUDENT';
   if (roles.includes('PARENT')) return 'PARENT';
   return null;
@@ -82,6 +83,23 @@ const teacher: SidebarEntry[] = [
   { label: 'Notices and events', icon: 'bi-megaphone', items: [notifications, holidays, gallery] },
 ];
 
+/** A principal is a teacher who also sees the whole school. The exams of all classes are under Exams and documents. */
+const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', items: [
+  { path: '/students', label: 'nav.students', icon: 'bi-people' },
+  { path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' },
+  { path: '/classes', label: 'nav.classes', icon: 'bi-door-open' },
+  { path: '/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
+  { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+  { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
+] };
+
+const accountant: SidebarEntry[] = [
+  { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+  notifications,
+  holidays,
+];
+
 const student: SidebarEntry[] = [
   dashboard,
   { label: 'Learning', icon: 'bi-book', items: [
@@ -125,12 +143,21 @@ const parent: SidebarEntry[] = [
   { label: 'Notices and events', icon: 'bi-megaphone', items: [notifications, holidays, gallery] },
 ];
 
+const children: SidebarItem = { path: '/parent/dashboard', label: 'nav.my_children', icon: 'bi-people' };
+
 function menuOf(roles: UserRole[]): SidebarEntry[] {
   switch (mainRole(roles)) {
     case 'ADMIN':
       return roles.includes('SUPER_ADMIN') ? [...admin, { path: '/admin/schools', label: 'Schools', icon: 'bi-buildings' }] : admin;
     case 'TEACHER':
-      return roles.includes('PARENT') ? [...teacher, { path: '/parent/dashboard', label: 'nav.my_children', icon: 'bi-people' }] : teacher;
+      return [
+        dashboard,
+        ...(roles.includes('PRINCIPAL') ? [principal] : []),
+        ...teacher.slice(1),
+        ...(roles.includes('PARENT') ? [children] : []),
+      ];
+    case 'ACCOUNTANT':
+      return roles.includes('PARENT') ? [...accountant, children] : accountant;
     case 'STUDENT':
       return student;
     case 'PARENT':

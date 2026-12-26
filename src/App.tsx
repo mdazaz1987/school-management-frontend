@@ -131,6 +131,8 @@ const Dashboard: React.FC = () => {
       return <AdminDashboard />;
     case 'TEACHER':
       return <TeacherDashboard />;
+    case 'ACCOUNTANT':
+      return <Navigate to="/fees" replace />;
     case 'STUDENT':
       return <StudentDashboard />;
     case 'PARENT':
@@ -146,6 +148,8 @@ const Dashboard: React.FC = () => {
 
 const ADMIN: UserRole[] = ['ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'];
 const STAFF: UserRole[] = [...ADMIN, 'TEACHER'];
+/** The principal reads what the office works with. */
+const SCHOOL_VIEW: UserRole[] = [...ADMIN, 'PRINCIPAL'];
 const TEACHER: UserRole[] = ['TEACHER'];
 const STUDENT: UserRole[] = ['STUDENT'];
 const PARENT: UserRole[] = ['PARENT'];
@@ -162,29 +166,29 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/gallery/album/:id', page: <GalleryAlbumPage /> },
 
   // School office
-  { path: '/students', page: <StudentList />, roles: ADMIN },
+  { path: '/students', page: <StudentList />, roles: SCHOOL_VIEW },
   { path: '/students/new', page: <StudentForm />, roles: ADMIN },
   { path: '/students/:id/edit', page: <StudentForm />, roles: ADMIN },
   { path: '/students/:id', page: <StudentDetail />, roles: STAFF },
-  { path: '/teachers', page: <TeacherList />, roles: ADMIN },
+  { path: '/teachers', page: <TeacherList />, roles: SCHOOL_VIEW },
   { path: '/teachers/new', page: <TeacherForm />, roles: ADMIN },
   { path: '/teachers/:id/edit', page: <TeacherForm />, roles: ADMIN },
-  { path: '/teachers/:id', page: <TeacherDetail />, roles: ADMIN },
-  { path: '/classes', page: <ClassList />, roles: ADMIN },
+  { path: '/teachers/:id', page: <TeacherDetail />, roles: SCHOOL_VIEW },
+  { path: '/classes', page: <ClassList />, roles: SCHOOL_VIEW },
   { path: '/classes/new', page: <ClassForm />, roles: ADMIN },
   { path: '/classes/edit/:id', page: <ClassForm />, roles: ADMIN },
-  { path: '/classes/:id', page: <ClassDetail />, roles: ADMIN },
+  { path: '/classes/:id', page: <ClassDetail />, roles: SCHOOL_VIEW },
   { path: '/subjects', page: <SubjectList />, roles: ADMIN },
   { path: '/subjects/new', page: <SubjectForm />, roles: ADMIN },
   { path: '/subjects/:id/edit', page: <SubjectForm />, roles: ADMIN },
-  { path: '/fees', page: <FeeList />, roles: ADMIN },
-  { path: '/fees/new', page: <FeeForm />, roles: ADMIN },
+  { path: '/fees', page: <FeeList />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
+  { path: '/fees/new', page: <FeeForm />, roles: [...ADMIN, 'ACCOUNTANT'] },
   { path: '/fees/:id/edit', page: <FeeForm />, roles: ADMIN },
-  { path: '/timetable', page: <TimetableList />, roles: ADMIN },
+  { path: '/timetable', page: <TimetableList />, roles: SCHOOL_VIEW },
   { path: '/timetable/new', page: <TimetableForm />, roles: ADMIN },
   { path: '/timetable/:id/edit', page: <TimetableForm />, roles: ADMIN },
-  { path: '/attendance', page: <AttendancePage />, roles: ADMIN },
-  { path: '/admin/reports', page: <AdminReports />, roles: ADMIN },
+  { path: '/attendance', page: <AttendancePage />, roles: SCHOOL_VIEW },
+  { path: '/admin/reports', page: <AdminReports />, roles: SCHOOL_VIEW },
   { path: '/admin/calendar', page: <AdminCalendar />, roles: ADMIN },
   { path: '/admin/approvals', page: <AdminApprovals />, roles: ADMIN },
   { path: '/admin/users', page: <UserAccounts />, roles: ADMIN },
@@ -204,7 +208,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/notifications/create', page: <CreateNotification />, roles: STAFF },
 
   // The receipt is for the office and for the family that paid
-  { path: '/fees/:id/receipt', page: <FeeReceipt />, roles: [...ADMIN, 'STUDENT', 'PARENT'] },
+  { path: '/fees/:id/receipt', page: <FeeReceipt />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT', 'STUDENT', 'PARENT'] },
 
   { path: '/messages', page: <Messages />, roles: [...TEACHER, ...PARENT] },
 
