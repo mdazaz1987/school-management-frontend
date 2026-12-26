@@ -5,7 +5,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { errorText } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
-import { formatDate, formatMonth, readable } from '../utils/format';
+import { formatDate, monthOfDay, readable } from '../utils/format';
 
 /** Records money the office received for a fee, all of it or a part. */
 export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPaid: (fee: Fee) => void }> = ({ fee, onHide, onPaid }) => {
@@ -58,7 +58,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
               <div className="mb-3">
                 <Form.Check
                   type="radio" name="pay-what" id="pay-next" checked={what === 'next'} onChange={() => setWhat('next')}
-                  label={<>{fee.monthlyAmount ? formatMonth(fee.dueDate) : t('The next part')}: <strong>{money(fee.nextAmount)}</strong> ({formatDate(fee.dueDate)})</>}
+                  label={<>{fee.monthlyAmount ? monthOfDay(fee.dueDate) : t('The next part')}: <strong>{money(fee.nextAmount)}</strong> ({formatDate(fee.dueDate)})</>}
                 />
                 {late(fee) > fee.nextAmount && late(fee) < fee.balance && (
                   <Form.Check

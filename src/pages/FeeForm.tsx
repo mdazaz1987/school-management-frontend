@@ -12,7 +12,7 @@ import { errorText } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee, FeeStudent } from '../types';
 import { isMonthly } from '../utils/feePlan';
-import { classLabel, formatMonth, readable } from '../utils/format';
+import { classLabel, monthOfDay, readable } from '../utils/format';
 
 const TYPES = ['TUITION', 'ADMISSION', 'EXAMINATION', 'TRANSPORT', 'LIBRARY', 'LABORATORY', 'SPORTS', 'HOSTEL', 'OTHER'];
 
@@ -186,7 +186,7 @@ export const FeeForm: React.FC = () => {
               <Row className="g-2 mb-3">
                 {days.map((day, i) => (
                   <Col key={i} xs={6} md={3}>
-                    <Form.Label className="small mb-1" htmlFor={`part-${i}`}>{monthly ? formatMonth(day) : t('Part {number}', { number: i + 1 })}: {money(partAmount(i))}</Form.Label>
+                    <Form.Label className="small mb-1" htmlFor={`part-${i}`}>{monthly ? monthOfDay(day) : t('Part {number}', { number: i + 1 })}: {money(partAmount(i))}</Form.Label>
                     <Form.Control id={`part-${i}`} type="date" required value={day} disabled={spread && i === 0} onChange={(e) => setAllDays(allDays.map((d, n) => (n === i ? e.target.value : d)))} />
                   </Col>
                 ))}

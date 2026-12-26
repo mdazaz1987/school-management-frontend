@@ -2,7 +2,7 @@ import React from 'react';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { Fee } from '../types';
-import { formatDate, formatMonth } from '../utils/format';
+import { formatDate, monthOfDay } from '../utils/format';
 
 const SHOWN = 4;
 
@@ -15,7 +15,7 @@ export const FeeParts: React.FC<{ fee: Fee }> = ({ fee }) => {
     const open = p.amount - p.paid;
     return (
       <div key={p.dueDate}>
-        {fee.monthlyAmount ? formatMonth(p.dueDate) : t('Part {number}', { number: i + 1 })}: {money(p.amount)}, {open <= 0
+        {fee.monthlyAmount ? monthOfDay(p.dueDate) : t('Part {number}', { number: i + 1 })}: {money(p.amount)}, {open <= 0
           ? <span className="text-success">{t('Paid')}</span>
           : <>{formatDate(p.dueDate)}{p.paid > 0 && ` (${t('Still open')}: ${money(open)})`}</>}
       </div>

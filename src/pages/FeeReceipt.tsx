@@ -9,7 +9,7 @@ import { resolveUrl } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee, FeePayer, FeePayment } from '../types';
 import { amountInWords } from '../utils/amountInWords';
-import { formatDate, formatMonth, fullName, readable } from '../utils/format';
+import { formatDate, monthOfDay, fullName, readable } from '../utils/format';
 
 /** Every payment has a receipt of its own. Fees paid in older versions have no list of payments: they were paid in one go. */
 function paymentsOf(fee: Fee): FeePayment[] {
@@ -30,7 +30,7 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
     const from = before;
     before += p.amount;
     return before > 0.004 && from < payment.amount - 0.004;
-  }).map((p) => formatMonth(p.dueDate)) : [];
+  }).map((p) => monthOfDay(p.dueDate)) : [];
   const whole = payment.amount === fee.netAmount;
   const rows: [string, number][] = whole
     ? [
