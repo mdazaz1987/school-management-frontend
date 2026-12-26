@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
@@ -9,7 +9,7 @@ import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { examService } from '../services/examService';
-import { formatDate, formatPercent } from '../utils/format';
+import { formatDate, formatDateTime, formatPercent } from '../utils/format';
 import { mayChangeExams } from './ExamForm';
 
 type Entry = { marks: string; absent: boolean; remarks: string };
@@ -26,7 +26,9 @@ export const ExamMarks: React.FC = () => {
   const [publishing, setPublishing] = useState(false);
   const { data, loading, error, setError, reload } = useLoad(async () => {
     const [exam, rows, mayChange] = await Promise.all([examService.getById(id), examService.marksheet(id), mayChangeExams(office)]);
-    return { exam, rows, locked: !mayChange(exam.classId) };
+    // An older server does not say who may enter marks
+    const locked = !(exam.mayMark ?? mayChange(exam.classId));
+    return { exam, rows, locked, mayPublish: exam.mayPublish ?? !locked };
   }, [id, office]);
 
   useEffect(() => {
@@ -40,6 +42,9 @@ export const ExamMarks: React.FC = () => {
   const set = (studentId: string, part: Partial<Entry>) => setEntries((all) => ({ ...all, [studentId]: { ...all[studentId], ...part } }));
   // Students without a mark are left out: they stay open, they do not get 0
   const filled = rows.filter((r) => entries[r.studentId]?.absent || entries[r.studentId]?.marks !== '');
+  const changes = rows.flatMap((r) => (r.changes || []).map((c) => ({ ...c, studentId: r.studentId, studentName: r.studentName })))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const markText = (marks: number | null | undefined, absent: boolean) => (absent ? t('Absent') : marks ?? '-');
   const open = rows.length - filled.length;
 
   const save = async (e?: React.FormEvent) => {
@@ -65,7 +70,7 @@ export const ExamMarks: React.FC = () => {
 
   const publish = async () => {
     setPublishing(false);
-    if (!(await save())) return;
+    if (!data?.locked && !(await save())) return;
     try {
       await examService.publishResults(id);
       setMessage(t('Results published. Students and parents can see them now.'));
@@ -88,6 +93,8 @@ export const ExamMarks: React.FC = () => {
     >
       {exam && (
         <Form onSubmit={save}>
+          {data?.locked && <Alert variant="info">{t('Only the teacher of this subject or the office can enter these marks.')}</Alert>}
+          {!data?.locked && exam.isPublished && <Alert variant="warning">{t('The results are published. Students and parents see a correction at once, and it is recorded below.')}</Alert>}
           <Card className="border-0 shadow-sm">
             {rows.length === 0 ? <Empty icon="bi-people">{t('There are no students in this class')}</Empty> : (
               <>
@@ -113,16 +120,36 @@ export const ExamMarks: React.FC = () => {
                     })}
                   </tbody>
                 </Table>
-                {!data?.locked && <Card.Footer className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                {(!data?.locked || (data.mayPublish && !exam.isPublished)) && <Card.Footer className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                   <span className="text-muted">{open > 0 && t('{count} students without marks', { count: open })}</span>
                   <div className="d-flex gap-2">
-                    <Button type="submit" disabled={saving || filled.length === 0}>{saving ? t('Saving...') : t('Save marks')}</Button>
-                    {!exam.isPublished && <Button variant="success" disabled={saving || filled.length === 0} onClick={() => setPublishing(true)}>{t('Publish results')}</Button>}
+                    {!data?.locked && <Button type="submit" disabled={saving || filled.length === 0}>{saving ? t('Saving...') : t('Save marks')}</Button>}
+                    {data?.mayPublish && !exam.isPublished && <Button variant="success" disabled={saving || filled.length === 0} onClick={() => setPublishing(true)}>{t('Publish results')}</Button>}
                   </div>
                 </Card.Footer>}
               </>
             )}
           </Card>
+          {changes.length > 0 && (
+            <Card className="border-0 shadow-sm mt-4">
+              <Card.Header className="bg-white"><strong>{t('Corrected marks')}</strong></Card.Header>
+              <Table responsive className="mb-0 align-middle">
+                <thead><tr><th>{t('Name')}</th><th>{t('Before')}</th><th>{t('After')}</th><th>{t('Changed by')}</th><th>{t('Date')}</th><th></th></tr></thead>
+                <tbody>
+                  {changes.map((c, i) => (
+                    <tr key={i}>
+                      <td>{c.studentName}</td>
+                      <td>{markText(c.from, c.fromAbsent)}</td>
+                      <td>{markText(c.to, c.toAbsent)}</td>
+                      <td>{c.byName || '-'}</td>
+                      <td>{formatDateTime(c.at)}</td>
+                      <td>{c.published && <Badge bg="warning" text="dark">{t('After publishing')}</Badge>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+          )}
         </Form>
       )}
       <ConfirmDialog show={publishing} variant="success" title={t('Publish the results?')} confirm={t('Publish')} onHide={() => setPublishing(false)} onConfirm={publish}>

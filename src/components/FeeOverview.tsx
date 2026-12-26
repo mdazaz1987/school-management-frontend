@@ -78,7 +78,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
                   <td className="text-end">{money(f.paidAmount)}</td>
                   <td className="text-end">{money(f.status === 'WAIVED' ? 0 : f.balance)}</td>
                   <td><StatusBadge status={f.status} /></td>
-                  <td className="text-end">{(f.paidAmount || 0) > 0 && <Link to={`/fees/${f.id}/receipt`}>{t('Receipt')}</Link>}</td>
+                  <td className="text-end">{((f.paidAmount || 0) > 0 || f.payments.length > 0) && <Link to={`/fees/${f.id}/receipt`}>{t('Receipt')}</Link>}</td>
                 </tr>
               ))}
             </tbody>

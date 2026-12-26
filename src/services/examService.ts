@@ -8,7 +8,18 @@ const normalizeExam = (e: any): Exam => ({
   isPublished: !!e.resultsPublished,
 });
 
-const toPayload = ({ isPublished, ...data }: Partial<Exam>) => data;
+const toPayload = ({ isPublished, mayMark, mayPublish, ...data }: Partial<Exam>) => data;
+
+/** A correction of marks that were already entered; without marks where the student was absent or had none. */
+export interface MarkChange {
+  at: string;
+  byName?: string;
+  from?: number | null;
+  fromAbsent: boolean;
+  to?: number | null;
+  toAbsent: boolean;
+  published: boolean;
+}
 
 export interface MarksheetRow {
   studentId: string;
@@ -22,6 +33,7 @@ export interface MarksheetRow {
   grade?: string;
   status?: string;
   resultId?: string;
+  changes?: MarkChange[];
 }
 
 export interface StudentResult {
