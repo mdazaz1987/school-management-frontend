@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
+import { AlertSettings } from './settings/AlertSettings';
 import { BackupSettings } from './settings/BackupSettings';
 import { NotificationSettings, PasswordSettings, PreferenceSettings } from './settings/PersonalSettings';
 import { SchoolSettings } from './settings/SchoolSettings';
@@ -30,6 +31,7 @@ const OFFICE: Tab[] = [
   { key: 'office', label: 'Numbers and principal', content: <SchoolSettings part="office" /> },
   { key: 'documents', label: 'Documents', content: <SchoolSettings part="documents" /> },
   { key: 'email', label: 'E-mail', content: <EmailSettings /> },
+  { key: 'alerts', label: 'WhatsApp and SMS', content: <AlertSettings /> },
   { key: 'installation', label: 'Installation', content: <InstallationSettings /> },
 ];
 
