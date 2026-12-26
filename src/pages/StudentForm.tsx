@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { CustomFieldInputs } from '../components/CustomFieldInputs';
 import { DocumentPicker } from '../components/DocumentPicker';
+import { FacilityChooser, isComplete } from '../components/FacilityChooser';
 import { Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,16 +15,20 @@ import { errorText } from '../services/api';
 import { adminService } from '../services/adminService';
 import { classService } from '../services/classService';
 import { customFieldService } from '../services/customFieldService';
+import { FacilityChoice, facilityService } from '../services/facilityService';
 import { feeService } from '../services/feeService';
 import { NewDocument, studentDocumentService } from '../services/studentDocumentService';
 import { studentService } from '../services/studentService';
-import { FeeItem, Student, StudentCreateRequest } from '../types';
+import { Facilities, FeeItem, Student, StudentCreateRequest } from '../types';
 import { classLabel, isoDay } from '../utils/format';
 
 export const GENDERS = [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }];
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 type ParentType = 'father' | 'mother' | 'guardian';
 type FormData = Partial<StudentCreateRequest>;
+
+/** The server sends empty fields too; here a field that is there means it is used. */
+const onlyUsed = (f?: Facilities): Facilities => Object.fromEntries(Object.entries(f || {}).filter(([, v]) => v !== null && v !== undefined));
 
 const fromStudent = (s: Student): FormData => ({
   ...s,
@@ -54,6 +59,9 @@ export const StudentForm: React.FC = () => {
   const [feeItems, setFeeItems] = useState<FeeItem[]>([]);
   const [discount, setDiscount] = useState('');
   const [feeDue, setFeeDue] = useState(isoDay(new Date(Date.now() + 7 * 86400000)));
+  const [parts, setParts] = useState<number>();
+  const [facility, setFacility] = useState<FacilityChoice>({});
+  const [savedFacility, setSavedFacility] = useState<Facilities>({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [savedId, setSavedId] = useState('');
@@ -62,15 +70,17 @@ export const StudentForm: React.FC = () => {
   const change = (part: FormData) => setForm((f) => ({ ...f, ...part }));
   const { input, select } = useFields<FormData>(form, change);
 
+  const withHostel = !!rules?.hostelEnabled;
   const { data, loading, error } = useLoad(async () => {
-    const [classes, fields, options, student] = await Promise.all([
+    const [classes, fields, options, student, hostels] = await Promise.all([
       classService.getAllClasses(),
       customFieldService.list({ entityType: 'STUDENT', activeOnly: true }),
       office ? feeService.options() : null,
       id ? studentService.getStudentById(id) : null,
+      withHostel ? facilityService.hostels() : [],
     ]);
-    return { classes: classes.filter((c) => c.isActive || c.id === student?.classId), fields, options, student };
-  }, [id, user?.schoolId, office]);
+    return { classes: classes.filter((c) => c.isActive || c.id === student?.classId), fields, options, student, hostels };
+  }, [id, user?.schoolId, office, withHostel]);
 
   useEffect(() => {
     if (!id && rules) setForm((f) => (f.academicYear ? f : { ...f, academicYear: rules.academicYear }));
@@ -80,6 +90,8 @@ export const StudentForm: React.FC = () => {
     if (data.student) {
       setForm(fromStudent(data.student));
       setCustom(data.student.customFields || {});
+      setFacility(onlyUsed(data.student.facilities));
+      setSavedFacility(onlyUsed(data.student.facilities));
     } else {
       const items = data.options?.admissionFeeItems || [];
       setFeeItems(items);
@@ -104,8 +116,23 @@ export const StudentForm: React.FC = () => {
     await studentDocumentService.addAll(studentId, documents, (d) => setDocuments((list) => list.filter((x) => x.id !== d.id)));
   };
 
+  /** Says what is left to do by hand, if anything. */
+  const saveFacility = async (studentId: string) => {
+    if (JSON.stringify(facility) === JSON.stringify(savedFacility)) return undefined;
+    const { note } = await facilityService.choose(studentId, { ...facility, academicYear: id ? undefined : form.academicYear });
+    const { amount, ...chosen } = facility;
+    setFacility(chosen);
+    setSavedFacility(chosen);
+    return note;
+  };
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isComplete(facility, rules)) {
+      setSaveError(t('Complete the choice of hostel or transport.'));
+      window.scrollTo(0, 0);
+      return;
+    }
     setSaving(true);
     setSaveError('');
     let studentId = id || savedId;
@@ -132,17 +159,26 @@ export const StudentForm: React.FC = () => {
           step = t('The student was saved, but the admission fee was not:');
           const items = feeItems.filter((i) => i.itemName.trim() && Number(i.itemAmount) > 0);
           if (items.length) {
-            await feeService.createAdmissionFee({ studentId, academicYear: form.academicYear, feeItems: items, discount: Number(discount) || 0, dueDate: feeDue || undefined });
+            await feeService.createAdmissionFee({ studentId, academicYear: form.academicYear, feeItems: items, discount: Number(discount) || 0, dueDate: feeDue || undefined, instalments: admissionParts });
           }
         }
+        step = t('The student was saved, but the hostel or transport was not:');
+        await saveFacility(studentId);
         if (result.credentialsCreated.length) {
           step = t('The student was saved, but a file was not:');
           await uploads(studentId);
           return; // the dialog with the logins goes on to the student
         }
       }
+      step = t('The student was saved, but the hostel or transport was not:');
+      const note = await saveFacility(studentId);
       step = t('The student was saved, but a file was not:');
       await uploads(studentId);
+      if (note) {
+        setSaveError(`${t('The student was saved.')} ${t(note)}`);
+        window.scrollTo(0, 0);
+        return;
+      }
       navigate(`/students/${studentId}`, { replace: true });
     } catch (err) {
       setSaveError([step, errorText(err)].filter(Boolean).join(' '));
@@ -163,6 +199,7 @@ export const StudentForm: React.FC = () => {
       </Row>
     </>
   );
+  const admissionParts = parts ?? (rules?.feePlans.find((p) => p.feeType === 'ADMISSION')?.instalments || 1);
   const total = feeItems.reduce((sum, i) => sum + (Number(i.itemAmount) || 0), 0) - (Number(discount) || 0);
 
   return (
@@ -207,6 +244,11 @@ export const StudentForm: React.FC = () => {
               {input('previousPercentage', 'Previous result (%)', { md: 4, type: 'number', min: 0, max: 100, step: 0.01 })}
             </Row>
           </Section>
+          {(rules?.hostelEnabled || rules?.transportEnabled || savedFacility.hostelId || savedFacility.transportKm) && (
+            <Section title="Hostel and transport">
+              <FacilityChooser value={facility} onChange={setFacility} current={savedFacility} hostels={data.hostels} gender={form.gender} office={office} />
+            </Section>
+          )}
           <Section title="Parents">
             {person('father', 'Father')}
             {person('mother', 'Mother')}
@@ -281,7 +323,8 @@ export const StudentForm: React.FC = () => {
                     <Row>
                       <Col md={4}><Form.Group controlId="feeDiscount"><Form.Label>{t('Discount')}</Form.Label><Form.Control type="number" min={0} step="0.01" value={discount} onChange={(e) => setDiscount(e.target.value)} /></Form.Group></Col>
                       <Col md={4}><Form.Group controlId="feeDue"><Form.Label>{t('Due date')}</Form.Label><Form.Control type="date" value={feeDue} onChange={(e) => setFeeDue(e.target.value)} /></Form.Group></Col>
-                      <Col md={4} className="d-flex align-items-end"><strong className="mb-2">{t('Total')}: {money(total)}</strong></Col>
+                      <Col md={4}><Form.Group controlId="feeParts"><Form.Label>{t('Number of parts')}</Form.Label><Form.Control type="number" required min={1} max={12} value={admissionParts || ''} onChange={(e) => setParts(Math.min(12, Number(e.target.value)))} /></Form.Group></Col>
+                      <Col xs={12} className="mt-3"><strong>{t('Total')}: {money(total)}</strong></Col>
                     </Row>
                   </>
                 )}

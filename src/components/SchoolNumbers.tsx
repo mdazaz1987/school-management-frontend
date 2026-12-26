@@ -1,21 +1,52 @@
-import React, { ReactNode } from 'react';
-import { Alert, Button, Card, Col, Row } from 'react-bootstrap';
+import React, { ReactNode, useState } from 'react';
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
+import { errorText } from '../services/api';
 import { adminService } from '../services/adminService';
 import { reportService } from '../services/reportService';
+import { schoolService } from '../services/schoolService';
 import { subjectService } from '../services/subjectService';
 import { formatPercent } from '../utils/format';
 import { Empty, Loading, StatCard } from './Page';
+
+/** Asked once at the start; later it is changed in Settings, under Features. */
+const FacilityQuestion: React.FC = () => {
+  const { user } = useAuth();
+  const { t } = useLang();
+  const { rules, reload } = useSchool();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = async (part: { hostelEnabled?: boolean; transportEnabled?: boolean }) => {
+    setBusy(true);
+    setError('');
+    try {
+      await schoolService.updateConfiguration(user!.schoolId!, { configuration: part });
+      await reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="my-3">
+      <div className="mb-1">{t('What does your school have? You can change it later in Settings.')}</div>
+      {error && <Alert variant="danger">{error}</Alert>}
+      <Form.Check inline type="switch" id="has-hostel" disabled={busy || !rules} label={t('Hostel')} checked={!!rules?.hostelEnabled} onChange={(e) => set({ hostelEnabled: e.target.checked })} />
+      <Form.Check inline type="switch" id="has-transport" disabled={busy || !rules} label={t('Transport')} checked={!!rules?.transportEnabled} onChange={(e) => set({ transportEnabled: e.target.checked })} />
+    </div>
+  );
+};
 
 /** The whole school at a glance, for the office and the principal. What is put inside stands next to the fees. */
 export const SchoolNumbers: React.FC<{ children?: ReactNode }> = ({ children }) => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
-  const { money } = useSchool();
+  const { money, rules } = useSchool();
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const { data, loading, error } = useLoad(async () => {
@@ -39,10 +70,13 @@ export const SchoolNumbers: React.FC<{ children?: ReactNode }> = ({ children }) 
         <Card className="border-primary mb-4">
           <Card.Body>
             <h5>{t('First steps for your school')}</h5>
+            <FacilityQuestion />
             <ol className="mb-0 ps-3">
               {([
                 ['Choose the classes and sections', () => navigate('/classes', { state: { choose: true } }), data.stats.totalClasses],
                 ['Choose the subjects of each class', () => navigate('/subjects', { state: { choose: true } }), data.subjects],
+                ...(rules?.hostelEnabled ? [['Set up the hostel: rooms, fee and rules', () => navigate('/hostels'), 0]] : []),
+                ...(rules?.transportEnabled ? [['Set the transport charges', () => navigate('/transport'), rules.transportCharges.length]] : []),
                 ['Add the teachers', () => navigate('/teachers/new'), data.stats.totalTeachers],
                 ['Add the students', () => navigate('/students/new'), 0],
               ] as [string, () => void, number][]).map(([label, open, count]) => (

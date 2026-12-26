@@ -11,6 +11,7 @@ import { Facts, Section } from '../components/Fields';
 import { HealthDetails } from '../components/HealthDetails';
 import { Page } from '../components/Page';
 import { StudentDocuments } from '../components/StudentDocuments';
+import { StudentFacilities } from '../components/StudentFacilities';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -137,6 +138,7 @@ export const StudentDetail: React.FC = () => {
                   </Section>
                 </Col>
               )}
+              <Col lg={6}><StudentFacilities key={JSON.stringify(s.facilities)} studentId={id} /></Col>
               {admits && <Col lg={6}><StudentDocuments studentId={id} /></Col>}
               {data.fields.length > 0 && (
                 <Col lg={6}>

@@ -112,6 +112,45 @@ export interface SchoolRules {
   lessonMinutes: number;
   /** What a day without pay costs: a part of the working days of the month, or of all its days. */
   salaryDays: 'WORKING_DAYS' | 'CALENDAR_DAYS';
+  hostelEnabled: boolean;
+  transportEnabled: boolean;
+  /** The shortest distance first. */
+  transportCharges: { upToKm: number; yearlyFee: number }[];
+  feePlans: FeePlan[];
+}
+
+/** In how many parts a kind of fee is paid, and the discount in % for paying it at once. OTHER is for all kinds without a plan. */
+export interface FeePlan {
+  feeType: string;
+  instalments: number;
+  fullPaymentDiscount: number;
+}
+
+/** What a student uses besides the lessons: a bed in a hostel, or transport. */
+export interface Facilities {
+  hostelId?: string;
+  room?: string;
+  transportKm?: number;
+  pickupPoint?: string;
+}
+
+export interface HostelRoom {
+  number: string;
+  beds: number;
+  /** Without it, the fee of the hostel. */
+  yearlyFee?: number;
+  taken?: number;
+}
+
+export interface Hostel {
+  id: string;
+  name: string;
+  forWhom: 'BOYS' | 'GIRLS' | 'EVERYONE';
+  yearlyFee?: number;
+  wardenName?: string;
+  wardenPhone?: string;
+  rules?: string;
+  rooms: HostelRoom[];
 }
 
 /** How far a new school goes; decides the classes it starts with. */
@@ -215,6 +254,7 @@ export interface Student {
   aadhaarAttachmentId?: string;
   apaarAttachmentId?: string;
   birthCertificateAttachmentId?: string;
+  facilities?: Facilities;
   customFields?: Record<string, any>;
 }
 
@@ -520,6 +560,13 @@ export interface Fee {
   paidAmount?: number;
   balance: number;
   payments: FeePayment[];
+  /** The parts it is paid in; one for a fee that is due at once. */
+  instalments: { dueDate: string; amount: number; paid: number }[];
+  instalmentDates?: string[];
+  /** What is to be paid next. */
+  nextAmount: number;
+  /** What paying everything today saves. */
+  fullPaymentDiscount: number;
   feeItems?: FeeItem[];
   feeDescription?: string;
   studentName?: string;

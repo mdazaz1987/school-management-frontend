@@ -27,6 +27,7 @@ export const FeeForm: React.FC = () => {
   const [form, setForm] = useState<Partial<Fee>>({ feeType: 'TUITION' });
   const [target, setTarget] = useState('student');
   const [student, setStudent] = useState<FeeStudent | null>(null);
+  const [parts, setParts] = useState<number>();
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
   const { input, select } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
@@ -46,6 +47,23 @@ export const FeeForm: React.FC = () => {
     }
   }, [data]);
 
+  // Several parts: the days come from the server and can be changed here
+  const plans = rules?.feePlans;
+  const plan = plans?.find((p) => p.feeType === form.feeType) || plans?.find((p) => p.feeType === 'OTHER');
+  const count = parts ?? (id ? data?.fee?.instalmentDates?.length || 1 : plan?.instalments || 1);
+  const { dueDate, academicYear } = form;
+  const [days, setDays] = useState<string[]>([]);
+  // On an existing fee the days stay until the number of parts is changed
+  const spread = count > 1 && !(id && parts === undefined);
+  useEffect(() => {
+    if (!spread || !dueDate) return;
+    let current = true;
+    feeService.instalmentDates(dueDate, count, academicYear).then((d) => { if (current) setDays(d); }).catch((e) => { if (current) setSaveError(errorText(e)); });
+    return () => { current = false; };
+  }, [spread, dueDate, count, academicYear]);
+  useEffect(() => { if (data?.fee?.instalmentDates) setDays(data.fee.instalmentDates.map((d) => d.slice(0, 10))); }, [data]);
+  const total = (form.amount || 0) - (form.discountAmount || 0);
+
   // The usual fee of the class is a suggestion for tuition only
   const chosenClass = data?.classes.find((c) => c.id === (target === 'class' ? form.classId : student?.classId));
   const suggestion = !id && form.feeType === 'TUITION' && !form.amount && chosenClass?.fees;
@@ -58,19 +76,20 @@ export const FeeForm: React.FC = () => {
     }
     setSaveError('');
     setSaving(t('Saving...'));
+    const sent = { ...form, instalmentDates: count > 1 ? days : dueDate ? [dueDate] : undefined };
     try {
       if (id) {
         // The items no longer add up when the amount was changed
-        await feeService.update(id, form.amount === data?.fee?.amount ? form : { ...form, feeItems: undefined });
+        await feeService.update(id, form.amount === data?.fee?.amount ? sent : { ...sent, feeItems: undefined });
       } else if (target === 'student') {
-        await feeService.create({ ...form, studentId: student!.id, classId: student!.classId });
+        await feeService.create({ ...sent, studentId: student!.id, classId: student!.classId });
       } else {
         const students = await feeService.students({ classId: form.classId! });
         if (!students.length) throw new Error(t('There are no students in this class'));
         let done = 0;
         try {
           for (const s of students) {
-            await feeService.create({ ...form, studentId: s.id, classId: s.classId });
+            await feeService.create({ ...sent, studentId: s.id, classId: s.classId });
             done++;
             setSaving(`${done} / ${students.length}`);
           }
@@ -117,10 +136,28 @@ export const FeeForm: React.FC = () => {
               {input('amount', 'Amount', { md: 4, type: 'number', min: 0, step: 0.01, required: true, hint: data.fee?.feeItems?.length ? 'This fee has items. A new amount replaces them.' : undefined })}
               {office && input('discountAmount', 'Discount', { md: 4, type: 'number', min: 0, max: form.amount, step: 0.01 })}
               {office && input('discountReason', 'Remarks', { md: 4 })}
-              {input('dueDate', 'Due date', { md: 4, type: 'date', required: true })}
+              {!(id && count > 1 && !spread) && input('dueDate', count > 1 ? 'First part due on' : 'Due date', { md: 4, type: 'date', required: true })}
+              <Col md={4}>
+                <Form.Group className="mb-3" controlId="parts">
+                  <Form.Label>{t('Number of parts')}</Form.Label>
+                  <Form.Control type="number" required min={1} max={12} value={count || ''} onChange={(e) => setParts(Math.min(12, Number(e.target.value)))} />
+                  <Form.Text className="text-muted">{t('1 means all of it is due at once.')}</Form.Text>
+                </Form.Group>
+              </Col>
               {terms.length ? select('term', 'Term', terms, { md: 4, empty: 'None' }) : input('term', 'Term', { md: 4 })}
               {input('academicYear', 'Academic year', { md: 4 })}
             </Row>
+            {count > 1 && days.length > 0 && (
+              <Row className="g-2 mb-3">
+                {days.map((day, i) => (
+                  <Col key={i} xs={6} md={3}>
+                    <Form.Label className="small mb-1" htmlFor={`part-${i}`}>{t('Part {number}', { number: i + 1 })}: {money(i ? Math.floor(total / days.length) : total - Math.floor(total / days.length) * (days.length - 1))}</Form.Label>
+                    <Form.Control id={`part-${i}`} type="date" required value={day} disabled={spread && i === 0} onChange={(e) => setDays(days.map((d, n) => (n === i ? e.target.value : d)))} />
+                  </Col>
+                ))}
+                {!!plan?.fullPaymentDiscount && !id && <Col xs={12} className="small text-muted">{t('Paid all at once by the first day: {percent}% less', { percent: plan.fullPaymentDiscount })}</Col>}
+              </Row>
+            )}
             {data.fee && !data.fee.paidAmount && (
               <Form.Check
                 type="switch" id="waived" className="mb-3" label={t('Waived: nothing has to be paid')} checked={form.status === 'WAIVED'}
@@ -132,7 +169,7 @@ export const FeeForm: React.FC = () => {
                 {t('Use the fee of the class: {amount}', { amount: money(suggestion) })}
               </Button>
             )}
-            <Col><strong>{t('Total')}: {money((form.amount || 0) - (form.discountAmount || 0))}</strong></Col>
+            <Col><strong>{t('Total')}: {money(total)}</strong></Col>
           </Section>
           <div className="d-flex gap-2 mb-4">
             <Button type="submit" disabled={!!saving}>{saving || t('Save')}</Button>

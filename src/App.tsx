@@ -84,6 +84,8 @@ import { Messages } from './pages/Messages';
 import { ParentHealth, StudentHealth } from './pages/Health';
 import { Holidays } from './pages/Holidays';
 import { GalleryAlbumPage } from './pages/GalleryAlbumPage';
+import { Hostels } from './pages/Hostels';
+import { Transport } from './pages/Transport';
 import { pageIsOn } from './utils/features';
 import './App.css';
 
@@ -192,6 +194,8 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/fees', page: <FeeList />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
   { path: '/fees/new', page: <FeeForm />, roles: [...ADMIN, 'ACCOUNTANT'] },
   { path: '/fees/:id/edit', page: <FeeForm />, roles: ADMIN },
+  { path: '/hostels', page: <Hostels />, roles: SCHOOL_VIEW },
+  { path: '/transport', page: <Transport />, roles: SCHOOL_VIEW },
   { path: '/timetable', page: <TimetableList />, roles: SCHOOL_VIEW },
   { path: '/timetable/new', page: <TimetableForm />, roles: ADMIN },
   { path: '/timetable/:id/edit', page: <TimetableForm />, roles: ADMIN },

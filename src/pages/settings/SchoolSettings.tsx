@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Col, Form, Row } from 'react-bootstrap';
+import { Alert, Badge, Button, Col, Form, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { CheckList, Section, useFields } from '../../components/Fields';
 import { LoginLink } from '../../components/LoginLink';
@@ -11,7 +11,7 @@ import { useSchool } from '../../contexts/SchoolContext';
 import { useLoad } from '../../hooks/useLoad';
 import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
-import { CertificateTemplate, School, SchoolConfiguration, SchoolRules } from '../../types';
+import { CertificateTemplate, FeePlan, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { isOn } from '../../utils/features';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
@@ -233,8 +233,13 @@ const Days: React.FC<PartProps> = (props) => {
   );
 };
 
+const PLAN_LABELS: Record<string, string> = { TUITION: 'Tuition', ADMISSION: 'Admission', HOSTEL: 'Hostel', TRANSPORT: 'Transport', OTHER: 'All other fees' };
+
 const Fees: React.FC<PartProps> = (props) => {
   const { t } = useLang();
+  const [plans, setPlans] = useState(props.rules.feePlans);
+  const plan = (feeType: string, part: Partial<FeePlan>) => setPlans((all) => all.map((p) => (p.feeType === feeType ? { ...p, ...part } : p)));
+  const shownPlans = plans.filter((p) => (p.feeType !== 'HOSTEL' || props.rules.hostelEnabled) && (p.feeType !== 'TRANSPORT' || props.rules.transportEnabled));
   const saver = useSaver();
   const own = props.school.configuration;
   const { form, change, input } = useConfig(props, {
@@ -260,6 +265,7 @@ const Fees: React.FC<PartProps> = (props) => {
         currency: form.currency?.toUpperCase(), paymentInstructions: form.paymentInstructions, receiptNote: form.receiptNote, paymentMethods: form.paymentMethods, gstin: form.gstin,
         gstRate: (form.gstPercent || 0) / 100,
         feeTerms: String(form.terms).split('\n').map((x) => x.trim()).filter(Boolean),
+        feePlans: plans.map((p) => ({ ...p, instalments: p.instalments || 1, fullPaymentDiscount: p.fullPaymentDiscount || 0 })),
         admissionFeeItems: items.map((x) => ({ itemName: x.itemName.trim(), itemAmount: Number(x.itemAmount) })),
       } }));
     }}>
@@ -280,6 +286,24 @@ const Fees: React.FC<PartProps> = (props) => {
           {input('paymentInstructions', 'How to pay', { md: 12, rows: 3, hint: 'Shown to parents with their open fees, for example the bank account or the office hours.' })}
           {input('receiptNote', 'Note on the receipt', { md: 12, rows: 3, maxLength: 400 })}
         </Row>
+      </Section>
+      <Section title="Instalments and discount" hint="Used for new fees. The parts are spread evenly over the academic year.">
+        <Table responsive className="align-middle mb-2" style={{ maxWidth: 640 }}>
+          <thead><tr><th>{t('Fee')}</th><th>{t('Number of parts')}</th><th>{t('Discount for paying all at once (%)')}</th></tr></thead>
+          <tbody>
+            {shownPlans.map((p) => {
+              const label = t(PLAN_LABELS[p.feeType] || p.feeType);
+              return (
+                <tr key={p.feeType}>
+                  <td>{label}</td>
+                  <td><Form.Control required type="number" min={1} max={12} aria-label={`${label}: ${t('Number of parts')}`} value={p.instalments || ''} onChange={(e) => plan(p.feeType, { instalments: Number(e.target.value) })} /></td>
+                  <td><Form.Control type="number" min={0} max={100} step="any" disabled={p.instalments < 2} aria-label={`${label}: ${t('Discount for paying all at once (%)')}`} value={p.instalments < 2 ? '' : p.fullPaymentDiscount || ''} placeholder="0" onChange={(e) => plan(p.feeType, { fullPaymentDiscount: Number(e.target.value) })} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+        <p className="small text-muted mb-0">{t('The discount is given when a fee with several parts is paid at once by the day its first part is due. The app takes it off by itself.')}</p>
       </Section>
       <Section title="Admission fee" hint="These items are suggested when a new student is entered.">
         {items.map((x, i) => (
