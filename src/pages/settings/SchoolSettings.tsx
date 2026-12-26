@@ -16,6 +16,7 @@ import { isMonthly } from '../../utils/feePlan';
 import { isOn } from '../../utils/features';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
+import { AdmissionSettings } from './AdmissionSettings';
 import { FeatureSettings } from './FeatureSettings';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
@@ -439,7 +440,7 @@ const Documents: React.FC<PartProps> = (props) => {
   );
 };
 
-const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office, documents: Documents, features: FeatureSettings };
+const PARTS = { school: Profile, academic: Academic, days: Days, fees: Fees, office: Office, documents: Documents, features: FeatureSettings, admission: AdmissionSettings };
 export type SchoolPart = keyof typeof PARTS;
 
 /** Loads the school for one of its settings forms. */
