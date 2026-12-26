@@ -6,6 +6,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { feeService } from '../services/feeService';
 import { formatDate, readable } from '../utils/format';
+import { FeeParts } from './FeeParts';
 import { Empty, Loading, StatCard } from './Page';
 import { StatusBadge } from './StatusBadge';
 
@@ -62,6 +63,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
                   <td>
                     <strong>{f.feeDescription || t(readable(f.feeType))}</strong>
                     <div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div>
+                    <FeeParts fee={f} />
                   </td>
                   <td>{formatDate(f.dueDate)}</td>
                   <td className="text-end">

@@ -7,6 +7,9 @@ import { Feature, FEATURES, isOn } from '../../utils/features';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
+/** Saved in settings of their own, not in the list of what is switched off. */
+const OWN_SETTING: Feature[] = ['messages', 'hostel', 'transport'];
+
 /** The parts of the app that a school may do without. */
 export const FeatureSettings: React.FC<{ rules: SchoolRules; save: (part: Partial<School>) => Promise<void> }> = ({ rules, save }) => {
   const { t } = useLang();
@@ -16,7 +19,9 @@ export const FeatureSettings: React.FC<{ rules: SchoolRules; save: (part: Partia
     <Form onSubmit={(e) => {
       e.preventDefault();
       saver.run(() => save({ configuration: {
-        disabledFeatures: FEATURES.map((f) => f.key).filter((key) => key !== 'messages' && !on.includes(key)),
+        disabledFeatures: FEATURES.map((f) => f.key).filter((key) => !OWN_SETTING.includes(key) && !on.includes(key)),
+        hostelEnabled: on.includes('hostel'),
+        transportEnabled: on.includes('transport'),
         parentMessagesEnabled: on.includes('messages'),
       } }));
     }}>

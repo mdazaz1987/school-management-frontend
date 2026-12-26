@@ -45,3 +45,11 @@ test('the principal keeps the menu of a teacher and also gets the whole school, 
   expect(menu.join(' ')).not.toMatch(/admin\/users|settings/);
   expect(new Set(menu).size).toBe(menu.length);
 });
+
+test('hostel and transport are in the menu only of a school that switched them on', () => {
+  expect(paths(getSidebar(['ADMIN'])).join(' ')).not.toMatch(/hostels|transport/);
+  const on = { ...rules([]), hostelEnabled: true, transportEnabled: true } as SchoolRules;
+  expect(paths(getSidebar(['ADMIN'], on))).toEqual(expect.arrayContaining(['/hostels', '/transport']));
+  expect(paths(getSidebar(['TEACHER', 'PRINCIPAL'], on))).toEqual(expect.arrayContaining(['/hostels', '/transport']));
+  expect(paths(getSidebar(['TEACHER'], on)).join(' ')).not.toMatch(/hostels|transport/);
+});

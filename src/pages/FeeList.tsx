@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { FeeParts } from '../components/FeeParts';
 import { Empty, Page, StatCard } from '../components/Page';
 import { Pager } from '../components/Pager';
 import { PaymentDialog } from '../components/PaymentDialog';
@@ -11,6 +12,7 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
+import { facilityService } from '../services/facilityService';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
 import { classLabel, formatDate, readable } from '../utils/format';
@@ -21,10 +23,11 @@ const PAGE_SIZE = 50;
 export const FeeList: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
-  const { money } = useSchool();
+  const { money, rules } = useSchool();
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const collects = office || hasRole('ACCOUNTANT');
+  const withFacilities = collects && !!rules && (rules.hostelEnabled || rules.transportEnabled);
   const [status, setStatus] = useState('');
   const [classId, setClassId] = useState('');
   const [search, setSearch] = useState('');
@@ -33,9 +36,9 @@ export const FeeList: React.FC = () => {
   const [deleting, setDeleting] = useState<Fee | null>(null);
   const [message, setMessage] = useState('');
   const { data, loading, error, setError, reload } = useLoad(async () => {
-    const [fees, classes] = await Promise.all([feeService.list(), feeService.classes()]);
-    return { fees: fees.sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || '')), classes };
-  }, [user?.schoolId]);
+    const [fees, classes, missing] = await Promise.all([feeService.list(), feeService.classes(), withFacilities ? facilityService.missingFees() : 0]);
+    return { fees: fees.sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || '')), classes, missing };
+  }, [user?.schoolId, withFacilities]);
 
   const q = search.trim().toLowerCase();
   const fees = (data?.fees || [])
@@ -45,6 +48,19 @@ export const FeeList: React.FC = () => {
   const counted = fees.filter((f) => f.status !== 'WAIVED');
   const sum = (value: (f: Fee) => number) => counted.reduce((total, f) => total + value(f), 0);
   const filter = (set: (v: string) => void) => (e: React.ChangeEvent<any>) => { set(e.target.value); setPage(0); };
+
+  const [adding, setAdding] = useState(false);
+  const addMissing = async () => {
+    setAdding(true);
+    try {
+      setMessage(t('{count} fees were added.', { count: await facilityService.createMissingFees() }));
+      reload();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setAdding(false);
+    }
+  };
 
   const remove = async () => {
     if (!deleting) return;
@@ -67,6 +83,12 @@ export const FeeList: React.FC = () => {
       onCloseSuccess={() => setMessage('')}
       loading={loading && !data}
     >
+      {!!data?.missing && (
+        <Alert variant="info" className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>{t('{count} students in the hostel or on the transport have no fee for {year} yet.', { count: data.missing, year: rules?.academicYear || '' })}</span>
+          <Button size="sm" disabled={adding} onClick={addMissing}>{t('Add these fees')}</Button>
+        </Alert>
+      )}
       <Row className="g-3 mb-3">
         <Col md={4}><StatCard label={t('Total')} value={money(sum((f) => f.netAmount))} icon="bi-receipt" /></Col>
         <Col md={4}><StatCard label={t('Paid')} value={money(sum((f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
@@ -96,7 +118,7 @@ export const FeeList: React.FC = () => {
                 {fees.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((f) => (
                   <tr key={f.id}>
                     <td><strong>{f.studentName || '-'}</strong><div className="small text-muted">{f.className}</div></td>
-                    <td>{f.feeDescription || t(readable(f.feeType))}<div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div></td>
+                    <td>{f.feeDescription || t(readable(f.feeType))}<div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div><FeeParts fee={f} /></td>
                     <td>{formatDate(f.dueDate)}</td>
                     <td className="text-end">{money(f.netAmount)}{!!f.discountAmount && <div className="small text-muted">{t('Discount')}: {money(f.discountAmount)}</div>}</td>
                     <td className="text-end">{money(f.balance)}</td>
