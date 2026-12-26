@@ -111,6 +111,8 @@ export interface SchoolRules {
   disabledFeatures: string[];
   /** In order, without section: LKG, UKG, 1, 2. */
   classNames: string[];
+  /** What a teacher can be called, in the order of the list. */
+  designations: string[];
   lessonMinutes: number;
   /** What a day without pay costs: a part of the working days of the month, or of all its days. */
   salaryDays: 'WORKING_DAYS' | 'CALENDAR_DAYS';

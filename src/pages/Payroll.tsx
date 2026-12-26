@@ -219,7 +219,7 @@ export const Payroll: React.FC = () => {
                 return (
                   <tr key={s.id}>
                     <td>{payable.includes(s) && <Form.Check aria-label={s.teacherName} checked={chosen.includes(s.teacherId)} onChange={(e) => setChosen(e.target.checked ? [...chosen, s.teacherId] : chosen.filter((x) => x !== s.teacherId))} />}</td>
-                    <td><strong>{s.teacherName}</strong> {!s.active && <Badge bg="secondary">{t('Left the school')}</Badge>}<div className="small text-muted">{[s.employeeId, s.designation].filter(Boolean).join(' • ')}</div>
+                    <td><strong>{s.teacherName}</strong> {!s.active && <Badge bg="secondary">{t('Left the school')}</Badge>}<div className="small text-muted">{[s.employeeId, t(s.designation || '')].filter(Boolean).join(' • ')}</div>
                       {!s.paid && s.payMethod && <div className="small text-muted">{t('Wants to be paid by')}: {t(readable(s.payMethod))}</div>}</td>
                     <td className="text-end text-nowrap">{s.salary ? money(s.salary) : <Button size="sm" variant="outline-warning" disabled={s.paid} onClick={() => setOpen({ kind: 'pay', slip: s })}>{t('Enter the salary')}</Button>}</td>
                     <td className="text-end">

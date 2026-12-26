@@ -46,7 +46,7 @@ export const TeacherDetail: React.FC = () => {
   return (
     <Page
       title={x ? <span className="d-flex align-items-center gap-3"><Avatar src={x.profilePicture} size={64} />{fullName(x)}</span> : ''}
-      subtitle={x && <>{[x.employeeId, j?.designation].filter(Boolean).join(' • ')} {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>} {!x.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
+      subtitle={x && <>{[x.employeeId, t(j?.designation || '')].filter(Boolean).join(' • ')} {x.isPrincipal && <Badge bg="info">{t('Principal')}</Badge>} {!x.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
       actions={
         <>
           {office && <Button onClick={() => navigate(`/teachers/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>}
