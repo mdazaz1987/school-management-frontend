@@ -1,6 +1,5 @@
 import apiService, { toPage } from './api';
 import { Credential } from '../components/CredentialsModal';
-import { storedUser } from './session';
 import { uploadFile } from './uploads';
 import { Student, StudentCreateRequest, StudentUpdateRequest, PageResponse } from '../types';
 
@@ -288,8 +287,8 @@ export const studentService = {
     apiService.blob(`/assignments/${assignmentId}/submissions/${submissionId}/attachments/${encodeURIComponent(filename)}`),
 
   /** The record that belongs to the signed-in student. */
-  getMe(): Promise<Student> {
-    return this.getStudentByEmail(storedUser()?.email || '');
+  async getMe(): Promise<Student> {
+    return normalizeStudent(await apiService.get<any>('/students/me'));
   },
 
   /** Upload a student's profile photograph (admin/teacher) */

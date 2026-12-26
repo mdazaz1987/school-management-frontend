@@ -10,7 +10,8 @@ export interface AuthContextType {
   /** The password was made up by the school office and has to be replaced before anything else. */
   mustChangePassword: boolean;
   passwordChanged: () => void;
-  login: (email: string, password: string) => Promise<void>;
+  /** With an email address, or with the admission number of a student. */
+  login: (email: string, password: string, schoolId?: string) => Promise<void>;
   logout: () => void;
   hasRole: (...roles: UserRole[]) => boolean;
 }
@@ -41,8 +42,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (stored) refresh();
   }, [refresh]);
 
-  const login = async (email: string, password: string) => {
-    const result = await authService.login({ email, password });
+  const login = async (email: string, password: string, schoolId?: string) => {
+    const result = await authService.login({ email, password, schoolId });
     setMustChangePassword(result.passwordChangeRequired);
     setUser(result.user);
     refresh();
