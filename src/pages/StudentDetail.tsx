@@ -104,7 +104,7 @@ export const StudentDetail: React.FC = () => {
                 <Section title="Student">
                   <Facts facts={[
                     ['Email', s.email], ['Phone', s.phone], ['Date of birth', formatDate(s.dateOfBirth, '')], ['Gender', t(readable(s.gender))],
-                    ['Blood group', s.bloodGroup], ['Nationality', s.nationality], ['Religion', s.religion],
+                    ['Blood group', s.bloodGroup], ['Nationality', s.nationality], ['Religion', t(s.religion || '')],
                     ['Address', contact(s.address?.addressLine1, s.address?.city, s.address?.state, s.address?.zipCode)],
                   ]} />
                 </Section>
