@@ -16,7 +16,8 @@ import { fullName, readable } from '../utils/format';
 const FILTERS = ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTANT', 'RECEPTIONIST', 'HR', 'TEACHER', 'STUDENT', 'PARENT'];
 /** Only another super admin may change the account of a super admin. */
 const isSuper = (u: UserAccount) => (u.roles?.length ? u.roles : [u.role]).some((r) => r === 'SUPER_ADMIN');
-type Draft = UserAccountInput & { id?: string };
+type Draft = UserAccountInput & { id?: string; parent?: boolean };
+const isParent = (u: UserAccount) => (u.roles?.length ? u.roles : [u.role]).includes('PARENT');
 
 export const UserAccounts: React.FC = () => {
   const { user, hasRole } = useAuth();
@@ -46,7 +47,7 @@ export const UserAccounts: React.FC = () => {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft) return;
-    const { id, ...values } = draft;
+    const { id, parent: _, ...values } = draft;
     setBusy(true);
     setFormError('');
     try {
@@ -69,9 +70,11 @@ export const UserAccounts: React.FC = () => {
     setResetting(null);
     await run(async () => {
       const result = await adminService.resetPassword(account.id);
-      setCredentials([{ name: fullName(account), email: account.email || account.username, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
+      setCredentials([{ name: fullName(account), email: account.email || (account.loginMobile ? undefined : account.username), mobile: account.loginMobile, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
     });
   };
+
+  const parent = draft?.id ? draft.parent : draft?.role === 'PARENT';
 
   return (
     <Page
@@ -102,7 +105,7 @@ export const UserAccounts: React.FC = () => {
                 {data.content.map((u) => (
                   <tr key={u.id}>
                     <td>{fullName(u) || u.fullName || '-'}</td>
-                    <td>{u.email || u.username}</td>
+                    <td>{[u.loginMobile, u.email].filter(Boolean).map((n) => <div key={n}>{n}</div>)}{!u.loginMobile && !u.email && u.username}</td>
                     <td>{(u.roles?.length ? u.roles : [u.role]).map((r) => t(readable(r))).join(', ')}</td>
                     <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge></td>
                     <td className="text-end text-nowrap">
@@ -110,7 +113,7 @@ export const UserAccounts: React.FC = () => {
                         <>
                           <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setResetting(u)}>{t('New password')}</Button>
                           <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => adminService.setUserActive(u.id, !u.active))}>{t(u.active ? 'Deactivate' : 'Activate')}</Button>
-                          <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => { setFormError(''); setDraft({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone, role: u.role }); }}><i className="bi bi-pencil"></i></Button>
+                          <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => { setFormError(''); setDraft({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.loginMobile || u.phone, role: u.role, parent: isParent(u) }); }}><i className="bi bi-pencil"></i></Button>
                           <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(u)}><i className="bi bi-trash"></i></Button>
                         </>
                       )}
@@ -135,8 +138,9 @@ export const UserAccounts: React.FC = () => {
               {input('lastName', 'Last name', { required: true })}
               {input('email', 'Email', draft?.role === 'STUDENT'
                 ? { type: 'email', hint: 'Can stay empty. The student can always sign in with the admission number.' }
-                : { type: 'email', required: true })}
-              {input('phone', 'Phone', { type: 'tel' })}
+                : { type: 'email', required: !(parent && draft?.phone?.trim()) })}
+              {parent ? input('phone', 'Mobile number', { type: 'tel', required: !draft?.email?.trim(), hint: 'The parent can sign in with it.' })
+                : input('phone', 'Phone', { type: 'tel' })}
               {!draft?.id && select('role', 'Role', newRoles.map((r) => ({ value: r, label: readable(r) })), { required: true })}
               {!draft?.id && draft?.role === 'ACCOUNTANT' && <p className="text-muted small">{t('An accountant adds fees, takes payments and prints receipts, and sees nothing else of the school.')}</p>}
               {!draft?.id && draft?.role === 'RECEPTIONIST' && <p className="text-muted small">{t('A receptionist admits students and keeps their details and documents, and sees no marks, attendance or fees.')}</p>}
