@@ -119,14 +119,15 @@ export const ImportPeople: React.FC<{ kind: ImportKind }> = ({ kind }) => {
   const loginTable = (list: NewLogin[]) => {
     const students = kind === 'students';
     return [
-      [t('Name'), t('Role'), ...(students ? [t('Class'), t('Admission number')] : []), t('Email'), t('Password'), t('Sign-in page')],
-      ...list.map((l) => [l.name, t(readable(l.role)), ...(students ? [l.group || '', l.admissionNumber || ''] : []), l.email || '', l.password || '', school ? loginUrl(school) : window.location.origin]),
+      [t('Name'), t('Role'), ...(students ? [t('Class'), t('Admission number')] : []), t('Signs in with'), t('Password'), t('Sign-in page')],
+      ...list.map((l) => [l.name, t(readable(l.role)), ...(students ? [l.group || '', l.admissionNumber || ''] : []), l.role === 'STUDENT' ? l.admissionNumber || '' : l.mobile || l.email || '', l.password || '', school ? loginUrl(school) : window.location.origin]),
     ];
   };
 
   const wrong = checked?.rows.filter((r) => r.problems.length) || [];
   const good = checked?.rows.filter((r) => !r.problems.length) || [];
   const notUsed = checked?.notUsed.filter((x) => x !== 'What to correct') || []; // the column this page adds itself
+  const noLogin = good.filter((r) => r.hints.length);
   const total = checked?.order.length || 0;
 
   return (
@@ -179,6 +180,12 @@ export const ImportPeople: React.FC<{ kind: ImportKind }> = ({ kind }) => {
           {good.length > 0 && (
             <Section title="3. Add">
               {!!checked.logins && <Form.Check className="mb-2" id="parentLogins" type="switch" checked={parentLogins} onChange={(e) => setParentLogins(e.target.checked)} label={t('Also create a login for a parent ({count} rows have what is needed)', { count: checked.logins })} />}
+              {noLogin.length > 0 && (parentLogins || !checked.logins) && (
+                <Alert variant="warning" className="py-2">
+                  {t('No parent login is made for {count} rows, so that nobody sees the child of someone else. Give each parent their own number, or write the name of the same parent in the same way:', { count: noLogin.length })}
+                  <ul className="mb-0" style={{ maxHeight: 160, overflowY: 'auto' }}>{noLogin.map((r) => <li key={r.row}>{t('Row {row}', { row: r.row })}, {r.shown[0]}: {r.hints.map(say).join(', ')}</li>)}</ul>
+                </Alert>
+              )}
               <Form.Check className="mb-3" id="sendEmails" type="switch" checked={sendEmails} onChange={(e) => setSendEmails(e.target.checked)} label={t('Send each new login by email too, where there is an address')} />
               <Button size="lg" onClick={add}>{t(texts.add, { count: total })}</Button>
             </Section>

@@ -10,6 +10,8 @@ export interface CheckedRow {
   row: number;
   shown: string[];
   problems: ImportNote[];
+  /** Why no login is made for a parent, although there is a number or an address. */
+  hints: ImportNote[];
   /** The row as it is in the file; only for rows with a problem. */
   cells?: string[] | null;
 }
@@ -30,6 +32,7 @@ export interface NewLogin {
   role: string;
   group?: string | null;
   admissionNumber?: string | null;
+  mobile?: string | null;
   email?: string | null;
   password?: string | null;
   emailed: boolean;

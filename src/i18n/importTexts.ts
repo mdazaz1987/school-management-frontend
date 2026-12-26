@@ -27,6 +27,8 @@ export const importTexts: Record<string, [string, string]> = {
   'You can add the correct rows now, and these later from the downloaded file.': ['सही पंक्तियां अभी जोड़ सकते हैं, और ये बाद में डाउनलोड की गई फ़ाइल से।', 'درست قطاریں ابھی شامل کر سکتے ہیں، اور یہ بعد میں ڈاؤن لوڈ کی گئی فائل سے۔'],
   'Correct': ['सही', 'درست'],
   'Also create a login for a parent ({count} rows have what is needed)': ['एक अभिभावक का लॉगिन भी बनाएं ({count} पंक्तियों में ज़रूरी जानकारी है)', 'ایک سرپرست کا لاگ اِن بھی بنائیں ({count} قطاروں میں ضروری معلومات ہیں)'],
+  'No parent login is made for {count} rows, so that nobody sees the child of someone else. Give each parent their own number, or write the name of the same parent in the same way:': ['{count} पंक्तियों के अभिभावक का लॉगिन नहीं बनेगा, ताकि कोई किसी और के बच्चे की जानकारी न देख सके। हर अभिभावक का अपना नंबर लिखें, या एक ही अभिभावक का नाम हर जगह एक जैसा लिखें:', '{count} قطاروں کے سرپرست کا لاگ اِن نہیں بنے گا، تاکہ کوئی کسی اور کے بچے کی معلومات نہ دیکھ سکے۔ ہر سرپرست کا اپنا نمبر لکھیں، یا ایک ہی سرپرست کا نام ہر جگہ ایک جیسا لکھیں:'],
+  '{value} stands with different names or without a name': ['{value} अलग-अलग नामों के साथ या बिना नाम के लिखा है', '{value} الگ الگ ناموں کے ساتھ یا بغیر نام کے لکھا ہے'],
   'Send each new login by email too, where there is an address': ['जहां ईमेल पता है, वहां नया लॉगिन ईमेल से भी भेजें', 'جہاں ای میل پتہ ہے، وہاں نیا لاگ اِن ای میل سے بھی بھیجیں'],
   'Adding. Please keep this page open.': ['जोड़ा जा रहा है। यह पेज खुला रखें।', 'شامل کیا جا رہا ہے۔ یہ صفحہ کھلا رکھیں۔'],
   'Not finished': ['काम पूरा नहीं हुआ', 'کام مکمل نہیں ہوا'],
