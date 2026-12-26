@@ -25,7 +25,8 @@ export const AttendancePage: React.FC = () => {
   const view = params.get('view') || 'day';
   const date = params.get('date') || today;
   const [student, setStudent] = useState<Student | null>(null);
-  const { data, loading, error } = useLoad(async () => (await classService.getAllClasses()).filter((c) => c.isActive), [user?.schoolId]);
+  const { data, loading, error } = useLoad(() => classService.getAllClasses(), [user?.schoolId]);
+  const classes = (data || []).filter((c) => c.isActive);
   const none = <Empty icon="bi-door-open">{t('No classes yet')}</Empty>;
   return (
     <Page title={t('nav.attendance')} error={error} loading={loading}>
@@ -40,7 +41,7 @@ export const AttendancePage: React.FC = () => {
           onOpenClass={(classId) => setParams({ view: 'class', classId, date })}
         />
       )}
-      {view === 'class' && data && (data.length ? <AttendanceSheet classes={data} initialClassId={params.get('classId') || undefined} initialDate={date} /> : none)}
+      {view === 'class' && data && (classes.length ? <AttendanceSheet classes={classes} initialClassId={params.get('classId') || undefined} initialDate={date} /> : none)}
       {view === 'register' && data && (data.length ? <AttendanceRegister classes={data} /> : none)}
       {view === 'student' && (
         <>

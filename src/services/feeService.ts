@@ -1,5 +1,6 @@
 import apiService from './api';
 import { Fee, FeeClass, FeeItem, FeePayer, FeeStudent } from '../types';
+import { classChoices } from '../utils/format';
 
 const normalizeFee = (f: any): Fee => {
   const net = Number(f.finalAmount ?? f.amount ?? 0);
@@ -60,7 +61,12 @@ const list = async (url: string, params?: any) => ((await apiService.get<any[]>(
 export const feeService = {
   /** Students at the school, by a part of the name or admission number, or all of a class. */
   students: (params: { query?: string; classId?: string }) => apiService.get<FeeStudent[]>('/fees/students', params),
-  classes: () => apiService.get<FeeClass[]>('/fees/classes'),
+  /** The classes of now first; the closed ones have their year in the name. */
+  classes: async (): Promise<FeeClass[]> => {
+    const classes = await apiService.get<FeeClass[]>('/fees/classes');
+    const names = classChoices(classes);
+    return names.map(({ value, label }) => ({ ...classes.find((c) => c.id === value)!, fullClassName: label }));
+  },
   payer: (id: string) => apiService.get<FeePayer>(`/fees/${id}/payer`),
   /** The days on which the parts of a fee would be due, spread over what is left of the year. */
   instalmentDates: (first: string, count: number, academicYear?: string) =>
