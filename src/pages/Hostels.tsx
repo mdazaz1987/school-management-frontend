@@ -11,6 +11,7 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { facilityService } from '../services/facilityService';
 import { Hostel, HostelRoom } from '../types';
+import { isMonthly } from '../utils/feePlan';
 
 const FOR_WHOM = [{ value: 'BOYS', label: 'Boys' }, { value: 'GIRLS', label: 'Girls' }, { value: 'EVERYONE', label: 'Everyone' }];
 const NEW: Partial<Hostel> = { forWhom: 'BOYS', rooms: [{ number: '1', beds: 4 }] };
@@ -23,6 +24,7 @@ const nextNumber = (rooms: HostelRoom[]) => {
 
 const HostelForm: React.FC<{ hostel: Partial<Hostel>; onHide: () => void; onSaved: () => void }> = ({ hostel, onHide, onSaved }) => {
   const { t } = useLang();
+  const { rules } = useSchool();
   const [form, setForm] = useState<Partial<Hostel>>(hostel);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ const HostelForm: React.FC<{ hostel: Partial<Hostel>; onHide: () => void; onSave
           <Row>
             {input('name', 'Name', { md: 5, required: true, maxLength: 60 })}
             {select('forWhom', 'For', FOR_WHOM, { md: 3, required: true })}
-            {input('yearlyFee', 'Fee per academic year', { md: 4, type: 'number', min: 0, step: 0.01, required: true })}
+            {input('yearlyFee', isMonthly(rules, 'HOSTEL') ? 'Fee per month' : 'Fee per academic year', { md: 4, type: 'number', min: 0, step: 0.01, required: true })}
             {input('wardenName', 'Warden', { md: 6 })}
             {input('wardenPhone', 'Phone of the warden', { md: 6, type: 'tel' })}
             {input('rules', 'Rules of the hostel', { md: 12, rows: 4, maxLength: 4000, hint: 'Students of the hostel and their parents read them in the app.' })}
@@ -105,7 +107,7 @@ const Residents: React.FC<{ hostel: Hostel; onHide: () => void }> = ({ hostel, o
 export const Hostels: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
-  const { money } = useSchool();
+  const { money, rules } = useSchool();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const { data, loading, error, setError, reload } = useLoad(() => facilityService.hostels(), [user?.schoolId]);
   const [editing, setEditing] = useState<Partial<Hostel> | null>(null);
@@ -138,7 +140,7 @@ export const Hostels: React.FC = () => {
                 <Card.Header className="bg-white d-flex justify-content-between align-items-center gap-2">
                   <div>
                     <h5 className="mb-0">{h.name}</h5>
-                    <small className="text-muted">{t(FOR_WHOM.find((x) => x.value === h.forWhom)?.label || 'Everyone')} • {money(h.yearlyFee)} {t('per academic year')}</small>
+                    <small className="text-muted">{t(FOR_WHOM.find((x) => x.value === h.forWhom)?.label || 'Everyone')} • {money(h.yearlyFee)} {t(isMonthly(rules, 'HOSTEL') ? 'per month' : 'per academic year')}</small>
                   </div>
                   {office && (
                     <div className="text-nowrap">

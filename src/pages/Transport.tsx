@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { chargeFor } from '../components/FacilityChooser';
 import { Section } from '../components/Fields';
@@ -10,6 +10,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { facilityService } from '../services/facilityService';
 import { schoolService } from '../services/schoolService';
+import { isMonthly } from '../utils/feePlan';
 import { SaveBar } from './settings/SaveBar';
 import { useSaver } from './settings/useSaver';
 
@@ -25,6 +26,10 @@ export const Transport: React.FC = () => {
   useEffect(() => {
     if (rules) setRows(rules.transportCharges.length ? rules.transportCharges.map((c) => ({ km: String(c.upToKm), fee: String(c.yearlyFee) })) : [{ km: '', fee: '' }]);
   }, [rules]);
+  const monthly = isMonthly(rules, 'TRANSPORT');
+  const feeLabel = monthly ? 'Fee per month' : 'Fee per academic year';
+  const inForm = rows.filter((r) => r.km || r.fee).map((r) => `${Number(r.km)}:${Number(r.fee)}`).join();
+  const unsaved = office && !!rules && inForm !== rules.transportCharges.map((c) => `${c.upToKm}:${c.yearlyFee}`).join();
   const row = (i: number, part: Partial<{ km: string; fee: string }>) => setRows((all) => all.map((r, n) => (n === i ? { ...r, ...part } : r)));
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,14 +41,14 @@ export const Transport: React.FC = () => {
   return (
     <Page title={t('Transport')} error={error} loading={(loading && !data) || !rules}>
       <Form onSubmit={save}>
-        <Section title="Charges by distance" hint="For an academic year. The app takes the first line that reaches the home of the student.">
+        <Section title="Charges by distance" hint={monthly ? 'For a month. The app takes the first line that reaches the home of the student.' : 'For an academic year. The app takes the first line that reaches the home of the student.'}>
           <Row className="g-2 small text-muted mb-1" style={{ maxWidth: 560 }}>
-            <Col xs={5}>{t('Up to (km)')}</Col><Col xs={5}>{t('Fee per academic year')}</Col>
+            <Col xs={5}>{t('Up to (km)')}</Col><Col xs={5}>{t(feeLabel)}</Col>
           </Row>
           {rows.map((r, i) => (
             <Row key={i} className="g-2 mb-2" style={{ maxWidth: 560 }}>
               <Col xs={5}><Form.Control required disabled={!office} type="number" min={0.1} step={0.1} aria-label={`${t('Up to (km)')} ${i + 1}`} value={r.km} onChange={(e) => row(i, { km: e.target.value })} /></Col>
-              <Col xs={5}><Form.Control required disabled={!office} type="number" min={0} step={0.01} aria-label={`${t('Fee per academic year')} ${i + 1}`} value={r.fee} onChange={(e) => row(i, { fee: e.target.value })} /></Col>
+              <Col xs={5}><Form.Control required disabled={!office} type="number" min={0} step={0.01} aria-label={`${t(feeLabel)} ${i + 1}`} value={r.fee} onChange={(e) => row(i, { fee: e.target.value })} /></Col>
               {office && <Col xs={2}><Button variant="link" className="text-danger" aria-label={`${t('Remove')} ${i + 1}`} onClick={() => setRows((all) => all.filter((_, n) => n !== i))}><i className="bi bi-x-lg"></i></Button></Col>}
             </Row>
           ))}
@@ -53,13 +58,14 @@ export const Transport: React.FC = () => {
             {office && <> <Link to="/settings?tab=fees">{t('Instalments and discount')}</Link></>}
           </p>
         </Section>
+        {unsaved && <Alert variant="warning">{t('Not saved yet. The new charges count only after you press Save.')}</Alert>}
         {office && <SaveBar saver={saver} />}
       </Form>
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white"><h5 className="mb-0">{t('Students who use the transport')} ({data?.length || 0})</h5></Card.Header>
         {!data?.length ? <Empty icon="bi-bus-front">{t('Nobody yet. Choose the transport when a student is admitted or edited.')}</Empty> : (
           <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Student')}</th><th>{t('Class')}</th><th>{t('Where the student gets on')}</th><th className="text-end">km</th><th className="text-end">{t('Fee per academic year')}</th></tr></thead>
+            <thead><tr><th>{t('Student')}</th><th>{t('Class')}</th><th>{t('Where the student gets on')}</th><th className="text-end">km</th><th className="text-end">{t(feeLabel)}</th></tr></thead>
             <tbody>
               {[...data].sort((a, b) => (a.pickupPoint || '').localeCompare(b.pickupPoint || '') || a.name.localeCompare(b.name)).map((p) => (
                 <tr key={p.studentId}>

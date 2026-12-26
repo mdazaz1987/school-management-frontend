@@ -13,7 +13,7 @@ import { StatusBadge } from './StatusBadge';
 /** Fees of one student: what is open, how to pay and the receipts. Used by the student and by the parents. */
 export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
   const { t } = useLang();
-  const { money, rules } = useSchool();
+  const { money, rules, today } = useSchool();
   const [year, setYear] = React.useState('');
   const { data, loading, error } = useLoad(() => feeService.listByStudent(studentId), [studentId]);
 
@@ -23,12 +23,17 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
   const years = Array.from(new Set(all.map((f) => f.academicYear).filter(Boolean))).sort().reverse();
   const fees = all.filter((f) => !year || f.academicYear === year);
   const due = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum + f.balance, 0);
+  // What is asked for now: a fee in parts or months is not due as a whole
+  const month = today.slice(0, 7);
+  const now = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum
+    + f.instalments.filter((p) => !p.dueDate || p.dueDate.slice(0, 7) <= month).reduce((open, p) => open + Math.max(0, p.amount - p.paid), 0), 0);
+  const later = due - now > 0.004;
   const paid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
 
   return (
     <>
       <Row className="g-3 mb-4">
-        <Col md={4}><StatCard label={t('Still to pay')} value={money(due)} icon="bi-exclamation-circle" color={due > 0 ? 'danger' : 'success'} /></Col>
+        <Col md={4}><StatCard label={t(later ? 'To pay this month' : 'Still to pay')} value={<>{money(now)}{later && <div className="small text-muted fs-6 fw-normal">{t('Due later')}: {money(due - now)}</div>}</>} icon="bi-exclamation-circle" color={now > 0 ? 'danger' : 'success'} /></Col>
         <Col md={4}><StatCard label={t('Paid')} value={money(paid)} icon="bi-check-circle" color="success" /></Col>
         <Col md={4}><StatCard label={t('Overdue')} value={fees.filter((f) => f.status === 'OVERDUE').length} icon="bi-clock" color="warning" /></Col>
       </Row>

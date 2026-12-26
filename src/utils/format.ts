@@ -26,6 +26,11 @@ export function formatDate(value?: string | null, empty = '-'): string {
   return date ? date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : empty;
 }
 
+/** The month of a day, such as "Jan 2027". */
+export function monthOfDay(value?: string | null, empty = '-'): string {
+  return parseDate(value)?.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) || empty;
+}
+
 export function formatDateTime(value?: string | null, empty = '-'): string {
   const date = parseDate(value);
   return date
