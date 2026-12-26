@@ -12,6 +12,11 @@ export const StandardSubjects: React.FC<{ show: boolean; subjects: StandardSubje
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const chosen = subjects.map((s) => s.code).filter((code) => !without.includes(code));
+  // Classes with the same subjects share a row
+  const byClass = new Map<string, string[]>();
+  subjects.forEach((s) => s.classes.forEach((c) => byClass.set(c, [...(byClass.get(c) || []), ...(without.includes(s.code) ? [] : [s.name])])));
+  const groups = new Map<string, string[]>();
+  byClass.forEach((names, c) => groups.set(names.join(', ') || '-', [...(groups.get(names.join(', ') || '-') || []), c]));
   const add = async () => {
     setBusy(true);
     setError('');
@@ -29,21 +34,19 @@ export const StandardSubjects: React.FC<{ show: boolean; subjects: StandardSubje
       <Modal.Header closeButton><Modal.Title>{t('Usual CBSE subjects')}</Modal.Title></Modal.Header>
       <Modal.Body>
         {error && <Alert variant="danger">{error}</Alert>}
-        <p className="text-muted">{t('Untick what your school does not teach. Names and classes can be changed later.')}</p>
+        <p className="text-muted">{t('Untick what your school does not teach. In the next step you choose the subjects of each class.')}</p>
+        <div className="mb-3">
+          {subjects.map((s) => (
+            <Form.Check
+              inline key={s.code} id={`standard-${s.code}`} label={s.name} checked={!without.includes(s.code)}
+              onChange={(e) => setWithout((all) => (e.target.checked ? all.filter((x) => x !== s.code) : [...all, s.code]))}
+            />
+          ))}
+        </div>
         <Table responsive className="mb-0 align-middle">
-          <thead><tr><th>{t('Subject')}</th><th>{t('Classes')}</th></tr></thead>
+          <thead><tr><th style={{ width: '30%' }}>{t('Classes')}</th><th>{t('Subjects')}</th></tr></thead>
           <tbody>
-            {subjects.map((s) => (
-              <tr key={s.code}>
-                <td>
-                  <Form.Check
-                    id={`standard-${s.code}`} label={s.name} checked={!without.includes(s.code)}
-                    onChange={(e) => setWithout((all) => (e.target.checked ? all.filter((x) => x !== s.code) : [...all, s.code]))}
-                  />
-                </td>
-                <td>{s.classes.join(', ')}</td>
-              </tr>
-            ))}
+            {Array.from(groups).map(([names, classes]) => <tr key={names}><td><strong>{classes.join(', ')}</strong></td><td>{names}</td></tr>)}
           </tbody>
         </Table>
       </Modal.Body>
