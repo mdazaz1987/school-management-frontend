@@ -25,7 +25,7 @@ export const AdminCalendar: React.FC = () => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
   const [formError, setFormError] = useState('');
-  const { data, loading, error, setError, reload } = useLoad(() => calendarService.all(), [user?.schoolId]);
+  const { data, loading, error, setError, reload } = useLoad(() => calendarService.all(true), [user?.schoolId]);
   const { input, select } = useFields(draft || ({} as Draft), (part) => setDraft((d) => d && { ...d, ...part }));
 
   const edit = (d: Draft) => {

@@ -47,9 +47,9 @@ const byStart = (a: { startDate: string }, b: { startDate: string }) => a.startD
 export const calendarService = {
   list: async () => ((await apiService.get<CalendarEvent[]>('/calendar')) || []).sort(byStart),
 
-  /** Holidays, events and the exams that the signed-in person may see. */
-  async all(): Promise<CalendarEntry[]> {
-    const [events, exams] = await Promise.all([this.list(), examService.list()]);
+  /** Holidays and events, with the exams for everybody who may see some. */
+  async all(withExams: boolean): Promise<CalendarEntry[]> {
+    const [events, exams] = await Promise.all([this.list(), withExams ? examService.list() : []]);
     return [...events, ...examEntries(exams)].sort(byStart);
   },
 

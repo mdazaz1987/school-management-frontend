@@ -12,12 +12,14 @@ import { parseDate, readable } from '../utils/format';
 
 /** The school calendar: holidays, events and exams in one list. */
 export const Holidays: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
+  // The accountant and the receptionist have nothing to do with exams
+  const seesExams = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'TEACHER', 'STUDENT', 'PARENT');
   const { t } = useLang();
   const { today, rules } = useSchool();
   const [past, setPast] = useState(false);
   const [type, setType] = useState<CalendarEntry['type'] | ''>('');
-  const { data, loading, error } = useLoad(() => calendarService.all(), [user?.schoolId]);
+  const { data, loading, error } = useLoad(() => calendarService.all(seesExams), [user?.schoolId, seesExams]);
   const events = (data || []).filter((e) => (past || (e.endDate || e.startDate) >= today) && (!type || e.type === type));
   const months = Array.from(new Set(events.map((e) => e.startDate.slice(0, 7))));
 
@@ -33,7 +35,7 @@ export const Holidays: React.FC = () => {
         <option value="">{t('All')}</option>
         <option value="HOLIDAY">{t('Holidays')}</option>
         <option value="EVENT">{t('Events')}</option>
-        <option value="EXAM">{t('Exams')}</option>
+        {seesExams && <option value="EXAM">{t('Exams')}</option>}
       </Form.Select>
       {events.length === 0 && <Card className="border-0 shadow-sm"><Empty icon="bi-calendar3">{t('Nothing planned')}</Empty></Card>}
       {months.map((month) => (

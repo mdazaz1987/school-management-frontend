@@ -36,10 +36,11 @@ const fromStudent = (s: Student): FormData => ({
 
 export const StudentForm: React.FC = () => {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { today, rules, money } = useSchool();
   const navigate = useNavigate();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN'); // a receptionist admits students but has no fees
 
   const [form, setForm] = useState<FormData>({ admissionDate: today });
   const [custom, setCustom] = useState<Record<string, any>>({});
@@ -65,35 +66,38 @@ export const StudentForm: React.FC = () => {
     const [classes, fields, options, student] = await Promise.all([
       classService.getAllClasses(),
       customFieldService.list({ entityType: 'STUDENT', activeOnly: true }),
-      feeService.options(),
+      office ? feeService.options() : null,
       id ? studentService.getStudentById(id) : null,
     ]);
     return { classes: classes.filter((c) => c.isActive || c.id === student?.classId), fields, options, student };
-  }, [id, user?.schoolId]);
+  }, [id, user?.schoolId, office]);
 
+  useEffect(() => {
+    if (!id && rules) setForm((f) => (f.academicYear ? f : { ...f, academicYear: rules.academicYear }));
+  }, [id, rules]);
   useEffect(() => {
     if (!data) return;
     if (data.student) {
       setForm(fromStudent(data.student));
       setCustom(data.student.customFields || {});
     } else {
-      setForm((f) => ({ academicYear: data.options.academicYear, ...f }));
-      setFeeItems(data.options.admissionFeeItems || []);
-      setWithFee((data.options.admissionFeeItems || []).length > 0);
+      const items = data.options?.admissionFeeItems || [];
+      setFeeItems(items);
+      setWithFee(items.length > 0);
     }
   }, [data]);
 
   const parentEmail = parentLogin ? (form as any)[`${parentLogin}Email`] : '';
   useEffect(() => {
     setParentKnown(false);
-    if (id || !parentEmail || !/.+@.+\..+/.test(parentEmail)) return;
+    if (id || !office || !parentEmail || !/.+@.+\..+/.test(parentEmail)) return;
     let current = true;
     const timer = window.setTimeout(async () => {
       const found = await adminService.getUserByEmail(parentEmail.trim()).catch(() => null);
       if (current) setParentKnown(!!found);
     }, 400);
     return () => { current = false; window.clearTimeout(timer); };
-  }, [parentEmail, id]);
+  }, [parentEmail, id, office]);
 
   const uploads = async (studentId: string) => {
     if (photo) await studentService.uploadStudentPhoto(studentId, photo);
@@ -250,7 +254,7 @@ export const StudentForm: React.FC = () => {
                       </Form.Select>
                     </Form.Group>
                   </Col>
-                  {parentLogin && !parentKnown && (
+                  {office && parentLogin && !parentKnown && (
                     <Col md={6}>
                       <Form.Group className="mb-3" controlId="parentPassword">
                         <Form.Label>{t('Password of the parent')}</Form.Label>
@@ -261,7 +265,8 @@ export const StudentForm: React.FC = () => {
                 </Row>
                 {parentKnown && <Alert variant="info" className="mb-0">{t('This parent already has a login. The student is added to it.')}</Alert>}
               </Section>
-              <Section title="Admission fee" hint="The items come from Settings and can be changed here for this student.">
+              {!office && <Alert variant="info">{t('The admission fee is added by the accountant or the admin.')}</Alert>}
+              {office && <Section title="Admission fee" hint="The items come from Settings and can be changed here for this student.">
                 <Form.Check id="withFee" className="mb-3" type="switch" label={t('Create the admission fee now')} checked={withFee} onChange={(e) => setWithFee(e.target.checked)} />
                 {withFee && (
                   <>
@@ -280,7 +285,7 @@ export const StudentForm: React.FC = () => {
                     </Row>
                   </>
                 )}
-              </Section>
+              </Section>}
             </>
           )}
           <div className="d-flex gap-2 mb-4">

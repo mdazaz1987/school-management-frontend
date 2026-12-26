@@ -1,5 +1,5 @@
 import apiService from './api';
-import { Fee, FeeItem } from '../types';
+import { Fee, FeeClass, FeeItem, FeePayer, FeeStudent } from '../types';
 
 const normalizeFee = (f: any): Fee => {
   const net = Number(f.finalAmount ?? f.amount ?? 0);
@@ -52,6 +52,10 @@ const toPayload = (data: Partial<Fee>) => ({
 const list = async (url: string, params?: any) => ((await apiService.get<any[]>(url, params)) || []).map(normalizeFee);
 
 export const feeService = {
+  /** Students at the school, by a part of the name or admission number, or all of a class. */
+  students: (params: { query?: string; classId?: string }) => apiService.get<FeeStudent[]>('/fees/students', params),
+  classes: () => apiService.get<FeeClass[]>('/fees/classes'),
+  payer: (id: string) => apiService.get<FeePayer>(`/fees/${id}/payer`),
   options: () => apiService.get<FeeOptions>('/fees/options'),
   list: (params?: { classId?: string; status?: string }) => list('/fees', params),
   listByStudent: (studentId: string, params?: { status?: string; academicYear?: string }) =>

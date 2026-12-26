@@ -7,6 +7,7 @@ import { MoveStudents } from '../components/MoveStudents';
 import { Empty, Page } from '../components/Page';
 import { StudentPicker } from '../components/StudentPicker';
 import { TimetableGrid } from '../components/TimetableGrid';
+import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -24,6 +25,8 @@ export const ClassDetail: React.FC = () => {
   const { t } = useLang();
   const { money } = useSchool();
   const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const [adding, setAdding] = useState<Student | null>(null);
   const [removing, setRemoving] = useState<Student | null>(null);
   const [message, setMessage] = useState('');
@@ -61,7 +64,7 @@ export const ClassDetail: React.FC = () => {
       subtitle={c && <>{c.academicYear} {!c.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
       actions={
         <>
-          <Button onClick={() => navigate(`/classes/edit/${id}`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>
+          {office && <Button onClick={() => navigate(`/classes/edit/${id}`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>}
           <Button variant="outline-secondary" onClick={() => navigate('/classes')}>{t('Back')}</Button>
         </>
       }
@@ -83,14 +86,14 @@ export const ClassDetail: React.FC = () => {
                 ]} />
               </Section>
             </Col>
-            <Col lg={6}>
+            {office && <Col lg={6}>
               <Section title="Add a student to this class" hint="A student who is in another class moves here.">
                 <StudentPicker value={adding} onChange={setAdding} />
                 <Button className="mt-3" disabled={!adding} onClick={() => adding && act(classService.addStudent(id, adding.id), t('{name} is in this class now.', { name: fullName(adding) }))}>{t('Add')}</Button>
               </Section>
-            </Col>
+            </Col>}
           </Row>
-          <Section title="Students" actions={
+          <Section title="Students" actions={office &&
             <div className="d-flex gap-2">
               {picked.length > 0 && <Button size="sm" onClick={() => setMoving(true)}>{t('Move {count} to another class', { count: picked.length })}</Button>}
               <Button size="sm" variant="outline-primary" onClick={() => navigate('/students/new')}>{t('New student')}</Button>
@@ -99,17 +102,17 @@ export const ClassDetail: React.FC = () => {
             {data.students.length === 0 ? <Empty icon="bi-people">{t('There are no students in this class')}</Empty> : (
               <Table responsive hover className="mb-0 align-middle">
                 <thead><tr>
-                  <th><Form.Check aria-label={t('Select all')} checked={picked.length === data.students.length} onChange={(e) => setChosen(e.target.checked ? data.students.map((s) => s.id) : [])} /></th>
+                  {office && <th><Form.Check aria-label={t('Select all')} checked={picked.length === data.students.length} onChange={(e) => setChosen(e.target.checked ? data.students.map((s) => s.id) : [])} /></th>}
                   <th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Admission number')}</th><th></th>
                 </tr></thead>
                 <tbody>
                   {data.students.map((s) => (
                     <tr key={s.id}>
-                      <td><Form.Check aria-label={fullName(s)} checked={chosen.includes(s.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} /></td>
+                      {office && <td><Form.Check aria-label={fullName(s)} checked={chosen.includes(s.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} /></td>}
                       <td>{s.rollNumber || '-'}</td><td>{fullName(s)}</td><td>{s.admissionNumber}</td>
                       <td className="text-end">
                         <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/students/${s.id}`)}>{t('View')}</Button>
-                        <Button size="sm" variant="outline-danger" onClick={() => setRemoving(s)}>{t('Remove')}</Button>
+                        {office && <Button size="sm" variant="outline-danger" onClick={() => setRemoving(s)}>{t('Remove')}</Button>}
                       </td>
                     </tr>
                   ))}
@@ -119,7 +122,7 @@ export const ClassDetail: React.FC = () => {
           </Section>
           <Section
             title="nav.timetable"
-            actions={<Button size="sm" variant="outline-primary" onClick={() => navigate(data.timetable ? `/timetable/${data.timetable.id}/edit` : `/timetable/new?classId=${id}`)}>{t(data.timetable ? 'Edit' : 'Create')}</Button>}
+            actions={office && <Button size="sm" variant="outline-primary" onClick={() => navigate(data.timetable ? `/timetable/${data.timetable.id}/edit` : `/timetable/new?classId=${id}`)}>{t(data.timetable ? 'Edit' : 'Create')}</Button>}
           >
             <TimetableGrid entries={data.timetable?.entries || []} />
           </Section>

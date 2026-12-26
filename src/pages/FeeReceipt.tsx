@@ -7,8 +7,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { resolveUrl } from '../services/api';
 import { feeService } from '../services/feeService';
-import { studentService } from '../services/studentService';
-import { Fee, FeePayment, Student } from '../types';
+import { Fee, FeePayer, FeePayment } from '../types';
 import { amountInWords } from '../utils/amountInWords';
 import { formatDate, fullName, readable } from '../utils/format';
 
@@ -19,11 +18,11 @@ function paymentsOf(fee: Fee): FeePayment[] {
   return [{ amount: fee.paidAmount, method: fee.paymentMethod, receiptNumber: fee.receiptNumber, date: fee.paidDate || '' }];
 }
 
-const Receipt: React.FC<{ fee: Fee; student: Student; payment: FeePayment; paidSoFar: number }> = ({ fee, student, payment, paidSoFar }) => {
+const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSoFar: number }> = ({ fee, payer, payment, paidSoFar }) => {
   const { t } = useLang();
   const { school, rules, money } = useSchool();
   const a = school?.address;
-  const parents = student.parentInfo;
+  const { student } = payer;
   const name = [fee.feeDescription || t(readable(fee.feeType)), fee.term && `(${fee.term})`].filter(Boolean).join(' ');
   const whole = payment.amount === fee.netAmount;
   const rows: [string, number][] = whole
@@ -37,8 +36,8 @@ const Receipt: React.FC<{ fee: Fee; student: Student; payment: FeePayment; paidS
   const details: [string, string | undefined][] = [
     ['Transaction ID', payment.transactionId], ['Transaction date', formatDate(payment.date)],
     ['Name of the student', fullName(student)], ['Receipt number', payment.receiptNumber],
-    ['Father', parents?.fatherName || (parents?.motherName ? '' : parents?.guardianName)], ['Admission number', student.admissionNumber],
-    ['Mother', parents?.motherName], ['Class', student.className],
+    ['Father', payer.fatherName || (payer.motherName ? '' : payer.guardianName)], ['Admission number', student.admissionNumber],
+    ['Mother', payer.motherName], ['Class', student.className],
     ['Roll number', student.rollNumber], ['Academic year', fee.academicYear || rules?.academicYear],
   ];
   return (
@@ -82,8 +81,8 @@ export const FeeReceipt: React.FC = () => {
   const navigate = useNavigate();
   const [chosen, setChosen] = useState<number | null>(null);
   const { data, loading, error } = useLoad(async () => {
-    const fee = await feeService.getById(id);
-    return { fee, student: await studentService.getStudentById(fee.studentId) };
+    const [fee, payer] = await Promise.all([feeService.getById(id), feeService.payer(id)]);
+    return { fee, payer };
   }, [id]);
   const payments = data ? paymentsOf(data.fee) : [];
   const shown = chosen ?? payments.length - 1;
@@ -109,7 +108,7 @@ export const FeeReceipt: React.FC = () => {
       loading={loading}
     >
       {data && !payment && <Alert variant="info">{t('Nothing has been paid for this fee yet.')}</Alert>}
-      {data && payment && <Receipt fee={data.fee} student={data.student} payment={payment} paidSoFar={(data.fee.paidAmount || 0) - later} />}
+      {data && payment && <Receipt fee={data.fee} payer={data.payer} payment={payment} paidSoFar={(data.fee.paidAmount || 0) - later} />}
     </Page>
   );
 };
