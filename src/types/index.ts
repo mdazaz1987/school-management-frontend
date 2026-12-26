@@ -146,6 +146,8 @@ export interface SchoolConfiguration
 /** The part of a school that everyone in it may see. */
 export interface PublicSchool {
   id: string;
+  /** The school in the address of its login page. */
+  loginCode?: string;
   name: string;
   logo?: string;
   branding?: SchoolBranding;
@@ -156,6 +158,7 @@ export interface PublicSchool {
 
 export interface School {
   id: string;
+  loginCode?: string;
   name: string;
   logo?: string;
   contactInfo?: SchoolContactInfo;

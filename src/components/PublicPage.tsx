@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Card, Col, Container, Row } from 'react-bootstrap';
+import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { resolveUrl } from '../services/api';
 import { LanguageMenu } from './LanguageMenu';
@@ -9,6 +10,7 @@ export const PublicPage: React.FC<{ title?: ReactNode; subtitle?: ReactNode; chi
   title, subtitle, children, wide,
 }) => {
   const { school, setup, appName } = useSchool();
+  const { t } = useLang();
   const logo = (school || setup?.school)?.logo;
   return (
     <div className="public-page min-vh-100 d-flex align-items-center py-4">
@@ -26,7 +28,7 @@ export const PublicPage: React.FC<{ title?: ReactNode; subtitle?: ReactNode; chi
                   ) : (
                     <i className="bi bi-mortarboard-fill text-primary" style={{ fontSize: '3rem' }}></i>
                   )}
-                  <h2 className="mt-3 mb-2">{title || appName}</h2>
+                  <h2 className="mt-3 mb-2">{title || appName || t('School portal')}</h2>
                   {subtitle && <p className="text-muted mb-0">{subtitle}</p>}
                 </div>
                 {children}

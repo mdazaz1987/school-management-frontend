@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Col, Form, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { CheckList, Section, useFields } from '../../components/Fields';
+import { LoginLink } from '../../components/LoginLink';
 import { Loading } from '../../components/Page';
 import { DAYS } from '../../components/TimetableGrid';
 import { useAuth } from '../../contexts/AuthContext';
@@ -58,7 +59,7 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
   const { t } = useLang();
   const saver = useSaver();
   const [form, setForm] = useState({
-    name: school.name || '', logo: school.logo || '', ...school.contactInfo, ...school.address, primaryColor: school.branding?.primaryColor || '#0d6efd',
+    name: school.name || '', loginCode: school.loginCode || '', logo: school.logo || '', ...school.contactInfo, ...school.address, primaryColor: school.branding?.primaryColor || '#0d6efd',
     secondaryColor: school.branding?.secondaryColor || '#c08a2b', affiliation: school.configuration?.affiliation || '', motto: school.configuration?.motto || '',
   });
   const { input } = useFields(form, (part) => setForm((f) => ({ ...f, ...part })));
@@ -70,9 +71,10 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
   return (
     <Form onSubmit={(e) => {
       e.preventDefault();
-      const { name, phone, email, website, street, city, state, zipCode, country, primaryColor, secondaryColor, affiliation, motto } = form;
+      const { name, loginCode, phone, email, website, street, city, state, zipCode, country, primaryColor, secondaryColor, affiliation, motto } = form;
       saver.run(() => save({
         name,
+        loginCode,
         contactInfo: { ...school.contactInfo, phone, email, website },
         address: { street, city, state, zipCode, country },
         branding: { ...school.branding, primaryColor, secondaryColor },
@@ -95,6 +97,11 @@ const Profile: React.FC<PartProps> = ({ school, save }) => {
           {input('secondaryColor', 'Second colour', { md: 3, type: 'color', hint: 'For the lines on the ID card.' })}
           {input('affiliation', 'Affiliation', { md: 6, maxLength: 60, placeholder: 'Affiliated to CBSE, New Delhi', hint: 'Shown on ID cards.' })}
           {input('motto', 'Motto', { md: 6, maxLength: 40, hint: 'Shown on ID cards.' })}
+          {input('loginCode', 'Login address', { md: 6, maxLength: 40, placeholder: 'green-valley', hint: 'Small letters a to z, numbers and hyphens. A link shared before stops showing the school when this changes.' })}
+          <Col md={6} className="mb-3">
+            <div className="form-label">{t('Login page of the school')}</div>
+            <LoginLink school={school} />
+          </Col>
           {input('phone', 'Phone', { md: 4, type: 'tel' })}
           {input('email', 'Email', { md: 4, type: 'email' })}
           {input('website', 'Website', { md: 4 })}

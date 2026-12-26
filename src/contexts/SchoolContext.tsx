@@ -1,8 +1,9 @@
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
+import { useLang } from './LangContext';
 import { setupService, SetupStatus } from '../services/setupService';
 import { schoolService } from '../services/schoolService';
-import { setActiveSchoolId } from '../services/session';
+import { loginSchool, setActiveSchoolId, setLoginSchool } from '../services/session';
 import { PublicSchool, School, SchoolRules } from '../types';
 import { formatMoney, isoDay } from '../utils/format';
 
@@ -17,6 +18,8 @@ interface SchoolContextValue {
   /** All schools, for a super admin only. */
   schools: School[];
   selectSchool: (id: string) => void;
+  /** Before the sign-in: the school whose login page is shown, by its login code or id. Null for none. */
+  showLoginOf: (codeOrId: string | null) => void;
   reload: () => Promise<void>;
   money: (amount?: number | null) => string;
   /** Today at the school, as "2025-06-01". */
@@ -32,27 +35,45 @@ function hexToRgb(hex?: string): string | null {
 
 export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, hasRole } = useAuth();
-  const [school, setSchool] = useState<PublicSchool | null>(null);
+  const { t } = useLang();
+  const [loaded, setSchool] = useState<PublicSchool | null>(null);
+  const [loginOf, setLoginOf] = useState(loginSchool);
   const [setup, setSetup] = useState<SetupStatus | null>(null);
   const [schools, setSchools] = useState<School[]>([]);
   const schoolId = user?.schoolId;
   const superAdmin = hasRole('SUPER_ADMIN');
+  // What the login page showed must not stay for someone of another school
+  const school = user && loaded?.id !== schoolId ? null : loaded;
+
+  const showLoginOf = useCallback((codeOrId: string | null) => {
+    setLoginSchool(codeOrId);
+    setLoginOf(codeOrId);
+  }, []);
+
+  // A super admin works for all schools, so their sign-in says nothing about this browser
+  useEffect(() => {
+    if (schoolId && !superAdmin) showLoginOf(schoolId);
+  }, [schoolId, superAdmin, showLoginOf]);
 
   useEffect(() => {
     setupService.status().then(setSetup).catch(() => setSetup(null));
   }, []);
 
   const reload = useCallback(async () => {
-    if (!schoolId) {
+    const id = user ? schoolId : loginOf;
+    if (!id) {
       setSchool(null);
       return;
     }
     try {
-      setSchool(await schoolService.getPublicBasic(schoolId));
-    } catch {
+      setSchool(await schoolService.getPublicBasic(id));
+    } catch (e: any) {
       setSchool(null);
+      // A mistyped link, or a school that is gone
+      if (!user && e?.response?.status === 404) showLoginOf(null);
     }
-  }, [schoolId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!user, schoolId, user ? null : loginOf]);
 
   useEffect(() => {
     reload();
@@ -84,7 +105,7 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const appName = shown?.name || setup?.productName || '';
 
   useEffect(() => {
-    if (appName) document.title = appName;
+    document.title = appName || t('School portal');
     const rgb = hexToRgb(shown?.branding?.primaryColor);
     const root = document.documentElement;
     if (rgb) {
@@ -97,7 +118,7 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const accent = shown?.branding?.secondaryColor;
     if (hexToRgb(accent)) root.style.setProperty('--school-accent', accent!);
     else root.style.removeProperty('--school-accent');
-  }, [appName, shown]);
+  }, [appName, shown, t]);
 
   const rules = school?.configuration || null;
   const value = useMemo<SchoolContextValue>(
@@ -108,13 +129,14 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       setup,
       schools,
       selectSchool,
+      showLoginOf,
       reload: async () => {
         await Promise.all([reload(), loadSchools()]);
       },
       money: (amount) => formatMoney(amount, rules?.currency),
       today: isoDay(new Date(), rules?.timezone),
     }),
-    [school, rules, appName, setup, schools, reload, loadSchools]
+    [school, rules, appName, setup, schools, showLoginOf, reload, loadSchools]
   );
 
   return <SchoolContext.Provider value={value}>{children}</SchoolContext.Provider>;

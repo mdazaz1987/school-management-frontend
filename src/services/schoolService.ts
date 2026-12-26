@@ -20,8 +20,8 @@ export const schoolService = {
   update: (id: string, data: Partial<School>) => apiService.put<School>(`/admin/schools/${id}`, data),
   remove: (id: string) => apiService.delete<void>(`/admin/schools/${id}`),
 
-  /** What everyone in the school may see, with the rules filled in. */
-  getPublicBasic: (id: string) => apiService.get<PublicSchool>(`/schools/${id}/public`),
+  /** What everyone in the school may see, with the rules filled in. Without a sign-in: name and logo, by id or login code. */
+  getPublicBasic: (id: string) => apiService.get<PublicSchool>(`/schools/${encodeURIComponent(id)}/public`),
 
   getById: (id: string) => apiService.get<School>(`/admin/schools/${id}/configuration`),
   /** Leaves out: unchanged. */

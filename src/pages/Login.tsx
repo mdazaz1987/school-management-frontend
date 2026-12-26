@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLang } from '../contexts/LangContext';
@@ -9,13 +9,19 @@ import { PublicPage } from '../components/PublicPage';
 
 export const Login: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
-  const { setup } = useSchool();
+  const { setup, school, showLoginOf } = useSchool();
   const { t } = useLang();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { school: linked } = useParams(); // /s/green-valley, the school's own login page
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (linked && !isAuthenticated) showLoginOf(linked);
+  }, [linked, isAuthenticated, showLoginOf]);
 
   if (setup?.needsSetup) return <Navigate to="/setup" replace />;
   if (isAuthenticated) return <Navigate to={(location.state as any)?.from || '/dashboard'} replace />;
@@ -59,6 +65,11 @@ export const Login: React.FC = () => {
           {busy && <Spinner animation="border" size="sm" className="me-2" />}
           {t('Sign in')}
         </Button>
+        {school && setup && !setup.school && (
+          <div className="text-center mt-3">
+            <Button variant="link" size="sm" onClick={() => { showLoginOf(null); navigate('/login', { replace: true }); }}>{t('Not your school?')}</Button>
+          </div>
+        )}
       </Form>
     </PublicPage>
   );
