@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,6 +7,7 @@ import { useLang } from '../contexts/LangContext';
 import { errorText } from '../services/api';
 import { PublicPage } from '../components/PublicPage';
 import { SchoolFinder } from '../components/SchoolFinder';
+import { SignedInElsewhere } from '../components/SignedInElsewhere';
 
 /**
  * Everybody signs in on the page of their own school, /s/green-valley. The main page, /login, leads there;
@@ -22,6 +23,7 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const signedInHere = useRef(false);
   const [busy, setBusy] = useState(false);
   const [superAdmin, setSuperAdmin] = useState(false);
 
@@ -38,15 +40,20 @@ export const Login: React.FC = () => {
   }, [code, navigate, location.state]);
 
   if (setup?.needsSetup) return <Navigate to="/setup" replace />;
-  if (isAuthenticated) return <Navigate to={(location.state as any)?.from || '/dashboard'} replace />;
+  if (isAuthenticated) {
+    const from = (location.state as any)?.from || '/dashboard';
+    return linked && !signedInHere.current ? <SignedInElsewhere page={linked} from={from} /> : <Navigate to={from} replace />;
+  }
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setBusy(true);
+    signedInHere.current = true;
     try {
       await login(email.trim(), password, linked);
     } catch (err: any) {
+      signedInHere.current = false;
       const minutes = err?.response?.status === 429 && /\d+/.exec(err.response.data?.message || '')?.[0];
       setError(minutes ? t('Too many wrong passwords. Try again in {minutes} minutes, or ask the school office for a new password.', { minutes }) : t(errorText(err, 'Incorrect sign-in details. Check the email or admission number, and the password.')));
       setBusy(false);

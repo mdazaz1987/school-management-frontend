@@ -5,6 +5,7 @@ import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveDialog } from '../components/LeaveDialog';
 import { LeaveTable } from '../components/LeaveTable';
+import { MessagesCard } from '../components/MessagesCard';
 import { Empty, Page, StatCard } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
 import { schoolClock } from '../components/TimetableGrid';
@@ -69,6 +70,8 @@ export const StudentDashboard: React.FC = () => {
     >
       {d && (
         <>
+          <MessagesCard />
+
           <Row className="g-3 mb-4">
             <Col sm={6} xl={3}>
               <StatCard label={t('Attendance')} value={formatPercent(d.attendancePercentage)} icon="bi-calendar-check" color={low ? 'danger' : 'success'} onClick={() => navigate('/student/attendance')} />

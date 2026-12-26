@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Alert, Button, Modal, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
+import { copyText } from '../utils/copyText';
+import { loginUrl } from './LoginLink';
 import { readable } from '../utils/format';
 
 export interface Credential {
@@ -19,21 +22,16 @@ const loginNames = (c: Credential) => [c.admissionNumber, c.email].filter(Boolea
 /** Shows new logins once: the passwords cannot be read again later. */
 export const CredentialsModal: React.FC<{ show: boolean; onHide: () => void; credentials: Credential[] }> = ({ show, onHide, credentials }) => {
   const { t } = useLang();
-  const [copied, setCopied] = useState(false);
+  const { school } = useSchool();
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
 
   const copy = async () => {
-    const text = credentials.map((c) => `${c.name} (${t(readable(c.role))})\n${window.location.origin}\n${loginNames(c).join(` ${t('or')} `)}\n${c.password || ''}`).join('\n\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // Without https the browser does not allow it; the text is on the screen to copy by hand
-      setCopied(false);
-    }
+    const text = credentials.map((c) => `${c.name} (${t(readable(c.role))})\n${school ? loginUrl(school) : window.location.origin}\n${loginNames(c).join(` ${t('or')} `)}\n${c.password || ''}`).join('\n\n');
+    setResult((await copyText(text)) ? 'copied' : 'failed');
   };
 
   return (
-    <Modal show={show} onHide={onHide} onShow={() => setCopied(false)} size="lg" backdrop="static">
+    <Modal show={show} onHide={onHide} onShow={() => setResult(null)} size="lg" backdrop="static">
       <Modal.Header closeButton><Modal.Title>{t('New logins')}</Modal.Title></Modal.Header>
       <Modal.Body>
         <Alert variant="warning">{t('Write these passwords down or copy them now. They cannot be shown again. Each person chooses their own password when they first sign in.')}</Alert>
@@ -53,7 +51,8 @@ export const CredentialsModal: React.FC<{ show: boolean; onHide: () => void; cre
         </Table>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="outline-primary" onClick={copy}><i className="bi bi-clipboard me-2"></i>{t(copied ? 'Copied' : 'Copy all')}</Button>
+        {result === 'failed' && <small className="text-danger me-auto" role="alert">{t('Not copied. Select the text and copy it yourself.')}</small>}
+        <Button variant="outline-primary" onClick={copy}><i className="bi bi-clipboard me-2"></i>{t(result === 'copied' ? 'Copied' : 'Copy all')}</Button>
         <Button onClick={onHide}>{t('Done')}</Button>
       </Modal.Footer>
     </Modal>
