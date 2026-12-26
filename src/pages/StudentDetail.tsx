@@ -31,16 +31,18 @@ export const StudentDetail: React.FC = () => {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [message, setMessage] = useState('');
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const admits = office || hasRole('RECEPTIONIST');
+  const staff = office || hasRole('TEACHER');
 
   const { data, loading, error, setError, reload } = useLoad(async () => {
     const [student, results, fields, aadhaar] = await Promise.all([
       studentService.getStudentById(id),
-      examService.resultsOfStudent(id),
+      staff ? examService.resultsOfStudent(id) : [],
       customFieldService.list({ entityType: 'STUDENT' }),
-      office ? studentService.getMaskedAadhaar(id) : null,
+      admits ? studentService.getMaskedAadhaar(id) : null,
     ]);
     return { student, results, fields, aadhaar };
-  }, [id, office]);
+  }, [id, admits, staff]);
   const s = data?.student;
   const p = s?.parentInfo;
 
@@ -70,7 +72,7 @@ export const StudentDetail: React.FC = () => {
       subtitle={s && <>{contact(s.admissionNumber, s.className, s.rollNumber && `${t('Roll number')} ${s.rollNumber}`)} {!s.isActive && <Badge bg="secondary">{t('Inactive')}</Badge>}</>}
       actions={
         <>
-          {office && s && (
+          {admits && s && (
             <>
               <Button onClick={() => navigate(`/students/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>
               <Dropdown>
@@ -81,7 +83,7 @@ export const StudentDetail: React.FC = () => {
                   <Dropdown.Item disabled={!p?.guardianEmail} onClick={() => parentLogin('guardian')}>{t('Guardian')}</Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown>
-              <Button variant={s.isActive ? 'outline-danger' : 'outline-success'} onClick={() => act(() => studentService.updateStatus(id, !s.isActive))}>{t(s.isActive ? 'Deactivate' : 'Activate')}</Button>
+              {office && <Button variant={s.isActive ? 'outline-danger' : 'outline-success'} onClick={() => act(() => studentService.updateStatus(id, !s.isActive))}>{t(s.isActive ? 'Deactivate' : 'Activate')}</Button>}
             </>
           )}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>
@@ -124,7 +126,7 @@ export const StudentDetail: React.FC = () => {
                   ]} />
                 </Section>
               </Col>
-              {office && (
+              {admits && (
                 <Col lg={6}>
                   <Section title="Government IDs">
                     <Facts facts={[
@@ -135,7 +137,7 @@ export const StudentDetail: React.FC = () => {
                   </Section>
                 </Col>
               )}
-              {office && <Col lg={6}><StudentDocuments studentId={id} /></Col>}
+              {admits && <Col lg={6}><StudentDocuments studentId={id} /></Col>}
               {data.fields.length > 0 && (
                 <Col lg={6}>
                   <Section title="More about the student">
@@ -148,9 +150,9 @@ export const StudentDetail: React.FC = () => {
               )}
             </Row>
           </Tab>
-          <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>
-          <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>
-          {isOn(rules, 'health') && <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>}
+          {staff && <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>}
+          {staff && <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>}
+          {staff && isOn(rules, 'health') && <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>}
           {(office || hasRole('PRINCIPAL')) && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
         </Tabs>
       )}

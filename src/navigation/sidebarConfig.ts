@@ -8,10 +8,11 @@ export type SidebarEntry = SidebarItem | SidebarGroup;
 export const isGroup = (entry: SidebarEntry): entry is SidebarGroup => 'items' in entry;
 
 /** Which menu a person sees when they have several roles: the one with the most rights. */
-export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNTANT' | 'STUDENT' | 'PARENT' | null {
+export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'STUDENT' | 'PARENT' | null {
   if (roles.some((r) => r === 'SUPER_ADMIN' || r === 'SCHOOL_ADMIN' || r === 'ADMIN')) return 'ADMIN';
   if (roles.includes('TEACHER')) return 'TEACHER';
   if (roles.includes('ACCOUNTANT')) return 'ACCOUNTANT';
+  if (roles.includes('RECEPTIONIST')) return 'RECEPTIONIST';
   if (roles.includes('STUDENT')) return 'STUDENT';
   if (roles.includes('PARENT')) return 'PARENT';
   return null;
@@ -94,8 +95,10 @@ const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', it
   { path: '/admin/reports', label: 'nav.admin_reports', icon: 'bi-file-earmark-bar-graph' },
 ] };
 
-const accountant: SidebarEntry[] = [
-  { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+/** The accountant and the receptionist: only their own work. One person may do both. */
+const deskWork = (roles: UserRole[]): SidebarEntry[] => [
+  ...(roles.includes('ACCOUNTANT') ? [{ path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' }] : []),
+  ...(roles.includes('RECEPTIONIST') ? [{ path: '/students', label: 'nav.students', icon: 'bi-people' }] : []),
   notifications,
   holidays,
 ];
@@ -157,7 +160,8 @@ function menuOf(roles: UserRole[]): SidebarEntry[] {
         ...(roles.includes('PARENT') ? [children] : []),
       ];
     case 'ACCOUNTANT':
-      return roles.includes('PARENT') ? [...accountant, children] : accountant;
+    case 'RECEPTIONIST':
+      return roles.includes('PARENT') ? [...deskWork(roles), children] : deskWork(roles);
     case 'STUDENT':
       return student;
     case 'PARENT':

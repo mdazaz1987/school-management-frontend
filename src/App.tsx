@@ -133,6 +133,8 @@ const Dashboard: React.FC = () => {
       return <TeacherDashboard />;
     case 'ACCOUNTANT':
       return <Navigate to="/fees" replace />;
+    case 'RECEPTIONIST':
+      return <Navigate to="/students" replace />;
     case 'STUDENT':
       return <StudentDashboard />;
     case 'PARENT':
@@ -166,10 +168,10 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/gallery/album/:id', page: <GalleryAlbumPage /> },
 
   // School office
-  { path: '/students', page: <StudentList />, roles: SCHOOL_VIEW },
-  { path: '/students/new', page: <StudentForm />, roles: ADMIN },
-  { path: '/students/:id/edit', page: <StudentForm />, roles: ADMIN },
-  { path: '/students/:id', page: <StudentDetail />, roles: STAFF },
+  { path: '/students', page: <StudentList />, roles: [...SCHOOL_VIEW, 'RECEPTIONIST'] },
+  { path: '/students/new', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
+  { path: '/students/:id/edit', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
+  { path: '/students/:id', page: <StudentDetail />, roles: [...STAFF, 'RECEPTIONIST'] },
   { path: '/teachers', page: <TeacherList />, roles: SCHOOL_VIEW },
   { path: '/teachers/new', page: <TeacherForm />, roles: ADMIN },
   { path: '/teachers/:id/edit', page: <TeacherForm />, roles: ADMIN },
