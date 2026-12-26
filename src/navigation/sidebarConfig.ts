@@ -20,7 +20,7 @@ export function mainRole(roles: UserRole[] = []): 'ADMIN' | 'TEACHER' | 'ACCOUNT
 
 const dashboard: SidebarItem = { path: '/dashboard', label: 'nav.dashboard', icon: 'bi-speedometer2' };
 const notifications: SidebarItem = { path: '/notifications', label: 'nav.notifications', icon: 'bi-bell' };
-const holidays: SidebarItem = { path: '/holidays', label: 'nav.holidays', icon: 'bi-tree' };
+const holidays: SidebarItem = { path: '/holidays', label: 'nav.holidays', icon: 'bi-calendar-event' };
 const gallery: SidebarItem = { path: '/gallery', label: 'nav.photo_gallery', icon: 'bi-images' };
 
 const admin: SidebarEntry[] = [

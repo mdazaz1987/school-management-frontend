@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Card, Col, ListGroup, Row, Table } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarWidget } from '../components/CalendarWidget';
+import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveDialog } from '../components/LeaveDialog';
 import { LeaveTable } from '../components/LeaveTable';
 import { Empty, Page, StatCard } from '../components/Page';
@@ -146,6 +147,8 @@ export const StudentDashboard: React.FC = () => {
               </Card>
             </Col>
           </Row>
+
+          <HomeworkCard classId={data?.me.classId} to="/student/diary" />
 
           <Row className="g-3 mb-4">
             <Col lg={8}>
