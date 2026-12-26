@@ -1,10 +1,12 @@
 import React from 'react';
 import { Alert, Card, Col, ProgressBar, Row, Tab, Table, Tabs } from 'react-bootstrap';
+import { useSearchParams } from 'react-router-dom';
 import { Attachments } from '../components/Attachments';
 import { ChildPage } from '../components/ChildPage';
 import { ExamResultsTable } from '../components/ExamResultsTable';
 import { Empty, Loading, StatCard } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
+import { UpcomingExamsTable } from '../components/UpcomingExamsTable';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { examService } from '../services/examService';
@@ -14,18 +16,20 @@ import { formatDate, formatPercent } from '../utils/format';
 
 const Performance: React.FC<{ childId: string }> = ({ childId }) => {
   const { t } = useLang();
+  const [params] = useSearchParams();
   const { data, loading, error } = useLoad(async () => {
-    const [grades, work, results] = await Promise.all([
+    const [grades, work, results, upcoming] = await Promise.all([
       parentService.getChildPerformance(childId),
       parentService.getChildAssignments(childId),
       examService.resultsOfStudent(childId),
+      studentService.getUpcomingExams(childId, 180),
     ]);
-    return { grades, work, results };
+    return { grades, work, results, upcoming };
   }, [childId]);
 
   if (loading) return <Loading />;
   if (error || !data) return <Alert variant="danger">{error}</Alert>;
-  const { grades, work, results } = data;
+  const { grades, work, results, upcoming } = data;
 
   return (
     <>
@@ -36,7 +40,8 @@ const Performance: React.FC<{ childId: string }> = ({ childId }) => {
       </Row>
       <Card className="border-0 shadow-sm">
         <Card.Body>
-          <Tabs defaultActiveKey="exams" className="mb-3">
+          <Tabs defaultActiveKey={params.get('tab') || 'exams'} className="mb-3">
+            <Tab eventKey="upcoming" title={t('Upcoming exams')}><UpcomingExamsTable exams={upcoming} /></Tab>
             <Tab eventKey="exams" title={t('Exam results')}><ExamResultsTable results={results} /></Tab>
             <Tab eventKey="work" title={t('Homework and quizzes')}>
               {work.length === 0 ? <Empty>{t('Nothing here')}</Empty> : (

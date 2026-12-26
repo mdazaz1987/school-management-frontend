@@ -105,6 +105,8 @@ export interface SchoolRules {
   certificateNumberFormat: string;
   certificateTemplates: CertificateTemplate[];
   parentMessagesEnabled: boolean;
+  /** Optional parts the school does without, see utils/features. */
+  disabledFeatures: string[];
   /** In order, without section: LKG, UKG, 1, 2. */
   classNames: string[];
   lessonMinutes: number;

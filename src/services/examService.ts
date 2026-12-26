@@ -44,6 +44,8 @@ export const examService = {
     ((await apiService.get<any[]>('/exams', params)) || []).map(normalizeExam),
   getById: async (id: string) => normalizeExam(await apiService.get<any>(`/exams/${id}`)),
   create: async (data: Partial<Exam>) => normalizeExam(await apiService.post<any>('/exams', toPayload(data))),
+  /** The papers of one exam: all of them or none. */
+  createAll: async (papers: Partial<Exam>[]) => (await apiService.post<any[]>('/exams/bulk', papers.map(toPayload))).map(normalizeExam),
   update: async (id: string, data: Partial<Exam>) => normalizeExam(await apiService.put<any>(`/exams/${id}`, toPayload(data))),
   remove: (id: string) => apiService.delete<void>(`/exams/${id}`),
   marksheet: (id: string) => apiService.get<MarksheetRow[]>(`/exams/${id}/marksheet`),

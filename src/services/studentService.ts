@@ -236,6 +236,15 @@ export const studentService = {
   /**
    * Get upcoming exams for a student (within next `days` days; default backend is 30 days)
    */
+  /** The timetable of the student's class; without lessons while the class has none. */
+  async getTimetable(id: string): Promise<{ year?: string; entries: any[] }> {
+    const timetable = await apiService.get<any>(`/students/${id}/portal/timetable`).catch((e) => {
+      if (e?.response?.status === 404) return null;
+      throw e;
+    });
+    return { year: timetable?.academicYear, entries: timetable?.entries || [] };
+  },
+
   async getUpcomingExams(id: string, days: number = 30, fromDate?: string): Promise<any[]> {
     const params: any = { days };
     if (fromDate) params.fromDate = fromDate;

@@ -22,7 +22,7 @@ const Remark: React.FC<{ card: ReportCard; onChange: (card: ReportCard) => void 
   };
   return (
     <div className="d-print-none d-flex flex-wrap gap-2">
-      <Form.Control className="flex-grow-1 w-auto" aria-label={t('Remark of the class teacher')} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
+      <Form.Control className="flex-grow-1" style={{ flexBasis: 140, width: 0, minWidth: 0 }} aria-label={t('Remark of the class teacher')} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
       <Button variant="outline-primary" disabled={text.trim() === (card.remark || '')} onClick={save}>{t('Save')}</Button>
       {error && <div className="w-100 small text-danger">{error}</div>}
     </div>

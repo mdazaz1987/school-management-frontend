@@ -22,11 +22,12 @@ const PERSONAL: Tab[] = [
 ];
 const OFFICE: Tab[] = [
   { key: 'school', label: 'School profile', content: <SchoolSettings part="school" /> },
+  { key: 'features', label: 'Features', content: <SchoolSettings part="features" /> },
   { key: 'academic', label: 'Year and grades', content: <SchoolSettings part="academic" /> },
   { key: 'days', label: 'Days and attendance', content: <SchoolSettings part="days" /> },
   { key: 'fees', label: 'Fees and payment', content: <SchoolSettings part="fees" /> },
   { key: 'office', label: 'Numbers and principal', content: <SchoolSettings part="office" /> },
-  { key: 'documents', label: 'Documents and messages', content: <SchoolSettings part="documents" /> },
+  { key: 'documents', label: 'Documents', content: <SchoolSettings part="documents" /> },
   { key: 'email', label: 'E-mail', content: <EmailSettings /> },
   { key: 'installation', label: 'Installation', content: <InstallationSettings /> },
 ];

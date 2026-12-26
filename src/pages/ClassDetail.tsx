@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Badge, Button, Col, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Col, Form, Row, Table } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Facts, Section } from '../components/Fields';
+import { MoveStudents } from '../components/MoveStudents';
 import { Empty, Page } from '../components/Page';
 import { StudentPicker } from '../components/StudentPicker';
 import { TimetableGrid } from '../components/TimetableGrid';
@@ -26,6 +27,8 @@ export const ClassDetail: React.FC = () => {
   const [adding, setAdding] = useState<Student | null>(null);
   const [removing, setRemoving] = useState<Student | null>(null);
   const [message, setMessage] = useState('');
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [moving, setMoving] = useState(false);
 
   const { data, loading, error, setError, reload } = useLoad(async () => {
     const [cls, students, teachers, subjects, timetable] = await Promise.all([
@@ -38,6 +41,7 @@ export const ClassDetail: React.FC = () => {
     return { cls, students, teacher, subjects: names, timetable };
   }, [id]);
   const c = data?.cls;
+  const picked = (data?.students || []).filter((s) => chosen.includes(s.id));
 
   const act = async (work: Promise<any>, done: string) => {
     setAdding(null);
@@ -86,13 +90,22 @@ export const ClassDetail: React.FC = () => {
               </Section>
             </Col>
           </Row>
-          <Section title="Students" actions={<Button size="sm" variant="outline-primary" onClick={() => navigate('/students/new')}>{t('New student')}</Button>}>
+          <Section title="Students" actions={
+            <div className="d-flex gap-2">
+              {picked.length > 0 && <Button size="sm" onClick={() => setMoving(true)}>{t('Move {count} to another class', { count: picked.length })}</Button>}
+              <Button size="sm" variant="outline-primary" onClick={() => navigate('/students/new')}>{t('New student')}</Button>
+            </div>
+          }>
             {data.students.length === 0 ? <Empty icon="bi-people">{t('There are no students in this class')}</Empty> : (
               <Table responsive hover className="mb-0 align-middle">
-                <thead><tr><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Admission number')}</th><th></th></tr></thead>
+                <thead><tr>
+                  <th><Form.Check aria-label={t('Select all')} checked={picked.length === data.students.length} onChange={(e) => setChosen(e.target.checked ? data.students.map((s) => s.id) : [])} /></th>
+                  <th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Admission number')}</th><th></th>
+                </tr></thead>
                 <tbody>
                   {data.students.map((s) => (
                     <tr key={s.id}>
+                      <td><Form.Check aria-label={fullName(s)} checked={chosen.includes(s.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} /></td>
                       <td>{s.rollNumber || '-'}</td><td>{fullName(s)}</td><td>{s.admissionNumber}</td>
                       <td className="text-end">
                         <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/students/${s.id}`)}>{t('View')}</Button>
@@ -111,6 +124,21 @@ export const ClassDetail: React.FC = () => {
             <TimetableGrid entries={data.timetable?.entries || []} />
           </Section>
         </>
+      )}
+      {moving && (
+        <MoveStudents
+          students={picked}
+          fromClassId={id}
+          onHide={() => setMoving(false)}
+          onDone={(text) => {
+            if (text) {
+              setMoving(false);
+              setChosen([]);
+              setMessage(text);
+            }
+            reload();
+          }}
+        />
       )}
       <ConfirmDialog show={!!removing} title={t('Remove {name} from this class?', { name: fullName(removing) })} confirm={t('Remove')} onHide={() => setRemoving(null)} onConfirm={() => removing && act(classService.removeStudent(id, removing.id), t('{name} is no longer in this class.', { name: fullName(removing) }))}>
         {t('The student stays at the school, without a class.')}

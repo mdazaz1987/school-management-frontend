@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Alert, Button, Container, Spinner } from 'react-bootstrap';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { SchoolProvider } from './contexts/SchoolContext';
+import { SchoolProvider, useSchool } from './contexts/SchoolContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { LangProvider, useLang } from './contexts/LangContext';
 import { mainRole } from './navigation/sidebarConfig';
@@ -54,6 +54,7 @@ import { StudentTimetable } from './pages/StudentTimetable';
 import { StudentFees } from './pages/StudentFees';
 import { ParentChildren } from './pages/ParentChildren';
 import { ParentAttendance } from './pages/ParentAttendance';
+import { ParentTimetable } from './pages/ParentTimetable';
 import { ParentPerformance } from './pages/ParentPerformance';
 import { ParentFees } from './pages/ParentFees';
 import { ParentLeave } from './pages/ParentLeave';
@@ -79,12 +80,14 @@ import { Messages } from './pages/Messages';
 import { ParentHealth, StudentHealth } from './pages/Health';
 import { Holidays } from './pages/Holidays';
 import { GalleryAlbumPage } from './pages/GalleryAlbumPage';
+import { pageIsOn } from './utils/features';
 import './App.css';
 
 /** Asks for a sign-in, for a new password when the current one was made up by the school, and for the right role. */
 const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> = ({ roles, children }) => {
   const { isAuthenticated, isLoading, mustChangePassword, passwordChanged, hasRole, logout } = useAuth();
   const { t } = useLang();
+  const { rules } = useSchool();
   const { pathname, search } = useLocation();
 
   if (isLoading) {
@@ -101,6 +104,13 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
         <ChangePasswordForm onChanged={passwordChanged} />
         <Button variant="link" className="mt-3 p-0" onClick={logout}>{t('Sign out')}</Button>
       </PublicPage>
+    );
+  }
+  if (!pageIsOn(rules, pathname)) {
+    return (
+      <Page title={t('Not in use')}>
+        <Alert variant="info">{t('Your school has switched this part of the app off.')}</Alert>
+      </Page>
     );
   }
   if (roles && !hasRole(...roles)) {
@@ -226,6 +236,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/parent/children', page: <ParentChildren />, roles: PARENT },
   { path: '/parent/attendance', page: <ParentAttendance />, roles: PARENT },
   { path: '/parent/performance', page: <ParentPerformance />, roles: PARENT },
+  { path: '/parent/timetable', page: <ParentTimetable />, roles: PARENT },
   { path: '/parent/fees', page: <ParentFees />, roles: PARENT },
   { path: '/parent/diary', page: <ParentDiary />, roles: PARENT },
   { path: '/parent/documents', page: <ParentDocuments />, roles: PARENT },
