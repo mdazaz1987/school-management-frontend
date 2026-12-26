@@ -24,6 +24,7 @@ const OFFICE: Tab[] = [
   { key: 'school', label: 'School profile', content: <SchoolSettings part="school" /> },
   { key: 'features', label: 'Features', content: <SchoolSettings part="features" /> },
   { key: 'academic', label: 'Year and grades', content: <SchoolSettings part="academic" /> },
+  { key: 'admission', label: 'Admission', content: <SchoolSettings part="admission" /> },
   { key: 'days', label: 'Days and attendance', content: <SchoolSettings part="days" /> },
   { key: 'fees', label: 'Fees and payment', content: <SchoolSettings part="fees" /> },
   { key: 'office', label: 'Numbers and principal', content: <SchoolSettings part="office" /> },

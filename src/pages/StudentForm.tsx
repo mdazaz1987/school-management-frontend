@@ -20,6 +20,7 @@ import { feeService } from '../services/feeService';
 import { NewDocument, studentDocumentService } from '../services/studentDocumentService';
 import { studentService } from '../services/studentService';
 import { Facilities, FeeItem, Student, StudentCreateRequest } from '../types';
+import { askedNumbers, isNeeded, missingCopies, NUMBER_FIELDS } from '../utils/admissionPapers';
 import { classLabel, isoDay } from '../utils/format';
 import { hasStreams, previousClass } from '../utils/schoolLevels';
 
@@ -53,6 +54,7 @@ export const StudentForm: React.FC = () => {
   const [form, setForm] = useState<FormData>({ admissionDate: today, nationality: 'Indian' });
   const [ownRollNumber, setOwnRollNumber] = useState(false);
   const [custom, setCustom] = useState<Record<string, any>>({});
+  const [numbersOf, setNumbersOf] = useState<string[]>([]); // other IDs this student had when the page opened
   const [photo, setPhoto] = useState<File>();
   const [documents, setDocuments] = useState<NewDocument[]>([]);
   const [password, setPassword] = useState('');
@@ -100,6 +102,7 @@ export const StudentForm: React.FC = () => {
     if (data.student) {
       setForm(fromStudent(data.student));
       setCustom(data.student.customFields || {});
+      setNumbersOf((data.student.idNumbers || []).map((n) => n.name));
       setFacility(onlyUsed(data.student.facilities));
       setSavedFacility(onlyUsed(data.student.facilities));
     } else {
@@ -144,6 +147,13 @@ export const StudentForm: React.FC = () => {
     e.preventDefault();
     if (!isComplete(facility, rules)) {
       setSaveError(t('Complete the choice of hostel or transport.'));
+      window.scrollTo(0, 0);
+      return;
+    }
+    // Someone who is already a student can still be edited; their page says what is missing
+    const missing = id || savedId ? [] : missingCopies(rules, documents.map((d) => d.name), form.previousSchool);
+    if (missing.length) {
+      setSaveError(t('Your school needs these documents for admission: {names}. Scan them or choose a file under "Documents".', { names: missing.map((x) => t(x)).join(', ') }));
       window.scrollTo(0, 0);
       return;
     }
@@ -218,6 +228,16 @@ export const StudentForm: React.FC = () => {
       </Row>
     </>
   );
+  const idNumber = (name: string) => form.idNumbers?.find((n) => n.name.toLowerCase() === name.toLowerCase())?.number || '';
+  const setIdNumber = (name: string, number: string) =>
+    change({ idNumbers: [...(form.idNumbers || []).filter((n) => n.name.toLowerCase() !== name.toLowerCase()), { name, number }] });
+  /** The numbers the school asks for, and those this student already has. */
+  const numbers = askedNumbers(rules).map((p) => ({ name: p.name, required: !id && isNeeded(p, 'number', form.previousSchool) }));
+  const saved = data?.student;
+  [...(saved?.apaarId ? ['APAAR ID card'] : []), ...(saved?.birthCertificateNumber ? ['Birth certificate'] : []), ...numbersOf]
+    .filter((name) => !numbers.some((n) => n.name.toLowerCase() === name.toLowerCase()))
+    .forEach((name) => numbers.push({ name, required: false }));
+  const neededCopies = id ? [] : missingCopies(rules, documents.map((d) => d.name), form.previousSchool);
   const admissionParts = parts ?? (rules?.feePlans.find((p) => p.feeType === 'ADMISSION')?.instalments || 1);
   const total = feeItems.reduce((sum, i) => sum + (Number(i.itemAmount) || 0), 0) - (Number(discount) || 0);
 
@@ -308,15 +328,33 @@ export const StudentForm: React.FC = () => {
           {data.fields.length > 0 && (
             <Section title="More about the student"><CustomFieldInputs fields={data.fields} values={custom} onChange={setCustom} /></Section>
           )}
-          <Section title="Government IDs" hint="Only if your school needs them.">
-            <Row>
-              {input('aadhaarNumber', 'Aadhaar number', { pattern: '\\d{12}', maxLength: 12, hint: id ? 'Leave empty to keep the saved number.' : '12 digits' })}
-              {input('apaarId', 'APAAR ID', { pattern: '[A-Z0-9]{12}', maxLength: 12, hint: '12 letters or digits' })}
-              {input('birthCertificateNumber', 'Birth certificate number')}
-            </Row>
-          </Section>
-          <Section title="Documents" hint="Optional. You can also add them later on the page of the student.">
-            <DocumentPicker documents={documents} onChange={setDocuments} disabled={saving} />
+          {numbers.length > 0 && (
+            <Section title="Government IDs">
+              <Row>
+                {numbers.map(({ name, required }) => {
+                  const field = NUMBER_FIELDS[name];
+                  return (
+                    <React.Fragment key={name}>
+                      {field === 'aadhaarNumber' && input(field, 'Aadhaar number', { required, pattern: '\\d{12}', maxLength: 12, hint: id ? 'Leave empty to keep the saved number.' : '12 digits' })}
+                      {field === 'apaarId' && input(field, 'APAAR ID', { required, pattern: '[A-Z0-9]{12}', maxLength: 12, hint: '12 letters or digits' })}
+                      {field === 'birthCertificateNumber' && input(field, 'Birth certificate number', { required })}
+                      {!field && (
+                        <Col md={6}>
+                          <Form.Group className="mb-3" controlId={`number-${name}`}>
+                            <Form.Label>{t('{name}: number', { name: t(name) })}{required && <span className="text-danger"> *</span>}</Form.Label>
+                            <Form.Control required={required} maxLength={50} value={idNumber(name)} onChange={(e) => setIdNumber(name, e.target.value)} />
+                          </Form.Group>
+                        </Col>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </Row>
+            </Section>
+          )}
+          <Section title="Documents" hint={neededCopies.length ? 'You can add the others later on the page of the student.' : 'Optional. You can also add them later on the page of the student.'}>
+            {neededCopies.length > 0 && <Alert variant="info" className="py-2">{t('Compulsory: {names}', { names: neededCopies.map((x) => t(x)).join(', ') })}</Alert>}
+            <DocumentPicker documents={documents} onChange={setDocuments} disabled={saving} previousSchool={form.previousSchool} />
           </Section>
           {!id && !savedId && (
             <>

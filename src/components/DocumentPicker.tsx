@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Col, Form, Row } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
+import { useSchool } from '../contexts/SchoolContext';
 import { isPdf, NewDocument } from '../services/studentDocumentService';
+import { askedCopies, isNeeded } from '../utils/admissionPapers';
 import { ScanDialog } from './ScanDialog';
 
-const KINDS = ['Transfer certificate', 'Birth certificate', 'Aadhaar card', 'Marksheet of the previous class', 'Medical certificate', 'Caste certificate', 'APAAR ID card'];
 const OTHER = 'Other';
 
 /** Phones and tablets open their own camera app, which takes the sharpest picture. */
@@ -26,8 +27,9 @@ const PagePicture: React.FC<{ file: File; label: string }> = ({ file, label }) =
 };
 
 /** Scans or chooses the documents of a student. Nothing is sent here: the page around it does that. */
-export const DocumentPicker: React.FC<{ documents: NewDocument[]; onChange: React.Dispatch<React.SetStateAction<NewDocument[]>>; disabled?: boolean }> = ({ documents, onChange, disabled }) => {
+export const DocumentPicker: React.FC<{ documents: NewDocument[]; onChange: React.Dispatch<React.SetStateAction<NewDocument[]>>; disabled?: boolean; previousSchool?: string }> = ({ documents, onChange, disabled, previousSchool }) => {
   const { t } = useLang();
+  const { rules } = useSchool();
   const [kind, setKind] = useState('');
   const [otherName, setOtherName] = useState('');
   const [scanning, setScanning] = useState<{ id: number; name: string } | null>(null);
@@ -80,7 +82,8 @@ export const DocumentPicker: React.FC<{ documents: NewDocument[]; onChange: Reac
             <Form.Label>{t('Which document?')}</Form.Label>
             <Form.Select value={kind} disabled={disabled} onChange={(e) => setKind(e.target.value)}>
               <option value="">{t('Choose')}</option>
-              {[...KINDS, OTHER].map((k) => <option key={k} value={k}>{t(k)}</option>)}
+              {askedCopies(rules).map((p) => <option key={p.name} value={p.name}>{t(p.name)}{isNeeded(p, 'copy', previousSchool) ? ' *' : ''}</option>)}
+              <option value={OTHER}>{t(OTHER)}</option>
             </Form.Select>
           </Form.Group>
         </Col>

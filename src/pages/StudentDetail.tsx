@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Badge, Button, Col, Dropdown, Row, Tab, Tabs } from 'react-bootstrap';
+import { Alert, Badge, Button, Col, Dropdown, Row, Tab, Tabs } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Attachments } from '../components/Attachments';
 import { AttendanceView } from '../components/AttendanceView';
@@ -20,6 +20,7 @@ import apiService, { errorText } from '../services/api';
 import { customFieldService } from '../services/customFieldService';
 import { examService } from '../services/examService';
 import { studentService } from '../services/studentService';
+import { missingNumbers } from '../utils/admissionPapers';
 import { isOn } from '../utils/features';
 import { formatDate, fullName, readable } from '../utils/format';
 
@@ -46,6 +47,7 @@ export const StudentDetail: React.FC = () => {
   }, [id, admits, staff]);
   const s = data?.student;
   const p = s?.parentInfo;
+  const missing = s && admits ? missingNumbers(rules, s, !!data?.aadhaar) : [];
 
   const act = async (work: () => Promise<any>) => {
     try {
@@ -130,16 +132,18 @@ export const StudentDetail: React.FC = () => {
               {admits && (
                 <Col lg={6}>
                   <Section title="Government IDs">
+                    {missing.length > 0 && <Alert variant="warning" className="py-2">{t('Number still missing: {names}', { names: missing.map((x) => t(x)).join(', ') })}</Alert>}
                     <Facts facts={[
                       ['Aadhaar number', data.aadhaar], ['Aadhaar document', document('aadhaar', s.aadhaarAttachmentId)],
                       ['APAAR ID', s.apaarId], ['APAAR document', document('apaar', s.apaarAttachmentId)],
                       ['Birth certificate number', s.birthCertificateNumber], ['Birth certificate', document('birth-certificate', s.birthCertificateAttachmentId)],
+                      ...(s.idNumbers || []).map((n): [string, string] => [n.name, n.number]),
                     ]} />
                   </Section>
                 </Col>
               )}
               <Col lg={6}><StudentFacilities key={JSON.stringify(s.facilities)} studentId={id} /></Col>
-              {admits && <Col lg={6}><StudentDocuments studentId={id} /></Col>}
+              {admits && <Col lg={6}><StudentDocuments student={s} /></Col>}
               {data.fields.length > 0 && (
                 <Col lg={6}>
                   <Section title="More about the student">

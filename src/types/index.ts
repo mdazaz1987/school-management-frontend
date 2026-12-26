@@ -121,6 +121,21 @@ export interface SchoolRules {
   /** The shortest distance first. */
   transportCharges: { upToKm: number; yearlyFee: number }[];
   feePlans: FeePlan[];
+  /** The IDs and documents of a student that are asked for at admission. */
+  admissionPapers: AdmissionPaper[];
+}
+
+export type Asked = 'NO' | 'OPTIONAL' | 'REQUIRED';
+export interface AdmissionPaper {
+  name: string;
+  number: Asked;
+  /** A scan or a file */
+  copy: Asked;
+}
+/** The number of an ID that has no field of its own. */
+export interface IdNumber {
+  name: string;
+  number: string;
 }
 
 /** In how many parts a kind of fee is paid, and the discount in % for paying it at once. OTHER is for all kinds without a plan. */
@@ -256,6 +271,7 @@ export interface Student {
   aadhaarNumber?: string;
   apaarId?: string;
   birthCertificateNumber?: string;
+  idNumbers?: IdNumber[];
   // Attachment IDs stored on server; downloadable via dedicated endpoints
   aadhaarAttachmentId?: string;
   apaarAttachmentId?: string;
@@ -351,6 +367,7 @@ export interface StudentCreateRequest {
   aadhaarNumber?: string;
   apaarId?: string;
   birthCertificateNumber?: string;
+  idNumbers?: IdNumber[];
   customFields?: Record<string, any>;
 }
 
@@ -395,6 +412,7 @@ export interface StudentUpdateRequest {
   aadhaarNumber?: string;
   apaarId?: string;
   birthCertificateNumber?: string;
+  idNumbers?: IdNumber[];
   admissionNumber?: string;
   admissionDate?: string;
   customFields?: Record<string, any>;
