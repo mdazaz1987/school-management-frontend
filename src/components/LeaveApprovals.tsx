@@ -5,7 +5,7 @@ import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { Leave } from '../services/leaveService';
 import { readable } from '../utils/format';
-import { leaveDays } from './LeaveTable';
+import { HalfDay, leaveDays, LeaveFile } from './LeaveTable';
 import { Empty, Loading } from './Page';
 import { ReasonDialog } from './ReasonDialog';
 
@@ -62,9 +62,9 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({ title, service, 
                   <strong>{l.studentName || l.teacherName}</strong>
                   {l.className && <div className="small text-muted">{l.className}</div>}
                 </td>
-                <td className="text-nowrap">{leaveDays(l)}</td>
+                <td className="text-nowrap">{leaveDays(l)}<HalfDay leave={l} /></td>
                 <td>{t(readable(l.leaveType))}</td>
-                <td>{l.reason}</td>
+                <td>{l.reason}<LeaveFile leave={l} /></td>
                 <td className="text-end text-nowrap">
                   <Button size="sm" variant="success" className="me-2" disabled={busy} onClick={() => decide(() => service.approve(l.id))}>{t('Approve')}</Button>
                   <Button size="sm" variant="outline-danger" disabled={busy} onClick={() => setRejecting(l)}>{t('Reject')}</Button>

@@ -2,13 +2,26 @@ import React from 'react';
 import { Button, Form, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
-import { Leave, withPay } from '../services/leaveService';
+import { Leave, leaveService, withPay } from '../services/leaveService';
+import { isHalfDay } from '../utils/attendanceYear';
 import { formatDate, readable } from '../utils/format';
+import { Attachments } from './Attachments';
 import { Empty } from './Page';
 import { StatusBadge } from './StatusBadge';
 
 export const leaveDays = (l: { startDate: string; endDate: string }) =>
   l.startDate === l.endDate ? formatDate(l.startDate) : `${formatDate(l.startDate)} - ${formatDate(l.endDate)}`;
+
+/** Below the days of a leave: which half of the day it is. */
+export const HalfDay: React.FC<{ leave: Leave }> = ({ leave }) => {
+  const { t } = useLang();
+  return isHalfDay(leave) ? <div className="small text-muted">{t(leave.dayPart === 'MORNING' ? 'Morning' : 'Afternoon')}</div> : null;
+};
+
+/** The letter or doctor's note sent with a leave. */
+export const LeaveFile: React.FC<{ leave: Leave }> = ({ leave }) => (
+  <Attachments files={leave.attachment ? [leave.attachment] : []} load={() => leaveService.file(leave.id)} />
+);
 
 /** Can still be withdrawn: not decided yet, or approved and not started. */
 const isOpen = (l: Leave, today: string) =>
@@ -40,10 +53,11 @@ export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCance
         {leaves.map((l) => (
           <tr key={l.id}>
             {showName && <td>{l.studentName || l.teacherName}</td>}
-            <td className="text-nowrap">{leaveDays(l)}</td>
+            <td className="text-nowrap">{leaveDays(l)}<HalfDay leave={l} /></td>
             <td>{t(readable(l.leaveType))}</td>
             <td>
               {l.reason}
+              <LeaveFile leave={l} />
               {lastComment(l) && <div className="small text-muted"><i className="bi bi-chat-left-text me-1"></i>{lastComment(l)}</div>}
             </td>
             <td><StatusBadge status={l.status} /></td>

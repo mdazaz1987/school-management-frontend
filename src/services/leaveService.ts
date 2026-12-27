@@ -1,13 +1,19 @@
+import { smallerPhoto } from '../utils/photo';
 import apiService from './api';
+import { uploadFile } from './uploads';
 
 export type LeaveType = 'SICK' | 'PERSONAL' | 'FAMILY' | 'OTHER';
 export type TeacherLeaveType = 'PRIVILEGE' | 'SICK' | 'OTHER';
+
+export type DayPart = 'FULL' | 'MORNING' | 'AFTERNOON';
 
 export interface LeaveRequest {
   startDate: string;
   endDate: string;
   reason: string;
   leaveType: string;
+  /** Only leave of students can be half a day. Missing is the full day. */
+  dayPart?: DayPart | null;
 }
 
 export interface Leave extends LeaveRequest {
@@ -19,6 +25,8 @@ export interface Leave extends LeaveRequest {
   teacherName?: string;
   status: string;
   createdAt?: string;
+  /** Name of the letter or doctor's note sent with it. */
+  attachment?: string | null;
   parentComments?: string;
   teacherComments?: string;
   principalComments?: string;
@@ -50,6 +58,19 @@ export interface LeaveBalances {
   unpaid: number;
 }
 
+async function applyWith(url: string, { startDate, endDate, reason, leaveType, dayPart, studentId }: LeaveRequest & { studentId?: string }, file?: File): Promise<Leave> {
+  const data = { studentId, startDate, endDate, reason, leaveType, dayPart: dayPart || 'FULL' };
+  if (!file) return apiService.post<Leave>(url, data);
+  return uploadFile<Leave>(url, file.type.startsWith('image/') ? await smallerPhoto(file) : file, data);
+}
+
+/** What a family does with the leave of a student: the student, or a parent for one child. */
+export interface FamilyLeave {
+  apply: (data: LeaveRequest, file?: File) => Promise<Leave>;
+  mine: () => Promise<Leave[]>;
+  cancel: (id: string) => Promise<void>;
+}
+
 /** Someone who decides on requests: what waits for them, yes and no. */
 const approver = (path: string) => ({
   pending: () => apiService.get<Leave[]>(`${path}/pending`),
@@ -59,16 +80,19 @@ const approver = (path: string) => ({
 
 export const leaveService = {
   student: {
-    apply: (data: LeaveRequest) => apiService.post<Leave>('/student/leave/apply', data),
+    apply: (data: LeaveRequest, file?: File) => applyWith('/student/leave/apply', data, file),
     mine: () => apiService.get<Leave[]>('/student/leave/my-applications'),
     cancel: (id: string) => apiService.delete<void>(`/student/leave/${id}`),
-  },
-  parent: {
-    apply: (data: LeaveRequest & { studentId: string }) => apiService.post<Leave>('/parent/leave/apply', data),
-    history: (childId: string) => apiService.get<Leave[]>(`/parent/children/${childId}/leave-history`),
-    cancel: (id: string) => apiService.delete<void>(`/parent/leave/${id}`),
-    ...approver('/parent/leave'),
-  },
+  } as FamilyLeave,
+  /** For one child of the parent. */
+  ofChild: (studentId: string): FamilyLeave => ({
+    apply: (data, file) => applyWith('/parent/leave/apply', { ...data, studentId }, file),
+    mine: () => apiService.get<Leave[]>(`/parent/children/${studentId}/leave-history`),
+    cancel: (id) => apiService.delete<void>(`/parent/leave/${id}`),
+  }),
+  /** Leave the children asked for, decided by a parent first. */
+  parent: approver('/parent/leave'),
+  file: (id: string) => apiService.blob(`/leave/${id}/file`),
   teacher: {
     apply: (data: LeaveRequest) => apiService.post<Leave>('/teacher/leave/apply', data),
     mine: () => apiService.get<Leave[]>('/teacher/leave/my-applications'),

@@ -3,8 +3,8 @@ import { Button, Card, Col, ListGroup, Row, Table } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
-import { LeaveDialog } from '../components/LeaveDialog';
 import { LeaveTable } from '../components/LeaveTable';
+import { StudentLeaveDialog } from '../components/StudentLeaveDialog';
 import { MessagesCard } from '../components/MessagesCard';
 import { Empty, Page, StatCard } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
@@ -191,7 +191,7 @@ export const StudentDashboard: React.FC = () => {
           )}
         </>
       )}
-      <LeaveDialog
+      <StudentLeaveDialog
         show={applying}
         onHide={() => setApplying(false)}
         onApply={leaveService.student.apply}

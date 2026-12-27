@@ -5,12 +5,6 @@ import { useSchool } from '../contexts/SchoolContext';
 import { errorText } from '../services/api';
 import { LeaveRequest } from '../services/leaveService';
 
-const STUDENT_TYPES = [
-  { value: 'SICK', label: 'Sick Leave' },
-  { value: 'PERSONAL', label: 'Personal' },
-  { value: 'FAMILY', label: 'Family Emergency' },
-  { value: 'OTHER', label: 'Other' },
-];
 export const TEACHER_LEAVE_TYPES = [
   { value: 'PRIVILEGE', label: 'Privilege Leave' },
   { value: 'SICK', label: 'Sick Leave' },
@@ -22,14 +16,14 @@ interface LeaveDialogProps {
   onHide: () => void;
   onApply: (request: LeaveRequest) => Promise<unknown>;
   onDone: () => void;
-  types?: { value: string; label: string }[];
+  types: { value: string; label: string }[];
   /** Who decides about it. */
   note?: string;
   children?: React.ReactNode;
 }
 
-/** Applies for leave: for a student, for a child and for a teacher. */
-export const LeaveDialog: React.FC<LeaveDialogProps> = ({ show, onHide, onApply, onDone, types = STUDENT_TYPES, note, children }) => {
+/** Applies for leave of a teacher. Students and parents have StudentLeaveDialog. */
+export const LeaveDialog: React.FC<LeaveDialogProps> = ({ show, onHide, onApply, onDone, types, note, children }) => {
   const { t } = useLang();
   const { today } = useSchool();
   const [form, setForm] = useState<LeaveRequest>({ startDate: today, endDate: today, reason: '', leaveType: 'SICK' });

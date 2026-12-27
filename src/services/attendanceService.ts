@@ -11,6 +11,7 @@ export interface AttendanceSummary {
   /** Null while nothing has been marked. */
   attendancePercentage?: number | null;
   minAttendancePercentage?: number;
+  records: Attendance[];
   /** Oldest first. Missing from servers before this was added. */
   months?: AttendanceMonth[];
 }
