@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Attachments } from '../components/Attachments';
 import { AttendanceView } from '../components/AttendanceView';
 import { Avatar } from '../components/Avatar';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { ExamResultsTable } from '../components/ExamResultsTable';
 import { FeeOverview } from '../components/FeeOverview';
@@ -24,6 +25,8 @@ import { missingNumbers } from '../utils/admissionPapers';
 import { isOn } from '../utils/features';
 import { formatDate, fullName, readable } from '../utils/format';
 
+type ParentType = 'father' | 'mother' | 'guardian';
+
 export const StudentDetail: React.FC = () => {
   const { id = '' } = useParams();
   const { hasRole } = useAuth();
@@ -32,6 +35,7 @@ export const StudentDetail: React.FC = () => {
   const navigate = useNavigate();
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [message, setMessage] = useState('');
+  const [linking, setLinking] = useState<{ type: ParentType; name: string }>();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const admits = office || hasRole('RECEPTIONIST');
   const staff = office || hasRole('TEACHER');
@@ -59,11 +63,17 @@ export const StudentDetail: React.FC = () => {
     }
   };
 
-  const parentLogin = (type: string) => act(async () => {
+  /** Asks first when the login exists: with a wrong number the student would go to a stranger. */
+  const parentLogin = (type: ParentType) => act(async () => {
+    const found = await studentService.findParentLogin(p?.[`${type}Email`], p?.[`${type}Phone`]);
+    if (found.exists) setLinking({ type, name: found.name || '-' });
+    else await addParentLogin(type);
+  });
+  const addParentLogin = async (type: ParentType) => {
     const result = await studentService.addParentAccount(id, type);
     if (result.credentialsCreated.length) setCredentials(result.credentialsCreated);
     else setMessage(t('This parent already had a login. The student has been added to it.'));
-  });
+  };
 
   const document = (type: string, name?: string) =>
     name ? <Attachments files={[name]} load={(n) => apiService.blob(`/students/${id}/documents/${type}/${encodeURIComponent(n)}`)} /> : null;
@@ -81,9 +91,9 @@ export const StudentDetail: React.FC = () => {
               <Dropdown>
                 <Dropdown.Toggle variant="outline-primary">{t('Login for a parent')}</Dropdown.Toggle>
                 <Dropdown.Menu>
-                  <Dropdown.Item disabled={!p?.fatherEmail} onClick={() => parentLogin('father')}>{t('Father')}</Dropdown.Item>
-                  <Dropdown.Item disabled={!p?.motherEmail} onClick={() => parentLogin('mother')}>{t('Mother')}</Dropdown.Item>
-                  <Dropdown.Item disabled={!p?.guardianEmail} onClick={() => parentLogin('guardian')}>{t('Guardian')}</Dropdown.Item>
+                  <Dropdown.Item disabled={!p?.fatherEmail && !p?.fatherPhone} onClick={() => parentLogin('father')}>{t('Father')}</Dropdown.Item>
+                  <Dropdown.Item disabled={!p?.motherEmail && !p?.motherPhone} onClick={() => parentLogin('mother')}>{t('Mother')}</Dropdown.Item>
+                  <Dropdown.Item disabled={!p?.guardianEmail && !p?.guardianPhone} onClick={() => parentLogin('guardian')}>{t('Guardian')}</Dropdown.Item>
                 </Dropdown.Menu>
               </Dropdown>
               {office && <Button variant={s.isActive ? 'outline-danger' : 'outline-success'} onClick={() => act(() => studentService.updateStatus(id, !s.isActive))}>{t(s.isActive ? 'Deactivate' : 'Activate')}</Button>}
@@ -162,6 +172,16 @@ export const StudentDetail: React.FC = () => {
           {(office || hasRole('PRINCIPAL')) && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}
         </Tabs>
       )}
+      <ConfirmDialog
+        show={!!linking}
+        variant="primary"
+        title={t('Add the student to the login of {name}?', { name: linking?.name || '' })}
+        confirm={t('Add')}
+        onHide={() => setLinking(undefined)}
+        onConfirm={() => { const { type } = linking!; setLinking(undefined); act(() => addParentLogin(type)); }}
+      >
+        {t('This mobile number or email already has a login. Whoever uses it will see this student. If that is someone else, correct the number first.')}
+      </ConfirmDialog>
       <CredentialsModal show={credentials.length > 0} credentials={credentials} onHide={() => setCredentials([])} />
     </Page>
   );

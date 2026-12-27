@@ -7,9 +7,11 @@ import { loginUrl } from './LoginLink';
 import { readable } from '../utils/format';
 
 export interface Credential {
-  /** Empty for a student who signs in with the admission number only. */
+  /** Empty for a student who signs in with the admission number only, and a parent with a mobile number only. */
   email?: string | null;
   admissionNumber?: string | null;
+  /** Of a parent. */
+  mobile?: string | null;
   password?: string;
   role: string;
   name: string;
@@ -17,7 +19,7 @@ export interface Credential {
 }
 
 /** What the person can type at the sign-in. */
-const loginNames = (c: Credential) => [c.admissionNumber, c.email].filter(Boolean) as string[];
+const loginNames = (c: Credential) => [c.admissionNumber, c.mobile, c.email].filter(Boolean) as string[];
 
 /** Shows new logins once: the passwords cannot be read again later. */
 export const CredentialsModal: React.FC<{ show: boolean; onHide: () => void; credentials: Credential[] }> = ({ show, onHide, credentials }) => {
