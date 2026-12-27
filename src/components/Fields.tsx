@@ -17,6 +17,7 @@ interface FieldOptions {
   maxLength?: number;
   pattern?: string;
   list?: string;
+  autoComplete?: string;
   onBlur?: () => void;
 }
 

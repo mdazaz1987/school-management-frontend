@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { alertsByEnglishText } from '../i18n/alertsByEnglishText';
 import { byEnglishText } from '../i18n/byEnglishText';
 
 type Dict = Record<string, string>;
@@ -1079,7 +1080,7 @@ const ur: Dict = {
   'student.quizzes.top': 'سرفہرست {top}%',
 };
 
-for (const [text, [hindi, urdu]] of Object.entries(byEnglishText)) {
+for (const [text, [hindi, urdu]] of Object.entries({ ...byEnglishText, ...alertsByEnglishText })) {
   hi[text] = hindi;
   ur[text] = urdu;
 }
