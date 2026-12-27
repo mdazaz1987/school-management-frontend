@@ -621,6 +621,10 @@ export interface FeePayment {
   cancelledOn?: string | null;
   cancelReason?: string | null;
   cancelledByName?: string | null;
+  /** Set while the school admin is asked to cancel it. */
+  cancelAskedOn?: string | null;
+  cancelAskReason?: string | null;
+  cancelAskedByName?: string | null;
 }
 
 export interface Fee {

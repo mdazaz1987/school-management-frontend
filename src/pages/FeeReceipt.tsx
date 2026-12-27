@@ -2,28 +2,22 @@ import React, { useState } from 'react';
 import { Alert, Button, Form, Modal } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Page } from '../components/Page';
+import { ReasonDialog } from '../components/ReasonDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText, resolveUrl } from '../services/api';
 import { feeService } from '../services/feeService';
-import { Fee, FeePayer, FeePayment } from '../types';
+import { FeePayer } from '../types';
 import { amountInWords } from '../utils/amountInWords';
+import { paymentsOf, ReceiptLine, receiptLines, sumOf } from '../utils/feeAccounts';
 import { formatDate, monthOfDay, fullName, readable } from '../utils/format';
 
-/** Every payment has a receipt of its own. Fees paid in older versions have no list of payments: they were paid in one go. */
-function paymentsOf(fee: Fee): FeePayment[] {
-  if (fee.payments?.length) return fee.payments;
-  if (!fee.paidAmount) return [];
-  return [{ amount: fee.paidAmount, method: fee.paymentMethod, receiptNumber: fee.receiptNumber, date: fee.paidDate || '' }];
-}
+type Translate = ReturnType<typeof useLang>['t'];
 
-const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSoFar: number }> = ({ fee, payer, payment, paidSoFar }) => {
-  const { t } = useLang();
-  const { school, rules, money } = useSchool();
-  const a = school?.address;
-  const { student } = payer;
+/** What was paid for one fee, as it stands on the receipt. */
+function rowsOf({ fee, payment, paidSoFar }: ReceiptLine, t: Translate): [string, number][] {
   const name = [fee.feeDescription || t(readable(fee.feeType)), fee.term && `(${fee.term})`].filter(Boolean).join(' ');
   // The months this payment was for: money fills them in their order
   let before = -(paidSoFar - payment.amount);
@@ -32,18 +26,31 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
     before += p.amount;
     return before > 0.004 && from < payment.amount - 0.004;
   }).map((p) => monthOfDay(p.dueDate)) : [];
-  const fine = payment.fine || 0;
-  const received = payment.amount + fine;
-  const whole = payment.amount === fee.netAmount;
-  const rows: [string, number][] = whole
+  return payment.amount === fee.netAmount
     ? [
       ...(fee.feeItems?.length ? fee.feeItems.map((i): [string, number] => [i.itemName, i.itemAmount]) : [[name, fee.amount] as [string, number]]),
       ...(fee.discountAmount ? [[t('Discount'), -fee.discountAmount] as [string, number]] : []),
     ]
     : payment.amount <= 0 ? [] : [[`${name} - ${months.length ? Array.from(new Set([months[0], months[months.length - 1]])).join(' – ') : t('part payment')}`, payment.amount]];
-  if (fine > 0) rows.push([payment.amount > 0 ? t('Late fine') : `${name} - ${t('Late fine')}`, fine]);
+}
+
+const Receipt: React.FC<{ lines: ReceiptLine[]; payer: FeePayer }> = ({ lines, payer }) => {
+  const { t } = useLang();
+  const { school, rules, money } = useSchool();
+  const a = school?.address;
+  const { student } = payer;
+  const { fee, payment } = lines[0];
+  const amount = sumOf(lines, (l) => l.payment.amount);
+  const received = sumOf(lines, (l) => l.payment.amount + (l.payment.fine || 0));
+  const whole = lines.every((l) => l.payment.amount === l.fee.netAmount);
+  const net = sumOf(lines, (l) => l.fee.netAmount);
+  const paidSoFar = sumOf(lines, (l) => l.paidSoFar);
+  const rows = lines.flatMap((l) => rowsOf(l, t));
+  const fine = sumOf(lines, (l) => l.payment.fine || 0);
+  // A fine that came alone names its fee
+  if (fine > 0) rows.push([rows.length ? t('Late fine') : `${lines.map((l) => l.fee.feeDescription || t(readable(l.fee.feeType))).join(', ')} - ${t('Late fine')}`, fine]);
   // The amounts include the tax; it is only shown separately
-  const tax = rules?.gstin && rules.gstRate ? payment.amount - payment.amount / (1 + rules.gstRate) : 0;
+  const tax = rules?.gstin && rules.gstRate ? amount - amount / (1 + rules.gstRate) : 0;
   const details: [string, string | undefined][] = [
     ['Transaction ID', payment.transactionId], ['Transaction date', formatDate(payment.date)],
     ['Name of the student', fullName(student)], ['Receipt number', payment.receiptNumber],
@@ -78,7 +85,7 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
       <p>
         {payment.method && <>{t('Received by {method}', { method: t(readable(payment.method)) })}<br /></>}
         {[payment.transactionId && `${t('Reference')}: ${payment.transactionId}`, payment.date && `${t('Date')}: ${formatDate(payment.date)}`].filter(Boolean).join(', ')}
-        {!whole && !payment.cancelledOn && <><br />{t('Fee')}: {money(fee.netAmount)}, {t('Paid so far')}: {money(paidSoFar)}, {t('Balance')}: {money(Math.max(0, fee.netAmount - paidSoFar))}</>}
+        {!whole && !payment.cancelledOn && <><br />{t('Fee')}: {money(net)}, {t('Paid so far')}: {money(paidSoFar)}, {t('Balance')}: {money(Math.max(0, net - paidSoFar))}</>}
       </p>
       <div className="receipt-sign">{t('Cashier / Manager')}</div>
       {rules?.receiptNote && <footer>{t('Note')}: {rules.receiptNote}</footer>}
@@ -93,6 +100,8 @@ export const FeeReceipt: React.FC = () => {
   const navigate = useNavigate();
   const { hasRole } = useAuth();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
+  const [asking, setAsking] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -100,15 +109,29 @@ export const FeeReceipt: React.FC = () => {
   const [chosen, setChosen] = useState<number | null>(null);
   const { data, loading, error, reload } = useLoad(async () => {
     const [fee, payer] = await Promise.all([feeService.getById(id), feeService.payer(id)]);
-    return { fee, payer };
+    // One sum may have been for several fees
+    return { fee, payer, all: await feeService.listByStudent(fee.studentId) };
   }, [id]);
   const payments = data ? paymentsOf(data.fee) : [];
   // The last one that counts
   const lastValid = payments.map((p) => !p.cancelledOn).lastIndexOf(true);
   const shown = chosen ?? (lastValid < 0 ? payments.length - 1 : lastValid);
   const payment = payments[shown];
-  // Counted back from the total, which may hold more than the list of payments
-  const later = payments.slice(shown + 1).filter((p) => !p.cancelledOn).reduce((sum, p) => sum + p.amount, 0);
+  const lines = data && payment ? receiptLines(data.fee, shown, data.all) : [];
+  const received = sumOf(lines, (l) => l.payment.amount + (l.payment.fine || 0));
+
+  /** The accountant asks, the school admin decides. */
+  const settle = async (work: Promise<unknown>) => {
+    setAsking(false);
+    setSaveError('');
+    try {
+      await work;
+      setChosen(shown);
+      reload();
+    } catch (err) {
+      setSaveError(errorText(err));
+    }
+  };
 
   const cancel = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,21 +161,31 @@ export const FeeReceipt: React.FC = () => {
             </Form.Select>
           )}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>
-          {office && payment && !payment.cancelledOn && <Button variant="outline-danger" onClick={() => setCancelling(true)}>{t('Cancel this payment')}</Button>}
+          {office && payment && !payment.cancelledOn && <Button variant="outline-danger" onClick={() => { setReason(payment.cancelAskReason || ''); setCancelling(true); }}>{t('Cancel this payment')}</Button>}
+          {!office && hasRole('ACCOUNTANT') && payment && !payment.cancelledOn && !payment.cancelAskedOn && <Button variant="outline-danger" onClick={() => setAsking(true)}>{t('Ask to cancel')}</Button>}
           <Button disabled={!payment} onClick={() => window.print()}><i className="bi bi-printer me-2"></i>{t('Print')}</Button>
         </>
       }
-      error={error}
+      error={error || saveError}
       loading={loading}
     >
       {data && !payment && <Alert variant="info">{t('Nothing has been paid for this fee yet.')}</Alert>}
-      {data && payment && <Receipt fee={data.fee} payer={data.payer} payment={payment} paidSoFar={(data.fee.paidAmount || 0) - later} />}
+      {payment?.cancelAskedOn && !payment.cancelledOn && (office || hasRole('ACCOUNTANT')) && (
+        <Alert variant="warning" className="d-flex flex-wrap justify-content-between align-items-center gap-2 d-print-none">
+          <span>{t('{name} asks to cancel this payment: {reason}', { name: payment.cancelAskedByName || '', reason: payment.cancelAskReason || '' })}{!office && <div>{t('The school admin decides.')}</div>}</span>
+          {office && <Button size="sm" variant="outline-secondary" onClick={() => settle(feeService.keepPayment(id, payment.receiptNumber))}>{t('Leave the payment as it is')}</Button>}
+        </Alert>
+      )}
+      {data && lines.length > 0 && <Receipt lines={lines} payer={data.payer} />}
+      <ReasonDialog show={asking} title={t('Ask the school admin to cancel this payment?')} confirm={t('Ask to cancel')} onHide={() => setAsking(false)} onConfirm={(why) => settle(feeService.askToCancel(id, { receiptNumber: payment.receiptNumber, reason: why }))}>
+        <p>{[money(received), payment?.receiptNumber].filter(Boolean).join(' • ')}. {t('For example because the amount is wrong, or the bank did not pay the cheque. Nothing changes until the admin agrees.')}</p>
+      </ReasonDialog>
       <Modal show={cancelling} onHide={() => setCancelling(false)} centered>
         <Form onSubmit={cancel}>
           <Modal.Header closeButton><Modal.Title>{t('Cancel this payment?')}</Modal.Title></Modal.Header>
           <Modal.Body>
             {cancelError && <Alert variant="danger">{cancelError}</Alert>}
-            <p>{[money((payment?.amount || 0) + (payment?.fine || 0)), payment?.receiptNumber].filter(Boolean).join(' • ')}. {t('For a payment entered by mistake. The amount is open again, the receipt is marked as cancelled, and the parents get a message.')}</p>
+            <p>{[money(received), payment?.receiptNumber].filter(Boolean).join(' • ')}. {t('For a payment entered by mistake, or a cheque the bank did not pay. The amount is open again, the receipt is marked as cancelled, and the parents get a message.')}</p>
             <Form.Group controlId="cancelReason">
               <Form.Label>{t('Reason')}</Form.Label>
               <Form.Control required maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />

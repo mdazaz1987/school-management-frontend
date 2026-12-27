@@ -38,6 +38,8 @@ import { ExamForm } from './pages/ExamForm';
 import { ExamMarks } from './pages/ExamMarks';
 import { FeeCollection } from './pages/FeeCollection';
 import { FeeDefaulters } from './pages/FeeDefaulters';
+import { FeeSummary } from './pages/FeeSummary';
+import { StudentAccount } from './pages/StudentAccount';
 import { FeeList } from './pages/FeeList';
 import { FeeForm } from './pages/FeeForm';
 import { FeeReceipt } from './pages/FeeReceipt';
@@ -201,6 +203,9 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/fees', page: <FeeList />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
   { path: '/fees/collection', page: <FeeCollection />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
   { path: '/fees/defaulters', page: <FeeDefaulters />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
+  { path: '/fees/student', page: <StudentAccount />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
+  { path: '/fees/student/:id', page: <StudentAccount />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
+  { path: '/fees/summary', page: <FeeSummary />, roles: [...SCHOOL_VIEW, 'ACCOUNTANT'] },
   { path: '/fees/new', page: <FeeForm />, roles: [...ADMIN, 'ACCOUNTANT'] },
   { path: '/fees/:id/edit', page: <FeeForm />, roles: ADMIN },
   { path: '/hostels', page: <Hostels />, roles: SCHOOL_VIEW },
