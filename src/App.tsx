@@ -26,6 +26,7 @@ import { UserAccounts } from './pages/UserAccounts';
 import { CustomFieldsManagement } from './pages/CustomFieldsManagement';
 import { StudentList } from './pages/StudentList';
 import { StudentForm } from './pages/StudentForm';
+import { ImportPeople } from './pages/ImportPeople';
 import { StudentDetail } from './pages/StudentDetail';
 import { ClassList } from './pages/ClassList';
 import { ClassForm } from './pages/ClassForm';
@@ -181,10 +182,12 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   // School office
   { path: '/students', page: <StudentList />, roles: [...SCHOOL_VIEW, 'RECEPTIONIST'] },
   { path: '/students/new', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
+  { path: '/students/import', page: <ImportPeople key="students" kind="students" />, roles: ADMIN },
   { path: '/students/:id/edit', page: <StudentForm />, roles: [...ADMIN, 'RECEPTIONIST'] },
   { path: '/students/:id', page: <StudentDetail />, roles: [...STAFF, 'RECEPTIONIST'] },
   { path: '/teachers', page: <TeacherList />, roles: [...SCHOOL_VIEW, 'HR'] },
   { path: '/teachers/new', page: <TeacherForm />, roles: ADMIN },
+  { path: '/teachers/import', page: <ImportPeople key="teachers" kind="teachers" />, roles: ADMIN },
   { path: '/teachers/:id/edit', page: <TeacherForm />, roles: ADMIN },
   { path: '/teachers/:id', page: <TeacherDetail />, roles: [...SCHOOL_VIEW, 'HR'] },
   { path: '/classes', page: <ClassList />, roles: SCHOOL_VIEW },

@@ -1,5 +1,8 @@
+import { importTexts } from './importTexts';
+
 /** Texts written as t('English text') in the pages: the English text, then Hindi and Urdu. */
 export const byEnglishText: Record<string, [string, string]> = {
+  ...importTexts,
   '0 shows no tax on the receipt.': ['0 रखने पर रसीद पर कर नहीं दिखता।', '0 رکھنے پر رسید پر ٹیکس نظر نہیں آتا۔'],
   '12 digits': ['12 अंक', '12 ہندسے'],
   '12 letters or digits': ['12 अक्षर या अंक', '12 حروف یا ہندسے'],
