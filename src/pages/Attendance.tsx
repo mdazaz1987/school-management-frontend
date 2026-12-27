@@ -46,7 +46,7 @@ export const AttendancePage: React.FC = () => {
       {view === 'student' && (
         <>
           <Card className="border-0 shadow-sm mb-3"><Card.Body><StudentPicker value={student} onChange={setStudent} /></Card.Body></Card>
-          {student && <AttendanceView key={student.id} studentId={student.id} readOnly />}
+          {student && <AttendanceView key={student.id} studentId={student.id} />}
         </>
       )}
     </Page>

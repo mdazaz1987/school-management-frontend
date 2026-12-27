@@ -694,3 +694,150 @@ code {
     break-inside: avoid;
   }
 }
+
+/* Attendance of one student: bars by month */
+.month-chart {
+  padding-inline-start: 40px;
+  padding-top: 18px;
+}
+
+.month-plot {
+  position: relative;
+  height: 220px;
+}
+
+.month-line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.month-line span {
+  position: absolute;
+  inset-inline-end: calc(100% + 6px);
+  top: -0.7em;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.month-min {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed var(--bs-secondary-color);
+  pointer-events: none;
+}
+
+.month-bars,
+.month-names {
+  display: flex;
+}
+
+.month-bars {
+  position: absolute;
+  inset: 0;
+}
+
+.month-slot {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.month-slot:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+.month-bar {
+  position: relative;
+  width: 60%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+  background: var(--school-color, #0d6efd);
+}
+
+.month-bar.month-low {
+  background: var(--bs-danger);
+}
+
+.month-bar span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  color: var(--bs-body-color);
+}
+
+.month-names span {
+  flex: 1;
+  padding-top: 4px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Attendance of one student: every day of the year */
+.year-calendar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 575px) {
+  .year-calendar {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px 14px;
+  }
+}
+
+.year-month {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+}
+
+.year-month:hover strong {
+  text-decoration: underline;
+}
+
+.year-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.day-cell {
+  padding: 3px 0;
+  border-radius: 4px;
+}
+
+.day-key {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+
+.day-today {
+  outline: 2px solid var(--bs-body-color);
+}
+
+.day-NONE { color: var(--bs-secondary-color); }
+.day-PRESENT { background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); }
+[data-bs-theme="dark"] .day-PRESENT { background: var(--bs-success-border-subtle); color: var(--bs-body-color); }
+.day-ABSENT { background: var(--bs-danger); color: #fff; font-weight: 700; }
+.day-LATE { background: var(--bs-warning); color: #212529; }
+.day-EXCUSED { background: #0b5ed7; color: #fff; }
+.day-HALF_DAY { background: linear-gradient(135deg, var(--bs-success-bg-subtle) 50%, var(--bs-danger-border-subtle) 50%); color: var(--bs-body-color); }
+.day-HOLIDAY { background: var(--bs-secondary-bg); color: var(--bs-secondary-color); }
+.day-OFF { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); }
+.day-key.day-OFF { border: 1px solid var(--bs-border-color); }

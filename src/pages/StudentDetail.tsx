@@ -166,7 +166,7 @@ export const StudentDetail: React.FC = () => {
               )}
             </Row>
           </Tab>
-          {staff && <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} readOnly /></Tab>}
+          {staff && <Tab eventKey="attendance" title={t('nav.attendance')}><AttendanceView studentId={id} /></Tab>}
           {staff && <Tab eventKey="results" title={t('Results')}><Section title="Exam results"><ExamResultsTable results={data.results} /></Section></Tab>}
           {staff && isOn(rules, 'health') && <Tab eventKey="health" title={t('Health')}><HealthDetails studentId={id} /></Tab>}
           {(office || hasRole('PRINCIPAL')) && <Tab eventKey="fees" title={t('nav.fees')}><FeeOverview studentId={id} /></Tab>}

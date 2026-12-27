@@ -61,7 +61,6 @@ import { ParentAttendance } from './pages/ParentAttendance';
 import { ParentTimetable } from './pages/ParentTimetable';
 import { ParentPerformance } from './pages/ParentPerformance';
 import { ParentFees } from './pages/ParentFees';
-import { ParentLeave } from './pages/ParentLeave';
 import { TeacherMyClasses } from './pages/TeacherMyClasses';
 import { TeacherAssignments } from './pages/TeacherAssignments';
 import { TeacherStudyMaterials } from './pages/TeacherStudyMaterials';
@@ -273,7 +272,7 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/parent/meetings', page: <ParentMeetings />, roles: PARENT },
   { path: '/parent/requests', page: <ParentRequests />, roles: PARENT },
   { path: '/parent/health', page: <ParentHealth />, roles: PARENT },
-  { path: '/parent/leave', page: <ParentLeave />, roles: PARENT },
+  { path: '/parent/leave', page: <ParentAttendance key="leave" tab="leave" />, roles: PARENT },
 ];
 
 function App() {
