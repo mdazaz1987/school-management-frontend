@@ -91,7 +91,7 @@ export const ClassForm: React.FC = () => {
               {input('durationMonths', 'Duration in months', { md: 4, type: 'number', min: 1 })}
               {input('description', 'Description', { md: 12, rows: 2 })}
               <Col md={12}>
-                <CheckList id="subject" label="Subjects" options={data.subjects.map((s) => ({ value: s.id, label: s.name }))} selected={form.subjects} onChange={(subjects) => setForm((f) => ({ ...f, subjects }))} />
+                <CheckList id="subject" label="Subjects" options={data.subjects.map((s) => ({ value: s.id, label: s.name }))} selected={form.subjects} onChange={(subjects) => setForm((f) => ({ ...f, subjects, subjectsChosen: true }))} />
               </Col>
             </Row>
             {form.className && form.section && <p className="mb-0">{t('Shown everywhere as')} <strong>{classLabel({ className: form.className, section: form.section.trim() })}</strong></p>}
