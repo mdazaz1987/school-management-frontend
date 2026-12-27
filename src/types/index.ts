@@ -121,6 +121,8 @@ export interface SchoolRules {
   lessonMinutes: number;
   /** What a day without pay costs: a part of the working days of the month, or of all its days. */
   salaryDays: 'WORKING_DAYS' | 'CALENDAR_DAYS';
+  /** Missing from an older server. */
+  providentFund?: ProvidentFund;
   hostelEnabled: boolean;
   transportEnabled: boolean;
   /** The shortest distance first. */
@@ -144,6 +146,16 @@ export interface IdNumber {
 }
 
 /** What is added when a fee, or a part or month of it, is paid late. */
+export interface ProvidentFund {
+  enabled: boolean;
+  employeePercent: number;
+  employerPercent: number;
+  /** Wages count up to here each month; 0 for no limit. */
+  wageCeiling: number;
+  /** The first month, like "2026-12". */
+  startsOn?: string;
+}
+
 export interface LateFine {
   enabled: boolean;
   amount?: number | null;
@@ -489,6 +501,11 @@ export interface EmploymentInfo {
   accountHolder?: string;
   upiId?: string;
   payMethod?: string;
+  /** Pays into the provident fund. */
+  pfMember?: boolean;
+  uan?: string;
+  /** Basic pay and dearness allowance; empty when the whole salary counts. */
+  pfWages?: number;
   /** The file of the QR code; the server keeps it. */
   upiQr?: string;
 }

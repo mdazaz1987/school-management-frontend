@@ -34,6 +34,14 @@ export interface Payslip {
   leaveDeduction: number;
   notEmployedDeduction: number;
   items: PayslipItem[];
+  /** The provident fund; missing from payslips that were paid before there was one. */
+  pfMember?: boolean;
+  uan?: string;
+  pfWages?: number;
+  pfPercent?: number;
+  pfDeduction?: number;
+  /** Paid by the school on top of the salary. */
+  pfEmployer?: number;
   net: number;
   paid: boolean;
   paidOn?: string;
@@ -56,6 +64,9 @@ export interface Account {
 export interface Pay extends Account {
   salary?: number;
   panNumber?: string;
+  pfMember?: boolean;
+  uan?: string;
+  pfWages?: number;
   upiQr?: boolean;
 }
 

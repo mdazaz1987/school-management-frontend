@@ -6,6 +6,8 @@ import { CustomFieldInputs } from '../components/CustomFieldInputs';
 import { CheckList, Section, useFields } from '../components/Fields';
 import { Page } from '../components/Page';
 import { PayAccountFields } from '../components/PayAccount';
+import { ProvidentFundFields } from '../components/ProvidentFund';
+import { SelectOrWrite } from '../components/SelectOrWrite';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -19,6 +21,7 @@ import { subjectService } from '../services/subjectService';
 import { teacherService } from '../services/teacherService';
 import { Address, EmploymentInfo, QualificationInfo, Teacher } from '../types';
 import { isOn } from '../utils/features';
+import { COUNTRIES, DEGREES, DEPARTMENTS, EMPLOYMENT_TYPES, INDIAN_STATES, isIndia, MARITAL_STATUSES } from '../utils/choices';
 import { classLabel } from '../utils/format';
 import { BLOOD_GROUPS, GENDERS } from './StudentForm';
 
@@ -30,7 +33,9 @@ export const TeacherForm: React.FC = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { t } = useLang();
-  const { today, rules, reload } = useSchool();
+  const { school, today, rules, reload } = useSchool();
+  // A teacher most likely lives where the school is
+  const country = school?.address?.country?.trim() || (rules?.currency === 'INR' ? 'India' : '');
   const designations = rules?.designations || [];
   const navigate = useNavigate();
   const [form, setForm] = useState<Partial<Teacher> & { password?: string }>({ joiningDate: today });
@@ -71,6 +76,13 @@ export const TeacherForm: React.FC = () => {
     setCertificates((teacher.qualificationInfo?.certifications || []).join(', '));
     setSpecialities((teacher.qualificationInfo?.specializations || []).join(', '));
   }, [data]);
+
+  // The school may be loaded after the form is shown
+  useEffect(() => {
+    if (id || !country) return;
+    setAddress((x) => ({ country, ...x }));
+    if (isIndia(country)) setForm((x) => ({ nationality: 'Indian', ...x }));
+  }, [id, country]);
 
   /** A designation written by hand goes on the list of the school, so that it can be chosen for the next teacher. */
   const saveDesignation = async () => {
@@ -142,7 +154,7 @@ export const TeacherForm: React.FC = () => {
               {f.select('gender', 'Gender', GENDERS, { md: 4, empty: 'Choose' })}
               {f.select('bloodGroup', 'Blood group', BLOOD_GROUPS, { md: 4, empty: 'Not known' })}
               {f.input('nationality', 'Nationality', { md: 4 })}
-              {f.input('maritalStatus', 'Marital status', { md: 4 })}
+              {f.select('maritalStatus', 'Marital status', MARITAL_STATUSES, { md: 4, empty: 'Choose' })}
               {!id && f.input('password', 'Password', { md: 4, minLength: 8, hint: 'Leave empty to have one made up and shown to you.' })}
             </Row>
           </Section>
@@ -174,8 +186,8 @@ export const TeacherForm: React.FC = () => {
                   {otherDesignation && <Form.Text className="text-muted">{t('It is added to the list of the school.')}</Form.Text>}
                 </Form.Group>
               </Col>
-              {j.input('department', 'Department', { md: 4 })}
-              {j.input('employmentType', 'Employment type', { md: 4, placeholder: t('Full-time, part-time, contract') })}
+              <SelectOrWrite id="department" label="Department" options={DEPARTMENTS} value={job.department} onChange={(department) => setJob((x) => ({ ...x, department }))} />
+              {j.select('employmentType', 'Employment type', EMPLOYMENT_TYPES, { md: 4, empty: 'Choose' })}
               {j.input('salary', 'Monthly salary', { md: 4, type: 'number', min: 0, step: 0.01 })}
             </Row>
             <Row>
@@ -186,7 +198,7 @@ export const TeacherForm: React.FC = () => {
           </Section>
           <Section title="Qualification and experience">
             <Row>
-              {q.input('highestDegree', 'Highest degree', { md: 4 })}
+              <SelectOrWrite id="highestDegree" label="Highest degree" options={DEGREES} value={study.highestDegree} onChange={(highestDegree) => setStudy((x) => ({ ...x, highestDegree }))} />
               {q.input('university', 'University', { md: 4 })}
               {q.input('yearOfPassing', 'Year of passing', { md: 4, type: 'number', min: 1950, max: 2100 })}
               {q.input('percentage', 'Result (%)', { md: 4, type: 'number', min: 0, max: 100, step: 0.01 })}
@@ -199,11 +211,15 @@ export const TeacherForm: React.FC = () => {
           <Section title="Address">
             <Row>
               {a.input('street', 'Street', { md: 12 })}
-              {a.input('city', 'City', { md: 4 })}
-              {a.input('state', 'State', { md: 4 })}
-              {a.input('zipCode', 'Postal code', { md: 4 })}
+              <SelectOrWrite id="country" label="Country" md={6} options={COUNTRIES} value={address.country} onChange={(x) => setAddress((all) => ({ ...all, country: x }))} />
+              {isIndia(address.country) ? a.select('state', 'State', INDIAN_STATES, { empty: 'Choose' }) : a.input('state', 'State')}
+              {a.input('city', 'City')}
+              {a.input('zipCode', 'Postal code')}
             </Row>
           </Section>
+          {isOn(rules, 'payroll') && rules?.providentFund?.enabled && (
+            <Section title="Provident fund (PF)"><ProvidentFundFields job={job} onChange={(part) => setJob((x) => ({ ...x, ...part }))} /></Section>
+          )}
           <Section title="Bank details">
             <Row>
               {j.input('panNumber', 'Tax number of the person')}

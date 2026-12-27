@@ -19,6 +19,7 @@ import { schoolDay } from '../../utils/schoolDay';
 import { AdmissionSettings } from './AdmissionSettings';
 import { FeatureSettings } from './FeatureSettings';
 import { LateFineSettings } from './LateFineSettings';
+import { ProvidentFundSettings } from './ProvidentFundSettings';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
@@ -349,6 +350,7 @@ const Office: React.FC<PartProps> = (props) => {
   const { t } = useLang();
   const saver = useSaver();
   const own = props.school.configuration;
+  const [providentFund, setProvidentFund] = useState(props.rules.providentFund);
   const { form, change, input, select } = useConfig(props, {
     designationLines: (props.rules.designations || []).join('\n'),
     principalName: own?.principalName || '',
@@ -365,7 +367,7 @@ const Office: React.FC<PartProps> = (props) => {
     <Form onSubmit={(e) => {
       e.preventDefault();
       const { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, privilegePerYear, sickPerYear, salaryDays } = form;
-      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, salaryDays, designations: lines(form.designationLines), teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
+      saver.run(() => props.save({ configuration: { studentIdFormat, employeeIdFormat, receiptNumberFormat, principalName, salaryDays, providentFund, designations: lines(form.designationLines), teacherLeavePolicy: { privilegePerYear, sickPerYear } } }));
     }}>
       <Section title="Numbers" hint="{YYYY} is the year, {YY} its last two digits, {MM} the month, {SEQ} the next number and {SEQ:6} the same with six digits.">
         <Row>
@@ -402,6 +404,7 @@ const Office: React.FC<PartProps> = (props) => {
           <Row>{select('salaryDays', 'A day without pay costs', SALARY_DAYS, { hint: 'With all days of the month, weekends and holidays inside a leave are not paid either.' })}</Row>
         </Section>
       )}
+      {isOn(props.rules, 'payroll') && providentFund && <ProvidentFundSettings value={providentFund} onChange={setProvidentFund} />}
       <p><Link to="/admin/custom-fields">{t('Own fields')}</Link>: {t('Extra questions in the forms for students and teachers.')}</p>
       <SaveBar saver={saver} />
     </Form>
