@@ -631,3 +631,66 @@ code {
   box-shadow: 5px 5px 0 -1px var(--bs-body-bg), 5px 5px 0 0 var(--bs-border-color),
     10px 10px 0 -1px var(--bs-body-bg), 10px 10px 0 0 var(--bs-border-color);
 }
+
+/* The attendance register of a month: 31 narrow days next to each other */
+.attendance-register .paper {
+  max-width: none;
+}
+
+.register-scroll {
+  overflow-x: auto;
+}
+
+.register-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.register-table th,
+.register-table td {
+  border: 1px solid #adb5bd;
+  padding: 2px 3px;
+  min-width: 20px;
+}
+
+.register-table .name {
+  text-align: start;
+  min-width: 130px;
+}
+
+.register-table .closed {
+  background: #e9ecef;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.register-table .absent {
+  color: #b02a37;
+  font-weight: 700;
+}
+
+@media print {
+  .register-scroll {
+    overflow: visible;
+  }
+
+  .register-table {
+    font-size: 7.5pt;
+  }
+
+  .register-table th,
+  .register-table td {
+    padding: 1px 2px;
+    min-width: 0;
+  }
+
+  .register-table .name {
+    min-width: 34mm;
+  }
+
+  .register-table tr {
+    break-inside: avoid;
+  }
+}
