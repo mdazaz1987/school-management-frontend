@@ -43,6 +43,7 @@ const admin: SidebarEntry[] = [
     { path: '/subjects', label: 'nav.subjects', icon: 'bi-book' },
     { path: '/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
     { path: '/diary', label: 'Class diary', icon: 'bi-journal-text' },
+    { path: '/school-year', label: 'New school year', icon: 'bi-mortarboard' },
   ] },
   { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
   { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },

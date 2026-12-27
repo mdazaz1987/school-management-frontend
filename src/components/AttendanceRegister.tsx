@@ -5,7 +5,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { AttendanceRegisterMonth, attendanceRegisterService, RegisterDay } from '../services/attendanceRegisterService';
 import { Attendance, SchoolClass } from '../types';
-import { classLabel, formatMonth, formatPercent, parseDate, readable } from '../utils/format';
+import { classChoices, formatMonth, formatPercent, parseDate, readable } from '../utils/format';
 import { Empty, Loading } from './Page';
 import { Paper } from './Paper';
 
@@ -89,7 +89,7 @@ export const RegisterPaper: React.FC<{ register: AttendanceRegisterMonth }> = ({
 export const AttendanceRegister: React.FC<{ classes: SchoolClass[]; initialClassId?: string }> = ({ classes, initialClassId }) => {
   const { t } = useLang();
   const { today } = useSchool();
-  const [classId, setClassId] = useState(classes.find((c) => c.id === initialClassId)?.id || classes[0]?.id || '');
+  const [classId, setClassId] = useState(classes.find((c) => c.id === initialClassId)?.id || classChoices(classes)[0]?.value || '');
   const [month, setMonth] = useState(today.slice(0, 7));
   const { data, loading, error } = useLoad(() => attendanceRegisterService.month(classId, month), [classId, month]);
   const shown = !loading && !error ? data : null;
@@ -104,7 +104,7 @@ export const AttendanceRegister: React.FC<{ classes: SchoolClass[]; initialClass
               <Form.Group controlId="registerClass">
                 <Form.Label>{t('Class')}</Form.Label>
                 <Form.Select value={classId} onChange={(e) => setClassId(e.target.value)}>
-                  {classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+                  {classChoices(classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </Form.Select>
               </Form.Group>
             </Col>

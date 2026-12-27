@@ -11,7 +11,7 @@ import { errorText } from '../services/api';
 import { classService } from '../services/classService';
 import { timetableService } from '../services/timetableService';
 import { Timetable } from '../types';
-import { classLabel } from '../utils/format';
+import { classChoices, classLabel } from '../utils/format';
 
 export const TimetableList: React.FC = () => {
   const { user, hasRole } = useAuth();
@@ -51,7 +51,7 @@ export const TimetableList: React.FC = () => {
         <Col md={4}>
           <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => setClassId(e.target.value)}>
             <option value="">{t('All classes')}</option>
-            {data?.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+            {classChoices(data?.classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Form.Select>
         </Col>
       </Row>

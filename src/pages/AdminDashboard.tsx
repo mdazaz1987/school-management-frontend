@@ -5,6 +5,7 @@ import { BirthdayCard } from '../components/BirthdayCard';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page } from '../components/Page';
+import { SchoolYearReminder } from '../components/SchoolYearReminder';
 import { SchoolNumbers } from '../components/SchoolNumbers';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -37,6 +38,7 @@ export const AdminDashboard: React.FC = () => {
       loading={loading}
     >
       {hasRole('SUPER_ADMIN') && <BackupWarning onOpen={() => navigate('/settings?tab=backups')} />}
+      <SchoolYearReminder schoolId={user?.schoolId} />
       <SchoolNumbers><CalendarWidget limit={3} /></SchoolNumbers>
       <BirthdayCard schoolId={user?.schoolId} />
       <div className="mb-4"><LeaveApprovals title={t('Leave of students')} service={leaveService.adminStudents} hideWhenEmpty /></div>

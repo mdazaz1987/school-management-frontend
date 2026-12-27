@@ -649,7 +649,7 @@ export interface Fee {
 /** What fee work needs to know about a student, and all an accountant sees of them. */
 export type FeeStudent = Pick<Student, 'id' | 'firstName' | 'lastName' | 'admissionNumber' | 'rollNumber' | 'classId' | 'className'>;
 
-export type FeeClass = Pick<SchoolClass, 'id' | 'className' | 'section' | 'isActive' | 'fees' | 'feesType'> & { studentCount: number };
+export type FeeClass = Pick<SchoolClass, 'id' | 'className' | 'fullClassName' | 'section' | 'isActive' | 'fees' | 'feesType'> & { studentCount: number; academicYear?: string };
 
 /** Who a receipt is for. */
 export interface FeePayer {

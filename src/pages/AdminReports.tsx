@@ -9,7 +9,7 @@ import { errorText } from '../services/api';
 import { classService } from '../services/classService';
 import { Report, ReportParams, reportService } from '../services/reportService';
 import { teacherService } from '../services/teacherService';
-import { classLabel, formatPercent, fullName, readable } from '../utils/format';
+import { classChoices, formatPercent, fullName, readable } from '../utils/format';
 
 export const AdminReports: React.FC = () => {
   const { user } = useAuth();
@@ -91,7 +91,7 @@ export const AdminReports: React.FC = () => {
                     <Form.Label>{t('Class')}</Form.Label>
                     <Form.Select required value={params.classId || ''} onChange={(e) => set({ classId: e.target.value })}>
                       <option value="">{t('Choose a class')}</option>
-                      {data?.classes.map((c) => <option key={c.id} value={c.id}>{classLabel(c)}</option>)}
+                      {classChoices(data?.classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                     </Form.Select>
                   </Form.Group>
                 </Col>
