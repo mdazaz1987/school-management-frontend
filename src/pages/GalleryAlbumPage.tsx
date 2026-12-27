@@ -1,10 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Button, Col, Modal, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlbumForm } from '../components/AlbumForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
-import { PHOTO_TYPES, usePhotoUpload } from '../components/PhotoUpload';
+import { AddPhotosDialog, PhotoTextDialog } from '../components/PhotoUpload';
 import { SecureImage } from '../components/SecureImage';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -18,12 +18,10 @@ export const GalleryAlbumPage: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
   const navigate = useNavigate();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [dialog, setDialog] = useState<'' | 'edit' | 'share' | 'delete' | 'photo'>('');
+  const [dialog, setDialog] = useState<'' | 'edit' | 'share' | 'delete' | 'add' | 'photo' | 'text'>('');
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState('');
-  const upload = usePhotoUpload();
   const { data: album, loading, error, setError, reload } = useLoad(() => galleryService.get(id), [id, user?.schoolId]);
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const photos = album?.photos || [];
@@ -47,15 +45,10 @@ export const GalleryAlbumPage: React.FC = () => {
   /** The first change to an old event gives it a new address: go there. */
   const show = (newId: string) => (newId === id ? reload() : navigate(`/gallery/album/${newId}`, { replace: true }));
 
-  const addPhotos = async (files: File[]) => {
-    if (!files.length || !album) return;
-    await run(async () => {
-      let target = album.id;
-      if (target.startsWith('event-')) target = (await galleryService.update(target, { name, details: album.details, date: album.date })).id;
-      await upload.upload(target, files);
-      show(target);
-    });
-    if (fileInput.current) fileInput.current.value = '';
+  /** An old event becomes an album with an address of its own before photos are added. */
+  const targetAlbum = async () => {
+    if (!album || !id.startsWith('event-')) return id;
+    return (await galleryService.update(id, { name, details: album.details, date: album.date })).id;
   };
   const share = () => run(async () => {
     await galleryService.share(id);
@@ -83,16 +76,15 @@ export const GalleryAlbumPage: React.FC = () => {
           <Button variant="outline-secondary" onClick={() => navigate('/gallery')}>{t('Back')}</Button>
           {album?.editable && (
             <>
-              <input ref={fileInput} type="file" multiple hidden accept={PHOTO_TYPES} data-testid="add-photos" onChange={(e) => addPhotos(Array.from(e.target.files || []))} />
               <Button variant="outline-danger" title={t('Delete album')} aria-label={t('Delete album')} disabled={busy} onClick={() => setDialog('delete')}><i className="bi bi-trash"></i></Button>
               <Button variant="outline-primary" title={t('Edit album')} aria-label={t('Edit album')} disabled={busy} onClick={() => setDialog('edit')}><i className="bi bi-pencil"></i></Button>
-              <Button disabled={busy} onClick={() => fileInput.current?.click()}><i className="bi bi-upload me-2"></i>{upload.progress || t('Add photos')}</Button>
+              <Button disabled={busy} onClick={() => setDialog('add')}><i className="bi bi-upload me-2"></i>{t('Add photos')}</Button>
             </>
           )}
         </>
       }
-      error={error || upload.error}
-      onCloseError={() => { setError(''); upload.setError(''); }}
+      error={error}
+      onCloseError={() => setError('')}
       success={success}
       onCloseSuccess={() => setSuccess('')}
       loading={loading && !album}
@@ -118,29 +110,37 @@ export const GalleryAlbumPage: React.FC = () => {
           <Col key={photo.id} xs={6} md={4} lg={3}>
             <button type="button" className="btn p-0 border-0 w-100 text-start" onClick={() => setOpen(i)}>
               <SecureImage lazy src={photo.url} alt={photo.title || `${name} ${i + 1}`} className="w-100 rounded" style={{ height: 180, objectFit: 'cover' }} />
-              {photo.title && <span className="small">{photo.title}</span>}
+              {photo.title && <span className="small d-block text-truncate mt-1">{photo.title}</span>}
             </button>
           </Col>
         ))}
       </Row>
-      <Modal show={!!shown && dialog !== 'photo'} onHide={() => setOpen(null)} size="xl" centered onKeyDown={(e: React.KeyboardEvent) => {
+      <Modal show={!!shown && dialog !== 'photo' && dialog !== 'text'} onHide={() => setOpen(null)} size="xl" centered onKeyDown={(e: React.KeyboardEvent) => {
         if (e.key === 'ArrowRight') step(1);
         if (e.key === 'ArrowLeft') step(-1);
       }}>
         <Modal.Header closeButton><Modal.Title>{shown?.title || name}</Modal.Title></Modal.Header>
         <Modal.Body className="text-center">
           {shown && <SecureImage src={shown.url} alt={shown.title || name} style={{ maxWidth: '100%', maxHeight: '70vh' }} />}
+          {shown?.details && <p className="mt-3 mb-0 text-start" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{shown.details}</p>}
         </Modal.Body>
         <Modal.Footer className="justify-content-between">
           <Button variant="outline-secondary" disabled={photos.length < 2} onClick={() => step(-1)}>{t('Previous')}</Button>
           <span className="text-muted">
             {(open || 0) + 1} / {photos.length}
-            {album?.editable && <Button size="sm" variant="outline-danger" className="ms-3" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDialog('photo')}><i className="bi bi-trash"></i></Button>}
+            {album?.editable && (
+              <>
+                <Button size="sm" variant="outline-primary" className="ms-3" title={t('About this photo')} aria-label={t('About this photo')} onClick={() => setDialog('text')}><i className="bi bi-pencil"></i></Button>
+                <Button size="sm" variant="outline-danger" className="ms-2" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDialog('photo')}><i className="bi bi-trash"></i></Button>
+              </>
+            )}
           </span>
           <Button variant="outline-secondary" disabled={photos.length < 2} onClick={() => step(1)}>{t('Next')}</Button>
         </Modal.Footer>
       </Modal>
       {dialog === 'edit' && album && <AlbumForm album={album} onHide={() => setDialog('')} onSaved={(a) => { setDialog(''); show(a.id); }} />}
+      {dialog === 'add' && <AddPhotosDialog albumId={targetAlbum} onClose={(target) => { setDialog(''); if (target) show(target); }} />}
+      {dialog === 'text' && shown && <PhotoTextDialog photo={shown} onHide={() => setDialog('')} onSaved={() => { setDialog(''); reload(); }} />}
       <ConfirmDialog
         show={dialog === 'share'}
         title={t(office ? 'Share with the school?' : 'Send to the office?')}

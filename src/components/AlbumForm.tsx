@@ -5,14 +5,14 @@ import { errorText } from '../services/api';
 import { AlbumDetails, GalleryAlbum, galleryService } from '../services/galleryService';
 import { isoDay } from '../utils/format';
 import { useFields } from './Fields';
-import { PhotoInput, usePhotoUpload } from './PhotoUpload';
+import { NewPhoto, PhotoInput, usePhotoUpload } from './PhotoUpload';
 
 /** Makes an album with its photos, or changes what is written about one. */
 export const AlbumForm: React.FC<{ album?: GalleryAlbum; onHide: () => void; onSaved: (album: GalleryAlbum) => void }> = ({ album, onHide, onSaved }) => {
   const { t } = useLang();
   const [form, setForm] = useState<AlbumDetails>({ name: album?.name || '', details: album?.details || '', date: album?.date || isoDay() });
   const [saved, setSaved] = useState<GalleryAlbum | undefined>(album);
-  const [files, setFiles] = useState<File[]>([]);
+  const [chosen, setChosen] = useState<NewPhoto[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const photos = usePhotoUpload();
@@ -26,8 +26,8 @@ export const AlbumForm: React.FC<{ album?: GalleryAlbum; onHide: () => void; onS
       // After photos that failed the album is there already: a second try must not make another
       const result = saved ? await galleryService.update(saved.id, form) : await galleryService.create(form);
       setSaved(result);
-      const failed = await photos.upload(result.id, files);
-      setFiles(failed);
+      const failed = await photos.upload(result.id, chosen);
+      setChosen(failed);
       if (!failed.length) onSaved(result);
     } catch (err) {
       setError(errorText(err));
@@ -49,7 +49,7 @@ export const AlbumForm: React.FC<{ album?: GalleryAlbum; onHide: () => void; onS
             {input('date', 'Date', { type: 'date', required: true, md: 5 })}
             {input('details', 'About the event', { rows: 3, maxLength: 2000, md: 12 })}
           </Row>
-          {!album && <PhotoInput files={files} onChange={setFiles} disabled={saving} />}
+          {!album && <PhotoInput photos={chosen} onChange={setChosen} disabled={saving} />}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" disabled={saving} onClick={close}>{t(saved && !album ? 'Close' : 'Cancel')}</Button>

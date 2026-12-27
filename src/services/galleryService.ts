@@ -4,7 +4,8 @@ import { uploadFile } from './uploads';
 
 export interface GalleryPhoto {
   id: string;
-  title?: string;
+  title?: string; // the caption
+  details?: string;
   url: string; // needs a login: show it with <SecureImage>
 }
 
@@ -22,6 +23,9 @@ export interface GalleryAlbum {
   editable: boolean;
 }
 
+/** What may be written with a photo; none of it has to be. */
+export type PhotoText = Pick<GalleryPhoto, 'title' | 'details'>;
+
 export type AlbumDetails = Pick<GalleryAlbum, 'name' | 'details' | 'date'>;
 
 export const galleryService = {
@@ -31,7 +35,8 @@ export const galleryService = {
   update: (id: string, album: AlbumDetails) => apiService.put<GalleryAlbum>(`/gallery/albums/${id}`, album),
   share: (id: string) => apiService.post<GalleryAlbum>(`/gallery/albums/${id}/share`),
   remove: (id: string) => apiService.delete<void>(`/gallery/albums/${id}`),
-  addPhoto: async (id: string, file: File) =>
-    uploadFile<GalleryPhoto>(`/gallery/albums/${id}/photos`, await smallerPhoto(file)),
+  addPhoto: async (id: string, file: File, { title, details }: PhotoText) =>
+    uploadFile<GalleryPhoto>(`/gallery/albums/${id}/photos`, await smallerPhoto(file), { title, details }),
+  updatePhoto: (id: string, text: PhotoText) => apiService.put<GalleryPhoto>(`/gallery/${id}`, text),
   removePhoto: (id: string) => apiService.delete<void>(`/gallery/${id}`),
 };
