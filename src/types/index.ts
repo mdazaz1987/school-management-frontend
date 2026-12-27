@@ -506,6 +506,8 @@ export interface SchoolClass {
   teacherId?: string;
   studentIds?: string[];
   subjects?: string[];
+  /** An admin ticked its subjects, so none means none. */
+  subjectsChosen?: boolean;
   schoolId: string;
   academicYear: string;
   capacity?: number;

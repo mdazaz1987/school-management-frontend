@@ -30,7 +30,7 @@ export const ClassSubjects: React.FC<{ show: boolean; classes: SchoolClass[]; su
       // One after the other: classes share the records of their subjects
       for (let i = 0; i < changed.length; i++) {
         setSaving(`${i + 1} / ${changed.length}`);
-        await classService.updateClass(changed[i].id, { ...changed[i], subjects: ticks[changed[i].id] });
+        await classService.updateClass(changed[i].id, { ...changed[i], subjects: ticks[changed[i].id], subjectsChosen: true });
       }
       onDone();
     } catch (e) {

@@ -45,13 +45,13 @@ export interface WorkForm {
   questions: Question[];
 }
 
-/** Subjects a class can have work in: those linked to it, or all when nothing is linked. */
+/** Subjects a class can have work in: those linked to it. Without any, those for any class, unless an admin chose none. */
 export function subjectsOf(cls: SchoolClass | undefined, subjects: Subject[]): Subject[] {
   if (!cls) return [];
   const listed = cls.subjects || [];
   const active = subjects.filter((s) => s.isActive);
   const linked = active.filter((s) => listed.includes(s.id) || listed.includes(s.name) || s.classIds?.includes(cls.id));
-  return linked.length ? linked : active.filter((s) => !s.classIds?.length);
+  return linked.length || cls.subjectsChosen ? linked : active.filter((s) => !s.classIds?.length);
 }
 
 interface WorkPageProps {
