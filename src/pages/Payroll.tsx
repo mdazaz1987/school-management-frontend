@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
 import { PHOTO_TYPES } from '../components/PhotoUpload';
 import { PayAccountFields, PayTo } from '../components/PayAccount';
+import { ProvidentFundFields } from '../components/ProvidentFund';
 import { Empty, Page, StatCard } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -67,6 +68,7 @@ const PayDialog: React.FC<DialogProps & { slip: Payslip }> = ({ slip, ...rest })
       <Row>
         {input('salary', 'Monthly salary', { type: 'number', min: 0, step: 0.01, required: true, md: 12, hint: 'For a full month, before deductions. Months that are already paid stay as they are.' })}
       </Row>
+      <ProvidentFundFields job={pay} onChange={change} />
       {data && <PayAccountFields account={pay} onChange={change} hasQr={data.upiQr} qrUrl={payrollService.qrUrl(slip.teacherId)} qr={qr} onQr={setQr} />}
       <Row>{input('panNumber', 'Tax number of the person')}</Row>
     </FormDialog>
@@ -170,6 +172,7 @@ export const Payroll: React.FC = () => {
   const payable = slips.filter((s) => !s.paid && s.salary && s.net > 0);
   const selected = payable.filter((s) => chosen.includes(s.teacherId));
   const sum = (of: Payslip[]) => money(of.reduce((total, s) => total + Math.max(0, s.net), 0));
+  const fund = (part: 'pfDeduction' | 'pfEmployer') => slips.reduce((total, s) => total + (s[part] || 0), 0);
   const saved = (text: string) => { setOpen(null); setPaying(false); setChosen([]); setMessage(text); reload(); };
   const takeBack = async (slip: Payslip) => {
     setOpen(null);
@@ -203,6 +206,11 @@ export const Payroll: React.FC = () => {
       </Row>
       {proofError && <Alert variant="warning" dismissible onClose={() => setProofError('')}>{t('The payment was saved, but the screenshot was not. Add it from the payslip.')} {t(proofError)}</Alert>}
       {month === thisMonth && slips.some((s) => !s.paid) && <Alert variant="info">{t('This month is not over yet. Leave without pay that comes later can still change a salary until it is paid.')}</Alert>}
+      {fund('pfDeduction') + fund('pfEmployer') > 0 && (
+        <p className="text-muted">
+          {t('Provident fund of this month')}: <strong>{money(fund('pfDeduction') + fund('pfEmployer'))}</strong> ({t('from the teachers {employee}, from the school {employer}', { employee: money(fund('pfDeduction')), employer: money(fund('pfEmployer')) })})
+        </p>
+      )}
       <Card className="border-0 shadow-sm">
         {slips.length === 0 ? <Empty icon="bi-wallet2">{t('Nobody worked at the school in this month')}</Empty> : (
           <Table responsive hover className="mb-0 align-middle">
@@ -227,7 +235,10 @@ export const Payroll: React.FC = () => {
                       {s.unpaidLeaveDays > 0 && <div className="small text-muted">{t('Leave: {days} days', { days: s.unpaidLeaveDays })}</div>}
                       {s.daysNotEmployed > 0 && <div className="small text-muted">{t('Not at the school: {days} days', { days: s.daysNotEmployed })}</div>}
                     </td>
-                    <td className="text-end">{s.items.map((i, n) => <div key={n} className={`small ${i.deduction ? 'text-danger' : 'text-success'}`}>{i.name}: {money(i.deduction ? -i.amount : i.amount)}</div>)}</td>
+                    <td className="text-end">
+                      {!!s.pfDeduction && <div className="small text-danger">{t('PF')}: {money(-s.pfDeduction)}</div>}
+                      {s.items.map((i, n) => <div key={n} className={`small ${i.deduction ? 'text-danger' : 'text-success'}`}>{i.name}: {money(i.deduction ? -i.amount : i.amount)}</div>)}
+                    </td>
                     <td className="text-end text-nowrap"><strong>{s.salary || s.paid ? money(s.net) : '-'}</strong></td>
                     <td>
                       <Badge bg={s.paid ? 'success' : 'warning'} text={s.paid ? undefined : 'dark'}>{t(s.paid ? 'Paid' : 'Not paid')}</Badge>

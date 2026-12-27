@@ -62,14 +62,14 @@ export const TeacherDetail: React.FC = () => {
             <Section title="Teacher">
               <Facts facts={[
                 ['Email', x.email], ['Phone', x.phone], ['Date of birth', formatDate(x.dateOfBirth, '')], ['Gender', t(readable(x.gender))], ['Blood group', x.bloodGroup],
-                ['Nationality', x.nationality], ['Marital status', x.maritalStatus], ['Address', [a?.street, a?.city, a?.state, a?.zipCode].filter(Boolean).join(', ')],
+                ['Nationality', x.nationality], ['Marital status', t(x.maritalStatus || '')], ['Address', [a?.street, a?.city, a?.state, a?.zipCode, a?.country && t(a.country)].filter(Boolean).join(', ')],
               ]} />
             </Section>
           </Col>
           <Col lg={6}>
             <Section title="Work at the school">
               <Facts facts={[
-                ['Subjects', data.subjects], ['Classes', data.classes], ['Class teacher of', data.classTeacherOf], ['Department', j?.department], ['Employment type', j?.employmentType],
+                ['Subjects', data.subjects], ['Classes', data.classes], ['Class teacher of', data.classTeacherOf], ['Department', t(j?.department || '')], ['Employment type', t(j?.employmentType || '')],
                 ['Joining date', formatDate(x.joiningDate, '')], ['Monthly salary', j?.salary ? money(j.salary) : ''],
               ]} />
             </Section>
@@ -86,7 +86,8 @@ export const TeacherDetail: React.FC = () => {
           {(office || hrOnly) && <Col lg={6}>
             <Section title="Bank details">
               <Facts facts={[['Bank', j?.bankName], ['Account number', j?.bankAccountNumber], ['Bank code (IFSC, SWIFT)', j?.ifscCode], ['Tax number of the person', j?.panNumber],
-                ['Name of the account holder', j?.accountHolder], ['UPI ID', j?.upiId], ['Wants to be paid by', j?.payMethod && t(readable(j.payMethod))]]} />
+                ['Name of the account holder', j?.accountHolder], ['UPI ID', j?.upiId], ['Wants to be paid by', j?.payMethod && t(readable(j.payMethod))],
+                ...(rules?.providentFund?.enabled && isOn(rules, 'payroll') ? [['Provident fund (PF)', t(j?.pfMember ? 'Yes' : 'No')], ['PF number (UAN)', j?.pfMember ? j.uan : '']] as [string, string | undefined][] : [])]} />
               {j?.upiQr && isOn(rules, 'payroll') && <SecureImage src={payrollService.qrUrl(id)} alt={t('UPI QR code')} className="mt-2" style={{ maxWidth: '100%', maxHeight: 220 }} />}
             </Section>
           </Col>}
