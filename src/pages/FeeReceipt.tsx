@@ -32,13 +32,16 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
     before += p.amount;
     return before > 0.004 && from < payment.amount - 0.004;
   }).map((p) => monthOfDay(p.dueDate)) : [];
+  const fine = payment.fine || 0;
+  const received = payment.amount + fine;
   const whole = payment.amount === fee.netAmount;
   const rows: [string, number][] = whole
     ? [
       ...(fee.feeItems?.length ? fee.feeItems.map((i): [string, number] => [i.itemName, i.itemAmount]) : [[name, fee.amount] as [string, number]]),
       ...(fee.discountAmount ? [[t('Discount'), -fee.discountAmount] as [string, number]] : []),
     ]
-    : [[`${name} - ${months.length ? Array.from(new Set([months[0], months[months.length - 1]])).join(' – ') : t('part payment')}`, payment.amount]];
+    : payment.amount <= 0 ? [] : [[`${name} - ${months.length ? Array.from(new Set([months[0], months[months.length - 1]])).join(' – ') : t('part payment')}`, payment.amount]];
+  if (fine > 0) rows.push([payment.amount > 0 ? t('Late fine') : `${name} - ${t('Late fine')}`, fine]);
   // The amounts include the tax; it is only shown separately
   const tax = rules?.gstin && rules.gstRate ? payment.amount - payment.amount / (1 + rules.gstRate) : 0;
   const details: [string, string | undefined][] = [
@@ -67,9 +70,9 @@ const Receipt: React.FC<{ fee: Fee; payer: FeePayer; payment: FeePayment; paidSo
         <thead><tr><th className="receipt-number">{t('S. no.')}</th><th>{t('Particulars')}</th><th className="receipt-amount">{t('Amount')}</th></tr></thead>
         <tbody>
           {rows.map(([label, amount], i) => <tr key={i}><td>{i + 1}</td><td>{label}</td><td>{money(amount)}</td></tr>)}
-          <tr><th colSpan={2} className="text-end">{t('Total amount')}</th><th>{money(payment.amount)}</th></tr>
+          <tr><th colSpan={2} className="text-end">{t('Total amount')}</th><th>{money(received)}</th></tr>
           {tax > 0 && <tr><td colSpan={2} className="text-end">{t('Includes tax of {rate}%', { rate: Math.round((rules?.gstRate || 0) * 10000) / 100 })}</td><td>{money(tax)}</td></tr>}
-          <tr><th colSpan={3}>{t('Received amount in words')}: {amountInWords(payment.amount, rules?.currency)}</th></tr>
+          <tr><th colSpan={3}>{t('Received amount in words')}: {amountInWords(received, rules?.currency)}</th></tr>
         </tbody>
       </table>
       <p>
@@ -131,7 +134,7 @@ export const FeeReceipt: React.FC = () => {
         <>
           {payments.length > 1 && (
             <Form.Select className="w-auto" aria-label={t('Payment')} value={shown} onChange={(e) => setChosen(Number(e.target.value))}>
-              {payments.map((p, i) => <option key={i} value={i}>{[formatDate(p.date), money(p.amount), p.receiptNumber, p.cancelledOn && t('Cancelled')].filter(Boolean).join(' • ')}</option>)}
+              {payments.map((p, i) => <option key={i} value={i}>{[formatDate(p.date), money(p.amount + (p.fine || 0)), p.receiptNumber, p.cancelledOn && t('Cancelled')].filter(Boolean).join(' • ')}</option>)}
             </Form.Select>
           )}
           <Button variant="outline-secondary" onClick={() => navigate(-1)}>{t('Back')}</Button>
@@ -149,7 +152,7 @@ export const FeeReceipt: React.FC = () => {
           <Modal.Header closeButton><Modal.Title>{t('Cancel this payment?')}</Modal.Title></Modal.Header>
           <Modal.Body>
             {cancelError && <Alert variant="danger">{cancelError}</Alert>}
-            <p>{[money(payment?.amount), payment?.receiptNumber].filter(Boolean).join(' • ')}. {t('For a payment entered by mistake. The amount is open again, the receipt is marked as cancelled, and the parents get a message.')}</p>
+            <p>{[money((payment?.amount || 0) + (payment?.fine || 0)), payment?.receiptNumber].filter(Boolean).join(' • ')}. {t('For a payment entered by mistake. The amount is open again, the receipt is marked as cancelled, and the parents get a message.')}</p>
             <Form.Group controlId="cancelReason">
               <Form.Label>{t('Reason')}</Form.Label>
               <Form.Control required maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />

@@ -88,6 +88,8 @@ export interface SchoolRules {
   sickLeavePerYear: number;
   admissionFeeItems: FeeItem[];
   feeTerms: string[];
+  /** Missing from an older server. */
+  lateFine?: LateFine;
   paymentMethods: string[];
   studentIdFormat: string;
   employeeIdFormat: string;
@@ -139,6 +141,18 @@ export interface AdmissionPaper {
 export interface IdNumber {
   name: string;
   number: string;
+}
+
+/** What is added when a fee, or a part or month of it, is paid late. */
+export interface LateFine {
+  enabled: boolean;
+  amount?: number | null;
+  per: 'DAY' | 'MONTH' | 'ONCE';
+  graceDays?: number | null;
+  /** The most for one part. */
+  maximum?: number | null;
+  /** What was due before this day never gets a fine. */
+  startsOn?: string | null;
 }
 
 /** In how many parts a kind of fee is paid, and the discount in % for paying it at once. OTHER is for all kinds without a plan. */
@@ -577,6 +591,9 @@ export interface ExamResult {
 // Fee types
 export interface FeePayment {
   amount: number;
+  /** Late fine received with it, on top of the amount. */
+  fine?: number | null;
+  receivedByName?: string | null;
   method?: string;
   transactionId?: string;
   receiptNumber?: string;
@@ -601,6 +618,11 @@ export interface Fee {
   dueDate: string;
   paidAmount?: number;
   balance: number;
+  /** To be paid today on top of the balance. */
+  lateFine: number;
+  /** Let go by the school admin. */
+  fineWaived?: number | null;
+  fineWaiveReason?: string | null;
   payments: FeePayment[];
   /** The parts it is paid in; one for a fee that is due at once. */
   instalments: { dueDate: string; amount: number; paid: number }[];

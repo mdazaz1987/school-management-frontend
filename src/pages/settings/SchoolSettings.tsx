@@ -11,13 +11,14 @@ import { useSchool } from '../../contexts/SchoolContext';
 import { useLoad } from '../../hooks/useLoad';
 import { resolveUrl } from '../../services/api';
 import { schoolService } from '../../services/schoolService';
-import { CertificateTemplate, FeePlan, School, SchoolConfiguration, SchoolRules } from '../../types';
+import { CertificateTemplate, FeePlan, LateFine, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { isMonthly } from '../../utils/feePlan';
 import { isOn } from '../../utils/features';
 import { formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
 import { AdmissionSettings } from './AdmissionSettings';
 import { FeatureSettings } from './FeatureSettings';
+import { LateFineSettings } from './LateFineSettings';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
@@ -257,6 +258,7 @@ const Fees: React.FC<PartProps> = (props) => {
     receiptNote: props.rules.receiptNote || '',
     gstin: own?.gstin || '',
   });
+  const [lateFine, setLateFine] = useState<LateFine>(props.rules.lateFine || { enabled: false, per: 'DAY' });
   const [other, setOther] = useState('');
   const [items, setItems] = useState((form.admissionFeeItems || []).map((i) => ({ itemName: i.itemName, itemAmount: String(i.itemAmount ?? '') })));
   const item = (i: number, part: Partial<{ itemName: string; itemAmount: string }>) => setItems((all) => all.map((x, n) => (n === i ? { ...x, ...part } : x)));
@@ -273,6 +275,7 @@ const Fees: React.FC<PartProps> = (props) => {
         currency: form.currency?.toUpperCase(), paymentInstructions: form.paymentInstructions, receiptNote: form.receiptNote, paymentMethods: form.paymentMethods, gstin: form.gstin,
         gstRate: (form.gstPercent || 0) / 100,
         feeTerms: lines(form.terms),
+        lateFine: { ...lateFine, graceDays: lateFine.graceDays || 0, maximum: lateFine.per === 'ONCE' ? null : lateFine.maximum || null },
         feePlans: plans.map((p) => ({ ...p, instalments: p.instalments || 1, fullPaymentDiscount: p.fullPaymentDiscount || 0 })),
         admissionFeeItems: items.map((x) => ({ itemName: x.itemName.trim(), itemAmount: Number(x.itemAmount) })),
       } }));
@@ -326,6 +329,7 @@ const Fees: React.FC<PartProps> = (props) => {
         ))}
         <p className="small text-muted mb-0">{t('The discount is given when a fee with several parts is paid at once by the day its first part is due. The app takes it off by itself.')}</p>
       </Section>
+      <LateFineSettings value={lateFine} onChange={setLateFine} />
       <Section title="Admission fee" hint="These items are suggested when a new student is entered.">
         {items.map((x, i) => (
           <Row key={i} className="g-2 mb-2">

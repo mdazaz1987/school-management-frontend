@@ -13,6 +13,7 @@ const normalizeFee = (f: any): Fee => {
     netAmount: net,
     paidAmount: paid,
     balance: Number(f.balance ?? Math.max(0, net - paid)),
+    lateFine: Number(f.lateFine ?? 0),
     payments: f.payments || [],
     // An older server knows no instalments
     instalments: f.instalments || [],
@@ -77,8 +78,12 @@ export const feeService = {
   update: async (id: string, data: Partial<Fee>) => normalizeFee(await apiService.put<any>(`/fees/${id}`, toPayload(data))),
   remove: (id: string) => apiService.delete<void>(`/fees/${id}`),
   /** Records money the office received. No amount means all that is still open; atOnce also takes off the discount for that. */
-  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean; paidOn?: string }) =>
+  pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean; paidOn?: string; fine?: number }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/pay`, data)),
+  /** The late fine that belongs to a payment received on this day. */
+  lateFine: (id: string, on?: string) => apiService.get<number>(`/fees/${id}/late-fine`, { on }),
+  /** Lets go of the late fine there is today. Only the school admin may do this. */
+  waiveFine: async (id: string, reason: string) => normalizeFee(await apiService.post<any>(`/fees/${id}/waive-fine`, { reason })),
   /** For a payment entered by mistake; it stays in the list with the reason. Only the school admin may do this. */
   cancelPayment: async (id: string, data: { receiptNumber?: string; reason: string }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/cancel-payment`, data)),

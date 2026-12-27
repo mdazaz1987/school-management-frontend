@@ -6,6 +6,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { feeService } from '../services/feeService';
 import { formatDate, readable } from '../utils/format';
+import { ruleText } from '../utils/lateFine';
 import { FeeParts } from './FeeParts';
 import { Empty, Loading, StatCard } from './Page';
 import { StatusBadge } from './StatusBadge';
@@ -22,10 +23,10 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
   const all = data || [];
   const years = Array.from(new Set(all.map((f) => f.academicYear).filter(Boolean))).sort().reverse();
   const fees = all.filter((f) => !year || f.academicYear === year);
-  const due = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum + f.balance, 0);
+  const due = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum + f.balance + f.lateFine, 0);
   // What is asked for now: a fee in parts or months is not due as a whole
   const month = today.slice(0, 7);
-  const now = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum
+  const now = fees.filter((f) => f.status !== 'WAIVED').reduce((sum, f) => sum + f.lateFine
     + f.instalments.filter((p) => !p.dueDate || p.dueDate.slice(0, 7) <= month).reduce((open, p) => open + Math.max(0, p.amount - p.paid), 0), 0);
   const later = due - now > 0.004;
   const paid = fees.reduce((sum, f) => sum + (f.paidAmount || 0), 0);
@@ -41,6 +42,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
         <Alert variant="info">
           <strong>{t('How to pay')}</strong>
           <div style={{ whiteSpace: 'pre-wrap' }}>{rules?.paymentInstructions || t('Pay at the school office. The receipt appears here afterwards.')}</div>
+          {rules?.lateFine?.enabled && <div className="mt-2"><strong>{t('Late fine')}:</strong> {ruleText(t, money, rules.lateFine)}</div>}
         </Alert>
       )}
       <Card className="border-0 shadow-sm">
@@ -76,7 +78,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
                     {!!f.discountAmount && <div className="small text-success">{t('Discount')} {money(f.discountAmount)}</div>}
                   </td>
                   <td className="text-end">{money(f.paidAmount)}</td>
-                  <td className="text-end">{money(f.status === 'WAIVED' ? 0 : f.balance)}</td>
+                  <td className="text-end">{money(f.status === 'WAIVED' ? 0 : f.balance)}{f.lateFine > 0 && <div className="small text-danger text-nowrap">+ {t('Late fine')} {money(f.lateFine)}</div>}</td>
                   <td><StatusBadge status={f.status} /></td>
                   <td className="text-end">{((f.paidAmount || 0) > 0 || f.payments.length > 0) && <Link to={`/fees/${f.id}/receipt`}>{t('Receipt')}</Link>}</td>
                 </tr>
