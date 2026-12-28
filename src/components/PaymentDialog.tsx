@@ -6,47 +6,24 @@ import { errorText } from '../services/api';
 import { feeService } from '../services/feeService';
 import { Fee } from '../types';
 import { formatDate, monthOfDay, readable } from '../utils/format';
+import { PaymentFields, usePaymentFields } from './PaymentFields';
 
 /** Records money the office received for a fee, all of it or a part. */
 export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPaid: (fee: Fee) => void }> = ({ fee, onHide, onPaid }) => {
   const { t } = useLang();
-  const { rules, money, today } = useSchool();
-  const methods = rules?.paymentMethods || [];
+  const { money, today } = useSchool();
   const [what, setWhat] = useState<'next' | 'due' | 'all' | 'other'>('other');
   const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState('');
-  const [reference, setReference] = useState('');
-  const [paidOn, setPaidOn] = useState('');
-  const [fineDue, setFineDue] = useState(0);
-  const [fine, setFine] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const fields = usePaymentFields(fee?.id, feeService.lateFine, setError);
 
   useEffect(() => {
     if (!fee) return;
     setWhat(fee.instalments.length > 1 && fee.nextAmount < fee.balance ? 'next' : 'other');
     setAmount(String(fee.balance));
-    setMethod('');
-    setReference('');
-    setPaidOn(today);
     setError('');
-  }, [fee, today]);
-
-  // The fine follows the day the money came
-  const feeId = fee?.id;
-  const fines = !!rules?.lateFine?.enabled;
-  useEffect(() => {
-    setFineDue(0);
-    setFine('');
-    if (!feeId || !fines || !paidOn) return;
-    let open = true;
-    feeService.lateFine(feeId, paidOn).then((due) => {
-      if (!open) return;
-      setFineDue(due);
-      setFine(due ? String(due) : '');
-    }).catch((err) => open && setError(errorText(err)));
-    return () => { open = false; };
-  }, [feeId, fines, paidOn]);
+  }, [fee]);
 
   /** Several parts whose day has come */
   const late = (f: Fee) => Math.round(f.instalments.filter((p) => p.dueDate <= today).reduce((sum, p) => sum + p.amount - p.paid, 0) * 100) / 100;
@@ -61,7 +38,7 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
     setError('');
     try {
       onPaid(await feeService.pay(fee.id, {
-        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), paymentMethod: method || methods[0], transactionId: reference.trim() || undefined, paidOn: paidOn || undefined, fine: Number(fine) || undefined }));
+        ...(what === 'all' ? { atOnce: fee.fullPaymentDiscount > 0 } : { amount: what === 'next' ? fee.nextAmount : what === 'due' ? late(fee) : Number(amount) }), ...fields.sent }));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -100,30 +77,10 @@ export const PaymentDialog: React.FC<{ fee: Fee | null; onHide: () => void; onPa
               <Form.Label>{t('Amount')}</Form.Label>
               <Form.Control type="number" required min={0.01} max={fee.balance} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Form.Group>}
-            {fineDue > 0 && (
-              <Form.Group className="mb-3" controlId="payFine">
-                <Form.Label>{t('Late fine')}</Form.Label>
-                <Form.Control type="number" min={fee.balance > 0 ? 0 : 0.01} max={fineDue} step="0.01" value={fine} onChange={(e) => setFine(e.target.value)} />
-                <Form.Text className="text-muted">{t('What is not received now stays open: {amount} up to this day.', { amount: money(fineDue) })}</Form.Text>
-              </Form.Group>
-            )}
-            <Form.Group className="mb-3" controlId="payDate">
-              <Form.Label>{t('Received on')}</Form.Label>
-              <Form.Control type="date" required max={today} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="payMethod">
-              <Form.Label>{t('Method')}</Form.Label>
-              <Form.Select value={method || methods[0] || ''} onChange={(e) => setMethod(e.target.value)}>
-                {methods.map((m) => <option key={m} value={m}>{t(readable(m))}</option>)}
-              </Form.Select>
-            </Form.Group>
-            <Form.Group controlId="payReference">
-              <Form.Label>{t('Reference')}</Form.Label>
-              <Form.Control placeholder={t('Transaction or cheque number')} value={reference} onChange={(e) => setReference(e.target.value)} />
-            </Form.Group>
+            <PaymentFields fields={fields} balance={fee.balance} />
           </Modal.Body>
           <Modal.Footer>
-            {fineDue > 0 && <span className="me-auto">{t('To receive')}: <strong>{money(chosen(fee) + (Number(fine) || 0))}</strong></span>}
+            {fields.fineDue > 0 && <span className="me-auto">{t('To receive')}: <strong>{money(chosen(fee) + fields.fineAmount)}</strong></span>}
             <Button variant="secondary" onClick={onHide}>{t('Cancel')}</Button>
             <Button type="submit" disabled={saving}>{saving ? t('Saving...') : t('Save payment')}</Button>
           </Modal.Footer>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeeParts } from '../components/FeeParts';
 import { FeeTabs } from '../components/FeeTabs';
@@ -51,6 +51,10 @@ export const FeeList: React.FC = () => {
   const counted = fees.filter((f) => f.status !== 'WAIVED');
   const sum = (value: (f: Fee) => number) => counted.reduce((total, f) => total + value(f), 0);
   const filter = (set: (v: string) => void) => (e: React.ChangeEvent<any>) => { set(e.target.value); setPage(0); };
+
+  // A receipt for several fees is one question
+  const asked = (data?.fees || []).flatMap((fee) => fee.payments.filter((p) => p.cancelAskedOn && !p.cancelledOn).map((payment) => ({ fee, payment })))
+    .filter((a, i, all) => !a.payment.receiptNumber || all.findIndex((b) => b.payment.receiptNumber === a.payment.receiptNumber) === i);
 
   const [adding, setAdding] = useState(false);
   const addMissing = async () => {
@@ -105,6 +109,16 @@ export const FeeList: React.FC = () => {
           <Button size="sm" disabled={adding} onClick={addMissing}>{t('Add these fees')}</Button>
         </Alert>
       )}
+      {collects && asked.length > 0 && (
+        <Alert variant="warning">
+          {t(office ? 'You are asked to cancel these payments. Open one to decide.' : 'The school admin has been asked to cancel these payments.')}
+          {asked.map(({ fee, payment }) => (
+            <div key={`${fee.id} ${payment.receiptNumber}`}>
+              <Link to={`/fees/${fee.id}/receipt`}>{[payment.receiptNumber, fee.studentName].filter(Boolean).join(' • ')}</Link>: {payment.cancelAskReason}
+            </div>
+          ))}
+        </Alert>
+      )}
       <Row className="g-3 mb-3">
         <Col md={4}><StatCard label={t('Total')} value={money(sum((f) => f.netAmount))} icon="bi-receipt" /></Col>
         <Col md={4}><StatCard label={t('Paid')} value={money(sum((f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
@@ -133,7 +147,7 @@ export const FeeList: React.FC = () => {
               <tbody>
                 {fees.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((f) => (
                   <tr key={f.id}>
-                    <td><strong>{f.studentName || '-'}</strong><div className="small text-muted">{f.className}</div></td>
+                    <td><Link className="text-reset fw-bold" to={`/fees/student/${f.studentId}`}>{f.studentName || '-'}</Link><div className="small text-muted">{f.className}</div></td>
                     <td>{f.feeDescription || t(readable(f.feeType))}<div className="small text-muted">{[f.term, f.academicYear].filter(Boolean).join(' • ')}</div><FeeParts fee={f} /></td>
                     <td>{formatDate(f.dueDate)}</td>
                     <td className="text-end">{money(f.netAmount)}{!!f.discountAmount && <div className="small text-muted">{t('Discount')}: {money(f.discountAmount)}</div>}</td>

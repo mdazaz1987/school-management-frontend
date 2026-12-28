@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Col, Form, Row, Table } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
 import { FeeTabs } from '../components/FeeTabs';
 import { Empty, Page } from '../components/Page';
 import { Paper } from '../components/Paper';
@@ -8,7 +9,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { feeAccountsService } from '../services/feeAccountsService';
 import { feeService } from '../services/feeService';
-import { sumOf } from '../utils/feeAccounts';
+import { saveForExcel, sumOf } from '../utils/feeAccounts';
 import { classLabel, daysUntil, formatDate } from '../utils/format';
 
 /** Students whose fees are late, class by class, to print and to call the parents. */
@@ -31,10 +32,20 @@ export const FeeDefaulters: React.FC = () => {
   const withFine = shown.some((s) => s.fine > 0);
   const columns = withFine ? 7 : 5;
 
+  const download = () => saveForExcel([
+    [t('Class'), t('Roll number'), t('Admission number'), t('Student'), t('Parent'), t('Phone'), t('Fee'), t('Unpaid since'), t('Amount'), t('Late fine'), t('Total')],
+    ...shown.map((s) => [s.className, s.rollNumber, s.admissionNumber, s.studentName, s.parentName, s.phone, s.fees.map((f) => f.fee).join('; '), s.since, s.amount, s.fine, sumOf([s], (x) => x.amount + x.fine)]),
+  ], `fees-not-paid-${today}`);
+
   return (
     <Page
       title={t('Not paid in time')}
-      actions={<Button disabled={!shown.length} onClick={() => window.print()}><i className="bi bi-printer me-2"></i>{t('Print')}</Button>}
+      actions={
+        <>
+          <Button variant="outline-primary" disabled={!shown.length} onClick={download}><i className="bi bi-file-earmark-spreadsheet me-2"></i>{t('For Excel')}</Button>
+          <Button disabled={!shown.length} onClick={() => window.print()}><i className="bi bi-printer me-2"></i>{t('Print')}</Button>
+        </>
+      }
       error={error}
       loading={loading && !data}
     >
@@ -75,7 +86,7 @@ export const FeeDefaulters: React.FC = () => {
                   </tr>
                   {of.map((s) => (
                     <tr key={s.studentId}>
-                      <td>{s.studentName || '-'}<div className="text-muted">{[s.rollNumber && `${t('Roll number')} ${s.rollNumber}`, s.left && t('Left the school')].filter(Boolean).join(' • ')}</div></td>
+                      <td><Link className="text-reset" to={`/fees/student/${s.studentId}`}>{s.studentName || '-'}</Link><div className="text-muted">{[s.rollNumber && `${t('Roll number')} ${s.rollNumber}`, s.left && t('Left the school')].filter(Boolean).join(' • ')}</div></td>
                       <td>{s.parentName || '-'}<div>{s.phone && <a className="text-reset" href={`tel:${s.phone}`}>{s.phone}</a>}</div></td>
                       <td>{s.fees.map((f) => <div key={f.feeId}>{f.fee}{s.fees.length > 1 && `: ${money(f.amount + f.fine)}`}</div>)}</td>
                       <td className="text-nowrap">{formatDate(s.since)}<div className="text-muted">{t('{days} days', { days: -(daysUntil(s.since, rules?.timezone) ?? 0) })}</div></td>

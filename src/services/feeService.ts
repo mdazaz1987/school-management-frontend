@@ -40,6 +40,15 @@ export interface FeeSummary {
   totalFees: number;
 }
 
+/** A student as the fee desk sees them: whom to call, and the brothers and sisters with what they owe. */
+export interface FeeFamily {
+  student: FeeStudent;
+  parentName?: string | null;
+  phone?: string | null;
+  left: boolean;
+  siblings: { student: FeeStudent; owed: number }[];
+}
+
 const toPayload = (data: Partial<Fee>) => ({
   studentId: data.studentId,
   classId: data.classId,
@@ -86,6 +95,14 @@ export const feeService = {
   /** Records money the office received. No amount means all that is still open; atOnce also takes off the discount for that. */
   pay: async (id: string, data: { amount?: number; paymentMethod: string; transactionId?: string; atOnce?: boolean; paidOn?: string; fine?: number }) =>
     normalizeFee(await apiService.post<any>(`/fees/${id}/pay`, data)),
+  /** One sum for all fees of a student, on one receipt; the parts due first are paid first. Gives back the fees that got a part of it. */
+  payForStudent: async (studentId: string, data: { amount?: number; paymentMethod: string; transactionId?: string; paidOn?: string; fine?: number }) =>
+    ((await apiService.post<any[]>(`/fees/student/${studentId}/pay`, data)) || []).map(normalizeFee),
+  studentLateFine: (studentId: string, on?: string) => apiService.get<number>(`/fees/student/${studentId}/late-fine`, { on }),
+  family: (studentId: string) => apiService.get<FeeFamily>(`/fees/student/${studentId}/family`),
+  /** The accountant asks; only the school admin cancels, or keeps the payment. */
+  askToCancel: async (id: string, data: { receiptNumber?: string; reason: string }) => normalizeFee(await apiService.post<any>(`/fees/${id}/ask-cancel`, data)),
+  keepPayment: async (id: string, receiptNumber?: string) => normalizeFee(await apiService.post<any>(`/fees/${id}/keep-payment`, { receiptNumber })),
   /** The late fine that belongs to a payment received on this day. */
   lateFine: (id: string, on?: string) => apiService.get<number>(`/fees/${id}/late-fine`, { on }),
   /** Lets go of the late fine there is today. Only the school admin may do this. */
