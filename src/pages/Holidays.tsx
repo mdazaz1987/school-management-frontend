@@ -8,7 +8,7 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { CalendarEntry, calendarService } from '../services/calendarService';
-import { parseDate, readable } from '../utils/format';
+import { dateText, parseDate, readable } from '../utils/format';
 
 /** The school calendar: holidays, events and exams in one list. */
 export const Holidays: React.FC = () => {
@@ -40,7 +40,7 @@ export const Holidays: React.FC = () => {
       {events.length === 0 && <Card className="border-0 shadow-sm"><Empty icon="bi-calendar3">{t('Nothing planned')}</Empty></Card>}
       {months.map((month) => (
         <Card key={month} className="border-0 shadow-sm mb-3">
-          <Card.Header className="bg-white"><h5 className="mb-0">{parseDate(`${month}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h5></Card.Header>
+          <Card.Header className="bg-white"><h5 className="mb-0">{dateText(parseDate(`${month}-01`), { month: 'long', year: 'numeric' })}</h5></Card.Header>
           <ListGroup variant="flush">
             {events.filter((e) => e.startDate.startsWith(month)).map((e) => (
               <ListGroup.Item key={e.id} className="d-flex align-items-start">

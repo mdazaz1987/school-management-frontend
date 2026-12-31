@@ -3,6 +3,7 @@ import { Badge, Button, Card, Col, Form, ListGroup, Nav, Row } from 'react-boots
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TYPE_ICONS, useOpenLink } from '../components/NotificationBell';
+import { GroupCount, NoticeTexts, useNoticeText } from '../components/NoticeRows';
 import { Empty, Page } from '../components/Page';
 import { Pager } from '../components/Pager';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,6 +13,7 @@ import { errorText } from '../services/api';
 import { notificationService } from '../services/notificationService';
 import { Notification } from '../types';
 import { formatDateTime, readable } from '../utils/format';
+import { groupNotices, NoticeGroup } from '../utils/notices';
 
 const PAGE_SIZE = 20;
 const COLORS: Record<string, string> = { URGENT: 'danger', HIGH: 'warning' };
@@ -19,6 +21,7 @@ const COLORS: Record<string, string> = { URGENT: 'danger', HIGH: 'warning' };
 export const Notifications: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
+  const text = useNoticeText();
   const navigate = useNavigate();
   const openLink = useOpenLink();
   const staff = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN', 'TEACHER');
@@ -32,6 +35,8 @@ export const Notifications: React.FC = () => {
     () => (sent ? notificationService.getSent() : notificationService.getMyNotifications()), [sent, user?.schoolId]);
 
   const list = (data || []).filter((n) => !type || n.type === type).filter((n) => sent || !unreadOnly || !n.isRead);
+  const groups: NoticeGroup[] = sent ? list.map((n) => ({ first: n, all: [n] })) : groupNotices(list);
+  const mark = (group: NoticeGroup, read: boolean) => Promise.all(group.all.map((n) => (read ? notificationService.markAsRead(n.id) : notificationService.markAsUnread(n.id))));
   const run = (action: () => Promise<any>) => async () => {
     try {
       await action();
@@ -40,9 +45,9 @@ export const Notifications: React.FC = () => {
       setError(errorText(e));
     }
   };
-  const open = (n: Notification) => {
-    if (!sent && !n.isRead) notificationService.markAsRead(n.id).catch(() => undefined);
-    openLink(n.link);
+  const open = (group: NoticeGroup) => {
+    if (!sent && !group.first.isRead) mark(group, true).catch(() => undefined);
+    openLink(group.first.link);
   };
 
   return (
@@ -76,24 +81,24 @@ export const Notifications: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {list.length === 0 ? <Empty icon="bi-bell">{t('No notifications')}</Empty> : (
           <ListGroup variant="flush">
-            {list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((n) => (
+            {groups.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((group) => ({ group, n: group.first })).map(({ group, n }) => (
               <ListGroup.Item key={n.id} className="d-flex gap-3">
                 <i className={`bi ${TYPE_ICONS[n.type] || 'bi-info-circle'} fs-4 text-primary`}></i>
                 <div className="flex-grow-1" style={{ minWidth: 0 }}>
                   <div className={sent || n.isRead ? '' : 'fw-bold'}>
-                    {n.title} {COLORS[n.priority] && <Badge bg={COLORS[n.priority]}>{t(readable(n.priority))}</Badge>}
+                    {text(n).title}<GroupCount group={group} /> {COLORS[n.priority] && <Badge bg={COLORS[n.priority]}>{t(n.priority === 'HIGH' ? 'Important' : 'Urgent')}</Badge>}
                   </div>
-                  <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.message}</div>
+                  <NoticeTexts group={group} />
                   <small className="text-muted">{[formatDateTime(n.createdAt), n.senderName].filter(Boolean).join(' • ')}</small>
                 </div>
                 <div className="d-flex flex-column flex-md-row align-items-end align-items-md-start gap-2">
-                  {n.link && <Button size="sm" variant="outline-primary" onClick={() => open(n)}>{t('Open')}</Button>}
+                  {n.link && <Button size="sm" variant="outline-primary" onClick={() => open(group)}>{t('Open')}</Button>}
                   {!sent && (
                     <Button
                       size="sm"
                       variant="outline-secondary"
                       className="text-nowrap"
-                      onClick={run(() => (n.isRead ? notificationService.markAsUnread(n.id) : notificationService.markAsRead(n.id)))}
+                      onClick={run(() => mark(group, !n.isRead))}
                     >
                       {t(n.isRead ? 'Mark as unread' : 'Mark as read')}
                     </Button>
@@ -104,7 +109,7 @@ export const Notifications: React.FC = () => {
             ))}
           </ListGroup>
         )}
-        <Pager page={page} pages={Math.ceil(list.length / PAGE_SIZE)} onChange={setPage} />
+        <Pager page={page} pages={Math.ceil(groups.length / PAGE_SIZE)} onChange={setPage} />
       </Card>
       <ConfirmDialog
         show={!!deleting}

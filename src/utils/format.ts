@@ -1,3 +1,14 @@
+let dateLanguage: string | undefined;
+
+/** Dates follow the language chosen in the app, not that of the phone; the digits stay 0 to 9. */
+export function setDateLanguage(lang: 'en' | 'hi' | 'ur') {
+  const own = typeof navigator === 'undefined' ? '' : navigator.language || '';
+  dateLanguage = lang === 'en' ? (/^en\b/.test(own) ? undefined : 'en-IN') : `${lang}-IN-u-nu-latn`;
+}
+
+/** The weekday, the month or another part of a day, in the chosen language. */
+export const dateText = (date: Date | null | undefined, options: Intl.DateTimeFormatOptions) => date?.toLocaleDateString(dateLanguage, options) || '';
+
 /** Shows an amount in the currency of the school. */
 export function formatMoney(amount: number | null | undefined, currency?: string): string {
   const value = Number(amount ?? 0);
@@ -23,18 +34,18 @@ export function parseDate(value?: string | null): Date | null {
 
 export function formatDate(value?: string | null, empty = '-'): string {
   const date = parseDate(value);
-  return date ? date.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : empty;
+  return date ? date.toLocaleDateString(dateLanguage, { day: '2-digit', month: 'short', year: 'numeric' }) : empty;
 }
 
 /** The month of a day, such as "Jan 2027". */
 export function monthOfDay(value?: string | null, empty = '-'): string {
-  return parseDate(value)?.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) || empty;
+  return parseDate(value)?.toLocaleDateString(dateLanguage, { month: 'short', year: 'numeric' }) || empty;
 }
 
 export function formatDateTime(value?: string | null, empty = '-'): string {
   const date = parseDate(value);
   return date
-    ? date.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? date.toLocaleString(dateLanguage, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     : empty;
 }
 
@@ -49,7 +60,7 @@ export function isoDay(date: Date = new Date(), timeZone?: string): string {
 
 /** "2026-12" as "December 2026". */
 export function formatMonth(value: string): string {
-  return parseDate(`${value}-01`)?.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) || value;
+  return parseDate(`${value}-01`)?.toLocaleDateString(dateLanguage, { month: 'long', year: 'numeric' }) || value;
 }
 
 /** The day that many days after "2025-06-01". */

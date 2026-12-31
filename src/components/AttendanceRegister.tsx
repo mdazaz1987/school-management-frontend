@@ -5,7 +5,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { AttendanceRegisterMonth, attendanceRegisterService, RegisterDay } from '../services/attendanceRegisterService';
 import { Attendance, SchoolClass } from '../types';
-import { classChoices, formatMonth, formatPercent, parseDate, readable } from '../utils/format';
+import { classChoices, dateText, formatMonth, formatPercent, parseDate, readable } from '../utils/format';
 import { Empty, Loading } from './Page';
 import { Paper } from './Paper';
 
@@ -46,7 +46,7 @@ export const RegisterPaper: React.FC<{ register: AttendanceRegisterMonth }> = ({
               {days.map((d) => (
                 <th key={d.date} className={shade(d)} title={d.title || undefined}>
                   {Number(d.date.slice(8))}
-                  <div className="fw-normal">{parseDate(d.date)?.toLocaleDateString(undefined, { weekday: 'narrow' })}</div>
+                  <div className="fw-normal">{dateText(parseDate(d.date), { weekday: 'narrow' })}</div>
                 </th>
               ))}
               {STATUSES.map((s) => <th key={s} title={t(readable(s))}>{LETTERS[s]}</th>)}

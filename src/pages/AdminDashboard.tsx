@@ -8,6 +8,7 @@ import { Empty, Page } from '../components/Page';
 import { SchoolYearReminder } from '../components/SchoolYearReminder';
 import { SchoolNumbers } from '../components/SchoolNumbers';
 import { WaitingCard } from '../components/WaitingCard';
+import { GroupCount, NoticeTexts, useNoticeText } from '../components/NoticeRows';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -16,13 +17,15 @@ import { leaveService } from '../services/leaveService';
 import { notificationService } from '../services/notificationService';
 import { BackupWarning } from './settings/BackupSettings';
 import { formatDateTime } from '../utils/format';
+import { groupNotices } from '../utils/notices';
 
 export const AdminDashboard: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
+  const text = useNoticeText();
   const { school } = useSchool();
   const navigate = useNavigate();
-  const { data: news, loading, error } = useLoad(async () => (await notificationService.getMyNotifications()).slice(0, 5), [user?.schoolId]);
+  const { data: news, loading, error } = useLoad(async () => groupNotices(await notificationService.getMyNotifications()).slice(0, 5), [user?.schoolId]);
 
   return (
     <Page
@@ -52,10 +55,10 @@ export const AdminDashboard: React.FC = () => {
         </Card.Header>
         {!news?.length ? <Empty icon="bi-bell">{t('No notifications')}</Empty> : (
           <ListGroup variant="flush">
-            {news.map((n) => (
+            {news.map((group) => ({ group, n: group.first })).map(({ group, n }) => (
               <ListGroup.Item key={n.id}>
-                <strong>{n.title}</strong>
-                <div className="small">{n.message}</div>
+                <strong>{text(n).title}<GroupCount group={group} /></strong>
+                <div className="small"><NoticeTexts group={group} /></div>
                 <div className="small text-muted">{formatDateTime(n.createdAt)}</div>
               </ListGroup.Item>
             ))}

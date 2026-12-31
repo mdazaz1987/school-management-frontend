@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { alertsByEnglishText } from '../i18n/alertsByEnglishText';
 import { byEnglishText } from '../i18n/byEnglishText';
+import { setDateLanguage } from '../utils/format';
 
 type Dict = Record<string, string>;
 
@@ -1116,6 +1117,8 @@ export const LangProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const dir: 'ltr' | 'rtl' = lang === 'ur' ? 'rtl' : 'ltr';
 
   const t = useMemo(() => {
+    // Before the pages show, so that their dates are in the same language
+    setDateLanguage(lang);
     return (key: string, values?: Record<string, string | number>) => {
       const text = dicts[lang]?.[key] ?? en[key] ?? key;
       return values ? text.replace(/\{(\w+)\}/g, (whole, name) => String(values[name] ?? whole)) : text;

@@ -5,6 +5,7 @@ import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page } from '../components/Page';
+import { GroupCount, NoticeTexts, useNoticeText } from '../components/NoticeRows';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -14,10 +15,12 @@ import { notificationService } from '../services/notificationService';
 import { parentService } from '../services/parentService';
 import { isOn } from '../utils/features';
 import { formatDateTime, formatPercent } from '../utils/format';
+import { groupNotices } from '../utils/notices';
 
 export const ParentDashboard: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLang();
+  const text = useNoticeText();
   const { money, rules } = useSchool();
   const navigate = useNavigate();
   const { data, loading, error } = useLoad(async () => {
@@ -85,13 +88,13 @@ export const ParentDashboard: React.FC = () => {
             </Card.Header>
             {!data?.news.length ? <Empty icon="bi-bell">{t('No notifications')}</Empty> : (
               <ListGroup variant="flush">
-                {data.news.slice(0, 5).map((n) => (
+                {groupNotices(data.news).slice(0, 5).map((group) => ({ group, n: group.first })).map(({ group, n }) => (
                   <ListGroup.Item key={n.id}>
                     <div className="d-flex justify-content-between">
-                      <strong>{n.title}</strong>
+                      <strong>{text(n).title}<GroupCount group={group} /></strong>
                       {!n.isRead && <Badge bg="primary" className="align-self-start">{t('New')}</Badge>}
                     </div>
-                    <div className="small">{n.message}</div>
+                    <div className="small"><NoticeTexts group={group} /></div>
                     <div className="small text-muted">{formatDateTime(n.createdAt)}</div>
                   </ListGroup.Item>
                 ))}

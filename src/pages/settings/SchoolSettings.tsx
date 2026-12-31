@@ -14,7 +14,7 @@ import { schoolService } from '../../services/schoolService';
 import { CertificateTemplate, FeePlan, LateFine, School, SchoolConfiguration, SchoolRules } from '../../types';
 import { isMonthly } from '../../utils/feePlan';
 import { isOn } from '../../utils/features';
-import { formatDate, readable, shortTime } from '../../utils/format';
+import { dateText, formatDate, readable, shortTime } from '../../utils/format';
 import { schoolDay } from '../../utils/schoolDay';
 import { AdmissionSettings } from './AdmissionSettings';
 import { FeatureSettings } from './FeatureSettings';
@@ -24,9 +24,9 @@ import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
 const PAYMENT_METHODS = ['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'ONLINE'];
-const MONTHS = Array.from({ length: 12 }, (_, i) => ({
+const months = () => Array.from({ length: 12 }, (_, i) => ({
   value: String(i + 1),
-  label: new Date(2000, i, 1).toLocaleDateString('en', { month: 'long' }),
+  label: dateText(new Date(2000, i, 1), { month: 'long' }),
 }));
 /** The same as in OfficeRequestService of the backend. */
 const CERTIFICATE_WORDS = ['name', 'class', 'rollNumber', 'admissionNumber', 'admissionDate', 'dateOfBirth', 'father', 'mother', 'academicYear', 'school', 'date', 'reason'];
@@ -151,7 +151,7 @@ const Academic: React.FC<PartProps> = (props) => {
     }}>
       <Section title="Academic year">
         <Row>
-          {select('academicYearStartMonth', 'Starts in', MONTHS, { md: 6 })}
+          {select('academicYearStartMonth', 'Starts in', months(), { md: 6 })}
           {input('academicYear', 'Current academic year', { placeholder: rules.academicYear, hint: 'Leave empty to follow the calendar.' })}
         </Row>
       </Section>

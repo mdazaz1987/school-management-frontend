@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, Card, Col, Row, Table } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 import { AttendanceMonth, AttendanceSummary } from '../services/attendanceService';
-import { formatMonth, formatPercent, parseDate } from '../utils/format';
+import { dateText, formatMonth, formatPercent, parseDate } from '../utils/format';
 
 const TICKS = [100, 75, 50, 25, 0];
 const counts = (x: AttendanceMonth | AttendanceSummary) => [x.totalDays, x.presentDays, x.absentDays, x.excusedDays, x.lateDays, x.halfDays];
@@ -48,7 +48,7 @@ export const AttendanceMonths: React.FC<AttendanceMonthsProps> = ({ months, summ
                 {min != null && <div className="month-min" style={{ bottom: `${min}%` }}></div>}
               </div>
               <div className="month-names">
-                {shown.map((month) => <span key={month}>{parseDate(`${month}-01`)?.toLocaleDateString(undefined, { month: 'short' })}</span>)}
+                {shown.map((month) => <span key={month}>{dateText(parseDate(`${month}-01`), { month: 'short' })}</span>)}
               </div>
             </div>
             {min != null && <p className="small text-muted mb-0 mt-3">{t('The dashed line is the {min} the school asks for.', { min: formatPercent(min) })}</p>}
