@@ -88,11 +88,12 @@ const RequestDialog: React.FC<{ studentId?: string; kinds: RequestKind[]; onHide
 
 const canPrint = (r: OfficeRequest) => r.status === 'APPROVED' || r.status === 'USED';
 
-/** Requests of one student, for the family. */
-const FamilyRequests: React.FC<{ studentId: string; kinds: RequestKind[] }> = ({ studentId, kinds }) => {
+/** Requests of one student, for the family; or only the certificates. */
+export const FamilyRequests: React.FC<{ studentId: string; kinds: RequestKind[]; certificatesOnly?: boolean }> = ({ studentId, kinds, certificatesOnly }) => {
   const { t } = useLang();
   const { data, loading, error, setError, reload } = useLoad(() => requestService.list(studentId), [studentId]);
   const [adding, setAdding] = useState(false);
+  const shown = (data || []).filter((r) => !certificatesOnly || r.kind === 'CERTIFICATE');
   const [printing, setPrinting] = useState<OfficeRequest | null>(null);
   const withdraw = async (r: OfficeRequest) => {
     try {
@@ -105,21 +106,21 @@ const FamilyRequests: React.FC<{ studentId: string; kinds: RequestKind[] }> = ({
   return (
     <Card className="border-0 shadow-sm">
       <Card.Header className="bg-white d-flex justify-content-between align-items-center">
-        <h5 className="mb-0">{t('Requests to the office')}</h5>
-        <Button size="sm" onClick={() => setAdding(true)}><i className="bi bi-plus-lg me-1"></i>{t('New request')}</Button>
+        <h5 className="mb-0">{t(certificatesOnly ? 'Certificates' : 'Requests to the office')}</h5>
+        <Button size="sm" onClick={() => setAdding(true)}><i className="bi bi-plus-lg me-1"></i>{t(certificatesOnly ? 'Ask for a certificate' : 'New request')}</Button>
       </Card.Header>
       {error && <Alert variant="danger" className="m-3" dismissible onClose={() => setError('')}>{error}</Alert>}
-      {loading && !data ? <Loading /> : !data?.length ? <Empty>{t('No requests yet')}</Empty> : (
+      {loading && !data ? <Loading /> : !shown.length ? <Empty>{t(certificatesOnly ? 'No certificates yet. Ask for one here; you can print it when the office has approved it.' : 'No requests yet')}</Empty> : (
         <Table responsive hover className="mb-0 align-middle">
           <tbody>
-            {data.map((r) => (
+            {shown.map((r) => (
               <tr key={r.id}>
                 <td><What request={r} /></td>
                 <td><StatusBadge status={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {/* The signed certificate is handed out by the office */}
-                  {canPrint(r) && r.kind === 'GATE_PASS' && <Button size="sm" variant="outline-secondary" onClick={() => setPrinting(r)}><i className="bi bi-printer me-1"></i>{t('Print')}</Button>}
-                  {canPrint(r) && r.kind === 'CERTIFICATE' && <span className="small text-muted">{t('Ready at the office')}</span>}
+                  {/* The server leaves out the text of a certificate that only the office prints */}
+                  {canPrint(r) && (r.kind === 'GATE_PASS' || r.text) && <Button size="sm" variant="outline-secondary" onClick={() => setPrinting(r)}><i className="bi bi-printer me-1"></i>{t('Print')}</Button>}
+                  {canPrint(r) && r.kind === 'CERTIFICATE' && !r.text && <span className="small text-muted">{t('Ready at the office')}</span>}
                   {r.status === 'PENDING' && <Button size="sm" variant="outline-danger" onClick={() => withdraw(r)}>{t('Withdraw')}</Button>}
                 </td>
               </tr>

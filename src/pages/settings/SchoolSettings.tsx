@@ -444,6 +444,7 @@ const Documents: React.FC<PartProps> = (props) => {
             </div>
             <Form.Control as="textarea" rows={4} required aria-label={t('Text of the certificate')} placeholder={t('Text of the certificate')} value={x.text} onChange={(e) => template(i, { text: e.target.value })} />
             <Form.Check className="mt-2" id={`leaving-${i}`} checked={x.leaving} onChange={(e) => template(i, { leaving: e.target.checked })} label={t('Given when a student leaves the school')} />
+            <Form.Check className="mt-1" id={`office-only-${i}`} checked={!!x.officeOnly} onChange={(e) => template(i, { officeOnly: e.target.checked })} label={t('Only the office prints it; the family collects it there')} />
           </div>
         ))}
         <Button size="sm" variant="outline-primary" onClick={() => change({ certificateTemplates: [...templates, { name: '', text: '', leaving: false }] })}>{t('Add a certificate')}</Button>

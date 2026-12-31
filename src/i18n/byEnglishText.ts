@@ -1623,4 +1623,7 @@ export const byEnglishText: Record<string, [string, string]> = {
   'Nobody asks to cancel this payment any more': ['अब कोई इस भुगतान को रद्द करने को नहीं कह रहा', 'اب کوئی اس ادائیگی کو منسوخ کرنے کو نہیں کہہ رہا'],
   'Fee amount': ['कुल फीस', 'کل فیس'],
   'Money received': ['मिली रकम', 'ملی رقم'],
+  'Only the office prints it; the family collects it there': ['इसे सिर्फ़ ऑफिस प्रिंट करेगा; परिवार वहीं से लेगा', 'اسے صرف دفتر پرنٹ کرے گا؛ خاندان وہیں سے لے گا'],
+  'Ask for a certificate': ['प्रमाण पत्र माँगें', 'سرٹیفکیٹ مانگیں'],
+  'No certificates yet. Ask for one here; you can print it when the office has approved it.': ['अभी कोई प्रमाण पत्र नहीं है। यहाँ से माँगें; ऑफिस की मंज़ूरी के बाद आप इसे प्रिंट कर सकते हैं।', 'ابھی کوئی سرٹیفکیٹ نہیں ہے۔ یہاں سے مانگیں؛ دفتر کی منظوری کے بعد آپ اسے پرنٹ کر سکتے ہیں۔'],
 };
