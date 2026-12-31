@@ -16,6 +16,7 @@ import { Setup } from './pages/Setup';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { ResetPassword } from './pages/ResetPassword';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { DeskDashboard } from './pages/DeskDashboard';
 import { TeacherDashboard } from './pages/TeacherDashboard';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { ParentDashboard } from './pages/ParentDashboard';
@@ -144,11 +145,9 @@ const Dashboard: React.FC = () => {
     case 'TEACHER':
       return <TeacherDashboard />;
     case 'ACCOUNTANT':
-      return <Navigate to="/fees" replace />;
     case 'RECEPTIONIST':
-      return <Navigate to="/students" replace />;
     case 'HR':
-      return <Navigate to="/staff/leave" replace />;
+      return <DeskDashboard />;
     case 'STUDENT':
       return <StudentDashboard />;
     case 'PARENT':

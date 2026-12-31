@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ListTable } from '../components/ListTable';
 import { Avatar } from '../components/Avatar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -23,8 +23,10 @@ export const StudentList: React.FC = () => {
   const navigate = useNavigate();
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const admits = office || hasRole('RECEPTIONIST');
-  const [text, setText] = useState('');
-  const [query, setQuery] = useState('');
+  // The search box of the reception's home page leads here
+  const asked = useSearchParams()[0].get('q') || '';
+  const [text, setText] = useState(asked);
+  const [query, setQuery] = useState(asked);
   const [classId, setClassId] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive' | ''>('active');
   const [page, setPage] = useState(0);
