@@ -33,6 +33,12 @@ export function paymentsOf(fee: Fee): FeePayment[] {
   return [{ amount: fee.paidAmount, method: fee.paymentMethod, receiptNumber: fee.receiptNumber, date: fee.paidDate || '' }];
 }
 
+/** The payments the accountant asks the school admin to cancel. A receipt for several fees is one question. */
+export function cancelRequests(fees: Fee[]): { fee: Fee; payment: FeePayment }[] {
+  return fees.flatMap((fee) => (fee.payments || []).filter((p) => p.cancelAskedOn && !p.cancelledOn).map((payment) => ({ fee, payment })))
+    .filter((a, i, all) => !a.payment.receiptNumber || all.findIndex((b) => b.payment.receiptNumber === a.payment.receiptNumber) === i);
+}
+
 export interface ReceiptLine {
   fee: Fee;
   payment: FeePayment;

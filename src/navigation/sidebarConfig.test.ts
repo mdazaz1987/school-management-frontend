@@ -31,16 +31,16 @@ test('a group with one page left becomes that page', () => {
 });
 
 test('an accountant sees the fees and nothing else of the school', () => {
-  expect(paths(getSidebar(['ACCOUNTANT']))).toEqual(['/fees', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['ACCOUNTANT']))).toEqual(['/dashboard', '/fees', '/notifications', '/holidays']);
 });
 
 test('a receptionist sees the students and nothing else of the school', () => {
-  expect(paths(getSidebar(['RECEPTIONIST']))).toEqual(['/students', '/notifications', '/holidays']);
-  expect(paths(getSidebar(['ACCOUNTANT', 'RECEPTIONIST']))).toEqual(['/fees', '/students', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['RECEPTIONIST']))).toEqual(['/dashboard', '/students', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['ACCOUNTANT', 'RECEPTIONIST']))).toEqual(['/dashboard', '/fees', '/students', '/notifications', '/holidays']);
 });
 
 test('HR sees the teachers, their leave and their salaries, and nothing of the students', () => {
-  expect(paths(getSidebar(['HR']))).toEqual(['/teachers', '/staff/leave', '/payroll', '/notifications', '/holidays']);
+  expect(paths(getSidebar(['HR']))).toEqual(['/dashboard', '/teachers', '/staff/leave', '/payroll', '/notifications', '/holidays']);
   expect(paths(getSidebar(['HR'], rules(['payroll'])))).not.toContain('/payroll');
 });
 

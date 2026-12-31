@@ -110,6 +110,7 @@ const principal: SidebarGroup = { label: 'Whole school', icon: 'bi-building', it
 
 /** The accountant, the receptionist and HR: only their own work. One person may do several of these. */
 const deskWork = (roles: UserRole[]): SidebarEntry[] => [
+  dashboard,
   ...(roles.includes('ACCOUNTANT') ? [{ path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' }] : []),
   ...(roles.includes('RECEPTIONIST') ? [{ path: '/students', label: 'nav.students', icon: 'bi-people' }] : []),
   ...(roles.includes('HR') ? [{ path: '/teachers', label: 'nav.teachers', icon: 'bi-person-badge' }, staffLeave, salaries] : []),
@@ -225,9 +226,13 @@ const PHONE_TABS: Record<string, SidebarItem[]> = {
   ],
 };
 
+/** Names that fit under a picture of the bar. */
+const SHORT: Record<string, string> = { '/staff/leave': 'Leave', '/holidays': 'Calendar', '/notifications': 'Notices' };
+
 /** At most four pages for the bar on a phone; everything else is in the menu behind "More". */
 export function getPhoneTabs(roles: UserRole[] = [], rules: SchoolRules | null = null): SidebarItem[] {
   const own = PHONE_TABS[mainRole(roles) || ''];
-  const all = own ? [{ ...dashboard, label: 'Home', icon: 'bi-house-door' }, ...own] : deskWork(roles).filter((e): e is SidebarItem => !isGroup(e));
+  const all = [{ ...dashboard, label: 'Home', icon: 'bi-house-door' }, ...(own || deskWork(roles).slice(1).filter((e): e is SidebarItem => !isGroup(e))
+    .map((e) => ({ ...e, label: SHORT[e.path] || e.label })))];
   return all.filter((i) => pageIsOn(rules, i.path)).slice(0, 4);
 }

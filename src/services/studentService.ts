@@ -94,7 +94,7 @@ const studentFields = (d: Partial<StudentCreateRequest>) => ({
 
 export const studentService = {
   /** One page of the school's students, narrowed down by what is given. */
-  async list(params: { page: number; size: number; query?: string; classId?: string; active?: boolean }): Promise<PageResponse<Student>> {
+  async list(params: { page: number; size: number; query?: string; classId?: string; active?: boolean; sort?: string }): Promise<PageResponse<Student>> {
     return toPage(await apiService.get<any>('/students', params), normalizeStudent);
   },
 

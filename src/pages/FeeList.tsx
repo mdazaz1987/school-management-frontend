@@ -14,6 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
+import { cancelRequests } from '../utils/feeAccounts';
 import { errorText } from '../services/api';
 import { facilityService } from '../services/facilityService';
 import { feeService } from '../services/feeService';
@@ -53,9 +54,7 @@ export const FeeList: React.FC = () => {
   const sum = (value: (f: Fee) => number) => counted.reduce((total, f) => total + value(f), 0);
   const filter = (set: (v: string) => void) => (e: React.ChangeEvent<any>) => { set(e.target.value); setPage(0); };
 
-  // A receipt for several fees is one question
-  const asked = (data?.fees || []).flatMap((fee) => fee.payments.filter((p) => p.cancelAskedOn && !p.cancelledOn).map((payment) => ({ fee, payment })))
-    .filter((a, i, all) => !a.payment.receiptNumber || all.findIndex((b) => b.payment.receiptNumber === a.payment.receiptNumber) === i);
+  const asked = cancelRequests(data?.fees || []);
 
   const [adding, setAdding] = useState(false);
   const addMissing = async () => {
