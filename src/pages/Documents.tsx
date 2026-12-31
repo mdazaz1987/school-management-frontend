@@ -14,20 +14,23 @@ import { examService } from '../services/examService';
 import { ReportCard, reportCardService } from '../services/reportCardService';
 import { studentService } from '../services/studentService';
 import { Student } from '../types';
+import { isOn } from '../utils/features';
 import { fullName } from '../utils/format';
+import { FamilyRequests } from './Requests';
 
-type Kind = 'report' | 'ticket' | 'card';
+type Kind = 'report' | 'ticket' | 'card' | 'certificate';
 const KINDS: { key: Kind; label: string }[] = [
   { key: 'report', label: 'Report card' },
   { key: 'ticket', label: 'Hall ticket' },
   { key: 'card', label: 'ID card' },
+  { key: 'certificate', label: 'Certificates' },
 ];
 
-const Kinds: React.FC<{ kind: Kind; onChange: (kind: Kind) => void; cards?: boolean }> = ({ kind, onChange, cards }) => {
+const Kinds: React.FC<{ kinds: Kind[]; kind: Kind; onChange: (kind: Kind) => void }> = ({ kinds, kind, onChange }) => {
   const { t } = useLang();
   return (
     <Nav variant="tabs" className="mb-3 d-print-none" activeKey={kind} onSelect={(k) => onChange(k as Kind)}>
-      {KINDS.filter((k) => cards || k.key !== 'card').map((k) => <Nav.Item key={k.key}><Nav.Link eventKey={k.key}>{t(k.label)}</Nav.Link></Nav.Item>)}
+      {KINDS.filter((k) => kinds.includes(k.key)).map((k) => <Nav.Item key={k.key}><Nav.Link eventKey={k.key}>{t(k.label)}</Nav.Link></Nav.Item>)}
     </Nav>
   );
 };
@@ -95,18 +98,20 @@ const HallTickets: React.FC<{ classId: string; students: Student[] }> = ({ class
   );
 };
 
+const IdCards: React.FC<{ students: Student[] }> = ({ students }) => (
+  <>
+    <Bar />
+    <div className="id-cards">{students.map((s) => <IdCard key={s.id} student={s} />)}</div>
+  </>
+);
+
 const ClassDocuments: React.FC<{ kind: Kind; classId: string; only: string; students: Student[] }> = ({ kind, classId, only, students }) => {
   const { t } = useLang();
   const shown = students.filter((s) => !only || s.id === only);
   if (kind === 'report') return <ReportCards load={(year) => reportCardService.ofClass(classId, year)} only={only} staff />;
   if (shown.length === 0) return <Empty>{t('Nobody is in this class')}</Empty>;
   if (kind === 'ticket') return <HallTickets classId={classId} students={shown} />;
-  return (
-    <>
-      <Bar />
-      <div className="id-cards">{shown.map((s) => <IdCard key={s.id} student={s} />)}</div>
-    </>
-  );
+  return <IdCards students={shown} />;
 };
 
 /** For staff: one kind of document for a whole class or one of its students. */
@@ -135,7 +140,7 @@ export const Documents: React.FC = () => {
     >
       {!classId ? <Empty icon="bi-door-open">{t(office ? 'Create a class first' : 'No class is assigned to you yet. Ask the school office.')}</Empty> : (
         <>
-          <Kinds kind={kind} onChange={setKind} cards={office} />
+          <Kinds kinds={office ? ['report', 'ticket', 'card'] : ['report', 'ticket']} kind={kind} onChange={setKind} />
           <ClassDocuments key={classId} kind={kind} classId={classId} only={only} students={students.data || []} />
         </>
       )}
@@ -144,13 +149,19 @@ export const Documents: React.FC = () => {
 };
 
 const OwnDocuments: React.FC<{ student: Student }> = ({ student }) => {
+  const { rules } = useSchool();
   const [kind, setKind] = useState<Kind>('report');
+  const kinds: Kind[] = ['report', 'ticket'];
+  // Who has left the school has no card any more
+  if (student.isActive !== false) kinds.push('card');
+  if (isOn(rules, 'requests')) kinds.push('certificate');
   return (
     <>
-      <Kinds kind={kind} onChange={setKind} />
-      {kind === 'report'
-        ? <ReportCards load={async (year) => [await reportCardService.ofStudent(student.id, year)]} />
-        : <HallTickets classId={student.classId} students={[student]} />}
+      <Kinds kinds={kinds} kind={kind} onChange={setKind} />
+      {kind === 'report' && <ReportCards load={async (year) => [await reportCardService.ofStudent(student.id, year)]} />}
+      {kind === 'ticket' && <HallTickets classId={student.classId} students={[student]} />}
+      {kind === 'card' && <IdCards students={[student]} />}
+      {kind === 'certificate' && <FamilyRequests studentId={student.id} kinds={['CERTIFICATE']} certificatesOnly />}
     </>
   );
 };

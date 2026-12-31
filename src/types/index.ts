@@ -232,6 +232,8 @@ export interface CertificateTemplate {
   text: string;
   /** Given when a student leaves the school. */
   leaving: boolean;
+  /** The family collects it at the office and cannot print it. */
+  officeOnly?: boolean;
 }
 
 /** What is saved in Settings: like the rules, but anything may be missing. */
