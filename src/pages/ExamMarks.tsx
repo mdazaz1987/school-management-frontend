@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
@@ -98,15 +99,15 @@ export const ExamMarks: React.FC = () => {
           <Card className="border-0 shadow-sm">
             {rows.length === 0 ? <Empty icon="bi-people">{t('There are no students in this class')}</Empty> : (
               <>
-                <Table responsive hover className="mb-0 align-middle">
-                  <thead><tr><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Marks')}</th><th>{t('Absent')}</th><th>%</th><th>{t('Grade')}</th><th>{t('Result')}</th><th>{t('Remarks')}</th></tr></thead>
+                <ListTable>
+                  <thead><tr><th data-minor>{t('Roll number')}</th><th data-title>{t('Name')}</th><th>{t('Marks')}</th><th>{t('Absent')}</th><th data-minor>%</th><th data-minor>{t('Grade')}</th><th data-minor>{t('Result')}</th><th data-wide>{t('Remarks')}</th></tr></thead>
                   <tbody>
                     {rows.map((r) => {
                       const x = entries[r.studentId] || { marks: '', absent: false, remarks: '' };
                       return (
                         <tr key={r.studentId}>
                           <td>{r.rollNumber || '-'}</td>
-                          <td>{r.studentName}</td>
+                          <td>{r.rollNumber && <span className="d-md-none text-muted">{r.rollNumber}. </span>}{r.studentName}</td>
                           <td style={{ width: 130 }}>
                             <Form.Control type="number" size="sm" min={0} max={exam.totalMarks} step="any" aria-label={`${t('Marks')} ${r.studentName}`} disabled={data?.locked || x.absent} value={x.marks} onChange={(e) => set(r.studentId, { marks: e.target.value })} />
                           </td>
@@ -119,8 +120,8 @@ export const ExamMarks: React.FC = () => {
                       );
                     })}
                   </tbody>
-                </Table>
-                {(!data?.locked || (data.mayPublish && !exam.isPublished)) && <Card.Footer className="bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                </ListTable>
+                {(!data?.locked || (data.mayPublish && !exam.isPublished)) && <Card.Footer className="save-bar bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                   <span className="text-muted">{open > 0 && t('{count} students without marks', { count: open })}</span>
                   <div className="d-flex gap-2">
                     {!data?.locked && <Button type="submit" disabled={saving || filled.length === 0}>{saving ? t('Saving...') : t('Save marks')}</Button>}
@@ -134,7 +135,7 @@ export const ExamMarks: React.FC = () => {
             <Card className="border-0 shadow-sm mt-4">
               <Card.Header className="bg-white"><strong>{t('Corrected marks')}</strong></Card.Header>
               <Table responsive className="mb-0 align-middle">
-                <thead><tr><th>{t('Name')}</th><th>{t('Before')}</th><th>{t('After')}</th><th>{t('Changed by')}</th><th>{t('Date')}</th><th></th></tr></thead>
+                <thead><tr><th data-title>{t('Name')}</th><th>{t('Before')}</th><th>{t('After')}</th><th>{t('Changed by')}</th><th>{t('Date')}</th><th></th></tr></thead>
                 <tbody>
                   {changes.map((c, i) => (
                     <tr key={i}>

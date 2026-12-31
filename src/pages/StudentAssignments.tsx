@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Form, Modal, Nav, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Form, Modal, Nav } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Attachments, fileLabel } from '../components/Attachments';
 import { Empty, Page } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
@@ -98,7 +99,7 @@ export const StudentAssignments: React.FC = () => {
         {shown.length === 0 ? (
           <Empty icon="bi-file-text">{t('Nothing here')}</Empty>
         ) : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead>
               <tr>
                 <th>{t('Title')}</th>
@@ -129,7 +130,7 @@ export const StudentAssignments: React.FC = () => {
                 );
               })}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

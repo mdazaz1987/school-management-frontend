@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ClassSubjects } from '../components/ClassSubjects';
 import { Empty, Page } from '../components/Page';
 import { StandardSubjects } from '../components/StandardSubjects';
@@ -74,7 +75,7 @@ export const SubjectList: React.FC = () => {
       <Form.Control type="search" className="mb-3" aria-label={t('Search')} placeholder={t('Name or code')} value={search} onChange={(e) => setSearch(e.target.value)} />
       <Card className="border-0 shadow-sm">
         {subjects.length === 0 ? <Empty icon="bi-book">{t('No subjects yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Subject')}</th><th>{t('Type')}</th><th>{t('Classes')}</th><th>{t('Teachers')}</th><th></th></tr></thead>
             <tbody>
               {subjects.map((s) => (
@@ -90,7 +91,7 @@ export const SubjectList: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <StandardSubjects show={adding} schoolId={user?.schoolId} onHide={() => setAdding(false)} onDone={async () => { setAdding(false); await reload(); setByClass(true); }} />

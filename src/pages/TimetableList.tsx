@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Badge, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Col, Form, Modal, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
 import { TimetableGrid } from '../components/TimetableGrid';
@@ -57,8 +58,8 @@ export const TimetableList: React.FC = () => {
       </Row>
       <Card className="border-0 shadow-sm">
         {list.length === 0 ? <Empty icon="bi-calendar3">{t('No timetables yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Class')}</th><th>{t('Academic year')}</th><th>{t('Lessons')}</th><th>{t('Status')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th>{t('Class')}</th><th data-minor>{t('Academic year')}</th><th>{t('Lessons')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {list.map((x) => (
                 <tr key={x.id}>
@@ -77,7 +78,7 @@ export const TimetableList: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <Modal show={!!shown} onHide={() => setShown(null)} size="xl">

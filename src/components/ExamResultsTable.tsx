@@ -1,5 +1,5 @@
 import React from 'react';
-import { Table } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { StudentResult } from '../services/examService';
 import { formatDate, formatPercent } from '../utils/format';
@@ -11,7 +11,7 @@ export const ExamResultsTable: React.FC<{ results: StudentResult[] }> = ({ resul
   const { t } = useLang();
   if (results.length === 0) return <Empty icon="bi-clipboard-data">{t('No results have been published yet')}</Empty>;
   return (
-    <Table responsive hover className="align-middle mb-0">
+    <ListTable>
       <thead>
         <tr>
           <th>{t('Exam')}</th><th>{t('Subject')}</th><th>{t('Date')}</th><th>{t('Marks')}</th><th>%</th><th>{t('Grade')}</th><th>{t('Result')}</th><th>{t('Remarks')}</th>
@@ -31,6 +31,6 @@ export const ExamResultsTable: React.FC<{ results: StudentResult[] }> = ({ resul
           </tr>
         ))}
       </tbody>
-    </Table>
+    </ListTable>
   );
 };

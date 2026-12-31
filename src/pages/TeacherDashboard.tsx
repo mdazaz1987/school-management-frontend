@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Card, Col, ListGroup, Row, Table } from 'react-bootstrap';
+import { Button, Card, Col, ListGroup, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { BirthdayCard } from '../components/BirthdayCard';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { LeaveDialog, TEACHER_LEAVE_TYPES } from '../components/LeaveDialog';
@@ -73,11 +74,11 @@ export const TeacherDashboard: React.FC = () => {
       {hasRole('PRINCIPAL') && <><h5>{t('Whole school')}</h5><SchoolNumbers /><h5>{t('My teaching')}</h5></>}
       {s && (
         <Row className="g-3 mb-4">
-          <Col sm={6} xl><StatCard label={t('nav.my_classes')} value={s.totalClasses} icon="bi-door-open" onClick={() => navigate('/teacher/my-classes')} /></Col>
-          <Col sm={6} xl><StatCard label={t('Students')} value={s.totalStudents} icon="bi-people" color="success" onClick={() => navigate('/teacher/students')} /></Col>
-          <Col sm={6} xl><StatCard label={t('Lessons today')} value={holiday ? 0 : s.todayClasses} icon="bi-calendar3" color="info" onClick={() => navigate('/teacher/timetable')} /></Col>
-          <Col sm={6} xl><StatCard label={t('To be marked')} value={s.pendingGrading} icon="bi-star" color="warning" onClick={() => navigate('/teacher/grading')} /></Col>
-          <Col sm={6} xl><StatCard label={t('Attendance today')} value={formatPercent(s.attendanceToday)} icon="bi-percent" color="success" onClick={() => navigate('/teacher/attendance')} /></Col>
+          <Col xs={6} xl><StatCard label={t('nav.my_classes')} value={s.totalClasses} icon="bi-door-open" onClick={() => navigate('/teacher/my-classes')} /></Col>
+          <Col xs={6} xl><StatCard label={t('Students')} value={s.totalStudents} icon="bi-people" color="success" onClick={() => navigate('/teacher/students')} /></Col>
+          <Col xs={6} xl><StatCard label={t('Lessons today')} value={holiday ? 0 : s.todayClasses} icon="bi-calendar3" color="info" onClick={() => navigate('/teacher/timetable')} /></Col>
+          <Col xs={6} xl><StatCard label={t('To be marked')} value={s.pendingGrading} icon="bi-star" color="warning" onClick={() => navigate('/teacher/grading')} /></Col>
+          <Col xs={6} xl><StatCard label={t('Attendance today')} value={formatPercent(s.attendanceToday)} icon="bi-percent" color="success" onClick={() => navigate('/teacher/attendance')} /></Col>
         </Row>
       )}
       <Row className="g-3 mb-4">
@@ -113,7 +114,7 @@ export const TeacherDashboard: React.FC = () => {
           <Button size="sm" variant="link" onClick={() => navigate('/teacher/grading')}>{t('View all')}</Button>
         </Card.Header>
         {!data?.recent.length ? <Empty>{t('Nothing handed in yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Student')}</th><th>{t('Title')}</th><th>{t('Class')}</th><th>{t('Handed in on')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {data.recent.map((r) => (
@@ -124,7 +125,7 @@ export const TeacherDashboard: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <Card className="border-0 shadow-sm">

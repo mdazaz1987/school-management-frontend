@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Col, Form, Modal, Row } from 'react-bootstrap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
 import { PHOTO_TYPES } from '../components/PhotoUpload';
@@ -200,9 +201,9 @@ export const Payroll: React.FC = () => {
       loading={loading && !data}
     >
       <Row className="g-3 mb-3">
-        <Col md={4}><StatCard label={t('Salaries of {month}', { month: formatMonth(month) })} value={sum(slips)} icon="bi-wallet2" /></Col>
-        <Col md={4}><StatCard label={t('Paid')} value={sum(slips.filter((s) => s.paid))} icon="bi-check-circle" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Still to pay')} value={sum(slips.filter((s) => !s.paid))} icon="bi-hourglass" color="warning" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Salaries of {month}', { month: formatMonth(month) })} value={sum(slips)} icon="bi-wallet2" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Paid')} value={sum(slips.filter((s) => s.paid))} icon="bi-check-circle" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Still to pay')} value={sum(slips.filter((s) => !s.paid))} icon="bi-hourglass" color="warning" /></Col>
       </Row>
       {proofError && <Alert variant="warning" dismissible onClose={() => setProofError('')}>{t('The payment was saved, but the screenshot was not. Add it from the payslip.')} {t(proofError)}</Alert>}
       {month === thisMonth && slips.some((s) => !s.paid) && <Alert variant="info">{t('This month is not over yet. Leave without pay that comes later can still change a salary until it is paid.')}</Alert>}
@@ -213,11 +214,11 @@ export const Payroll: React.FC = () => {
       )}
       <Card className="border-0 shadow-sm">
         {slips.length === 0 ? <Empty icon="bi-wallet2">{t('Nobody worked at the school in this month')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead>
               <tr>
                 <th><Form.Check aria-label={t('Select all')} disabled={!payable.length} checked={payable.length > 0 && selected.length === payable.length} onChange={(e) => setChosen(e.target.checked ? payable.map((s) => s.teacherId) : [])} /></th>
-                <th>{t('Teacher')}</th><th className="text-end">{t('Monthly salary')}</th><th className="text-end">{t('Without pay')}</th>
+                <th data-title>{t('Teacher')}</th><th className="text-end">{t('Monthly salary')}</th><th className="text-end">{t('Without pay')}</th>
                 <th className="text-end">{t('Allowances and deductions')}</th><th className="text-end">{t('Net salary')}</th><th>{t('Status')}</th><th></th>
               </tr>
             </thead>
@@ -254,7 +255,7 @@ export const Payroll: React.FC = () => {
                 );
               })}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       {open?.kind === 'pay' && <PayDialog slip={open.slip} onHide={() => setOpen(null)} onSaved={() => saved(t('Saved.'))} />}

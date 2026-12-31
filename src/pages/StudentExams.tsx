@@ -30,11 +30,11 @@ export const StudentExams: React.FC = () => {
   return (
     <Page title={t('nav.exams_results')} error={error} loading={loading}>
       <Row className="g-3 mb-4">
-        <Col md={4}><StatCard label={t('Average of {count} results', { count: marked.length })} value={formatPercent(average)} icon="bi-star" /></Col>
-        <Col md={4}>
+        <Col xs={6} md={4}><StatCard label={t('Average of {count} results', { count: marked.length })} value={formatPercent(average)} icon="bi-star" /></Col>
+        <Col xs={6} md={4}>
           <StatCard label={t('Next exam')} value={left === null ? '-' : left === 0 ? t('Today') : t('in {days} days', { days: left })} icon="bi-calendar-event" color="info" />
         </Col>
-        <Col md={4}><StatCard label={best ? `${t('Best result')}: ${best.subjectName || best.examName}` : t('Best result')} value={formatPercent(best?.percentage)} icon="bi-trophy" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={best ? `${t('Best result')}: ${best.subjectName || best.examName}` : t('Best result')} value={formatPercent(best?.percentage)} icon="bi-trophy" color="success" /></Col>
       </Row>
       <Card className="border-0 shadow-sm">
         <Card.Body>

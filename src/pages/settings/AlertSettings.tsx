@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Badge, Button, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Col, Form, Row } from 'react-bootstrap';
+import { ListTable } from '../../components/ListTable';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Section, useFields } from '../../components/Fields';
 import { Empty, Loading } from '../../components/Page';
@@ -215,7 +216,7 @@ const SentAlerts: React.FC<{ schoolId: string }> = ({ schoolId }) => {
       {data && data.messages.length > 0 && (
         <>
           <p>{t('Sent this month: {count}', { count: data.sentThisMonth })}</p>
-          <Table responsive hover className="align-middle mb-0">
+          <ListTable>
             <thead><tr><th>{t('Date')}</th><th>{t('Student')}</th><th>{t('About')}</th><th>{t('Mobile number')}</th><th>{t('Status')}</th></tr></thead>
             <tbody>
               {data.messages.map((m) => {
@@ -234,7 +235,7 @@ const SentAlerts: React.FC<{ schoolId: string }> = ({ schoolId }) => {
                 );
               })}
             </tbody>
-          </Table>
+          </ListTable>
           <Pager page={page} pages={data.pages} onChange={setPage} />
         </>
       )}

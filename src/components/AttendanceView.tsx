@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Modal, Nav, Row, Table } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -144,7 +145,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ studentId, leave
         {days.loading ? <Loading /> : records.length === 0 ? (
           <Empty icon="bi-calendar-check">{t('No attendance in this month')}</Empty>
         ) : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Date')}</th><th>{t('Day')}</th><th>{t('Status')}</th><th>{t('Remarks')}</th><th></th></tr></thead>
             <tbody>
               {records.map((r) => (
@@ -159,7 +160,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ studentId, leave
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

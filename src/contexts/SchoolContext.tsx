@@ -5,6 +5,7 @@ import { setupService, SetupStatus } from '../services/setupService';
 import { schoolService } from '../services/schoolService';
 import { loginSchool, setActiveSchoolId, setLoginSchool } from '../services/session';
 import { PublicSchool, School, SchoolRules } from '../types';
+import { readableColor } from '../utils/color';
 import { formatMoney, isoDay } from '../utils/format';
 
 interface SchoolContextValue {
@@ -121,6 +122,10 @@ export const SchoolProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       root.style.removeProperty('--school-color');
       root.style.removeProperty('--school-color-rgb');
     }
+    // On the screen it carries white text and small links, so a light colour is made darker there
+    const screen = readableColor(shown?.branding?.primaryColor);
+    if (screen) root.style.setProperty('--school-ui', screen);
+    else root.style.removeProperty('--school-ui');
     const accent = shown?.branding?.secondaryColor;
     if (hexToRgb(accent)) root.style.setProperty('--school-accent', accent!);
     else root.style.removeProperty('--school-accent');

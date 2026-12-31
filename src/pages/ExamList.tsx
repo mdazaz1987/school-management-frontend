@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
+import { Pager } from '../components/Pager';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,12 +14,15 @@ import { Exam } from '../types';
 import { classChoices, classLabel, formatDate, shortTime } from '../utils/format';
 import { loadExamClasses, mayChangeExams } from './ExamForm';
 
+const PAGE_SIZE = 25;
+
 export const ExamList: React.FC = () => {
   const { user, hasRole } = useAuth();
   const { t } = useLang();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [classId, setClassId] = useState('');
+  const [page, setPage] = useState(0);
   const [deleting, setDeleting] = useState<Exam | null>(null);
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const wholeSchool = office || hasRole('PRINCIPAL');
@@ -50,9 +55,9 @@ export const ExamList: React.FC = () => {
       loading={loading && !data}
     >
       <Row className="g-2 mb-3">
-        <Col md={8}><Form.Control type="search" aria-label={t('Search')} placeholder={t('Exam, subject or term')} value={search} onChange={(e) => setSearch(e.target.value)} /></Col>
+        <Col md={8}><Form.Control type="search" aria-label={t('Search')} placeholder={t('Exam, subject or term')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} /></Col>
         <Col md={4}>
-          <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <Form.Select aria-label={t('Class')} value={classId} onChange={(e) => { setClassId(e.target.value); setPage(0); }}>
             <option value="">{t('All classes')}</option>
             {classChoices(data?.classes).map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </Form.Select>
@@ -60,10 +65,10 @@ export const ExamList: React.FC = () => {
       </Row>
       <Card className="border-0 shadow-sm">
         {exams.length === 0 ? <Empty icon="bi-clipboard-check">{t('No exams yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Exam')}</th><th>{t('Class')}</th><th>{t('Subject')}</th><th>{t('Date')}</th><th>{t('Total marks')}</th><th>{t('Result')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th>{t('Exam')}</th><th>{t('Class')}</th><th>{t('Subject')}</th><th>{t('Date')}</th><th data-minor>{t('Total marks')}</th><th>{t('Result')}</th><th></th></tr></thead>
             <tbody>
-              {exams.map((x) => (
+              {exams.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((x) => (
                 <tr key={x.id}>
                   <td><strong>{x.name}</strong><div className="small text-muted">{[x.term, x.academicYear].filter(Boolean).join(' • ')}</div></td>
                   <td>{classLabel(data?.classes.find((c) => c.id === x.classId)) || x.className || '-'}</td>
@@ -79,8 +84,9 @@ export const ExamList: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
+        <Pager page={page} pages={Math.ceil(exams.length / PAGE_SIZE)} onChange={setPage} />
       </Card>
       <ConfirmDialog show={!!deleting} title={t('Delete "{name}"?', { name: deleting?.name || '' })} confirm={t('Delete')} onHide={() => setDeleting(null)} onConfirm={remove}>
         {t('The marks entered for it are deleted too. This cannot be undone.')}

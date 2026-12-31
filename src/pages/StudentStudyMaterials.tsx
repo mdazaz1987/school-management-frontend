@@ -1,5 +1,6 @@
 import React from 'react';
-import { Card, Table } from 'react-bootstrap';
+import { Card } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { Attachments } from '../components/Attachments';
 import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
@@ -24,7 +25,7 @@ export const StudentStudyMaterials: React.FC = () => {
         {!data?.length ? (
           <Empty icon="bi-book">{t('No study material yet')}</Empty>
         ) : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Shared on')}</th><th>{t('Files')}</th></tr></thead>
             <tbody>
               {data.map((m) => (
@@ -39,7 +40,7 @@ export const StudentStudyMaterials: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
     </Page>

@@ -137,6 +137,8 @@ const Academic: React.FC<PartProps> = (props) => {
     academicYear: school.configuration?.academicYear || '', academicYearStartMonth: String(school.configuration?.academicYearStartMonth || rules.academicYearStartMonth),
   });
   const [bands, setBands] = useState((form.gradeScale || []).map((b) => ({ grade: b.grade, min: String(b.minPercentage) })));
+  // The lowest grade above the failing one, which starts at 0
+  const lowest = bands.filter((b) => Number(b.min) > 0).sort((a, b) => Number(a.min) - Number(b.min))[0];
   const band = (i: number, part: Partial<{ grade: string; min: string }>) => setBands((all) => all.map((b, n) => (n === i ? { ...b, ...part } : b)));
   return (
     <Form onSubmit={(e) => {
@@ -168,6 +170,11 @@ const Academic: React.FC<PartProps> = (props) => {
             <Col xs={2}><Button variant="outline-danger" aria-label={t('Remove')} title={t('Remove')} onClick={() => setBands((all) => all.filter((_, n) => n !== i))}><i className="bi bi-trash"></i></Button></Col>
           </Row>
         ))}
+        {lowest && !!lowest.min && Number(lowest.min) !== Number(form.passPercentage) && (
+          <Alert variant="warning" className="py-2">
+            {t('A student passes from {pass}%, but the grade {grade} starts at {min}%. Results in between show a grade that does not fit "Pass" or "Fail". Use the same number for both.', { pass: Number(form.passPercentage), grade: lowest.grade, min: Number(lowest.min) })}
+          </Alert>
+        )}
         <Button size="sm" variant="outline-primary" onClick={() => { setBands((all) => [...all, { grade: '', min: '' }]); change({}); }}>{t('Add a grade')}</Button>
       </Section>
       <SaveBar saver={saver} />

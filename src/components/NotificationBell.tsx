@@ -63,10 +63,10 @@ export const NotificationBell: React.FC = () => {
   };
 
   return (
-    <Dropdown show={show} onToggle={toggle} align="end" className="me-2">
-      <Dropdown.Toggle variant="link" className="position-relative p-2 text-white text-decoration-none" aria-label={t('nav.notifications')}>
+    <Dropdown show={show} onToggle={toggle} align="end">
+      <Dropdown.Toggle variant="link" className="bell position-relative p-2 text-white text-decoration-none" aria-label={t('nav.notifications')}>
         <i className="bi bi-bell fs-5"></i>
-        {unread > 0 && <Badge bg="danger" pill className="position-absolute top-0 start-100 translate-middle">{unread > 99 ? '99+' : unread}</Badge>}
+        {unread > 0 && <Badge bg="danger" pill className="bell-count">{unread > 99 ? '99+' : unread}</Badge>}
       </Dropdown.Toggle>
       <Dropdown.Menu style={{ width: 350, maxWidth: '95vw', maxHeight: 500, overflowY: 'auto' }}>
         <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">

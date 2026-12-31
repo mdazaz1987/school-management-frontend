@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Modal, Row } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Attachments } from '../components/Attachments';
 import { Empty, Loading, Page } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
@@ -86,8 +87,8 @@ export const TeacherGrading: React.FC = () => {
       {work.error && <Alert variant="danger">{work.error}</Alert>}
       <Card className="border-0 shadow-sm">
         {work.loading ? <Loading /> : !work.data?.length ? <Empty>{t('Nothing handed in yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Handed in on')}</th><th>{t('Status')}</th><th>{t('Marks')}</th><th>{t('Grade')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th>{t('Roll number')}</th><th data-title>{t('Name')}</th><th>{t('Handed in on')}</th><th>{t('Status')}</th><th>{t('Marks')}</th><th>{t('Grade')}</th><th></th></tr></thead>
             <tbody>
               {work.data.map((s) => (
                 <tr key={s.id}>
@@ -103,7 +104,7 @@ export const TeacherGrading: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

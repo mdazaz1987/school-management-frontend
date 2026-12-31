@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { chargeFor } from '../components/FacilityChooser';
 import { Section } from '../components/Fields';
 import { Empty, Page } from '../components/Page';
@@ -64,7 +65,7 @@ export const Transport: React.FC = () => {
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white"><h5 className="mb-0">{t('Students who use the transport')} ({data?.length || 0})</h5></Card.Header>
         {!data?.length ? <Empty icon="bi-bus-front">{t('Nobody yet. Choose the transport when a student is admitted or edited.')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Student')}</th><th>{t('Class')}</th><th>{t('Where the student gets on')}</th><th className="text-end">km</th><th className="text-end">{t(feeLabel)}</th></tr></thead>
             <tbody>
               {[...data].sort((a, b) => (a.pickupPoint || '').localeCompare(b.pickupPoint || '') || a.name.localeCompare(b.name)).map((p) => (
@@ -74,7 +75,7 @@ export const Transport: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
     </Page>

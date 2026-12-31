@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Empty, Page } from '../components/Page';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
@@ -63,8 +64,8 @@ export const TeacherStudents: React.FC = () => {
       </Card>
       <Card className="border-0 shadow-sm">
         {students.length === 0 ? <Empty icon="bi-people">{t('No students')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Class')}</th><th>{t('Attendance')}</th><th>{t('Average marks')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th>{t('Roll number')}</th><th data-title>{t('Name')}</th><th>{t('Class')}</th><th>{t('Attendance')}</th><th>{t('Average in exams')}</th><th></th></tr></thead>
             <tbody>
               {students.map((s) => (
                 <tr key={s.id}>
@@ -77,7 +78,7 @@ export const TeacherStudents: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
     </Page>

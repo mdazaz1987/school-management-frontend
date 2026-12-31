@@ -2,7 +2,7 @@ import React from 'react';
 import { NavDropdown } from 'react-bootstrap';
 import { useLang } from '../contexts/LangContext';
 
-const languages = [
+export const languages = [
   { code: 'en', label: 'common.english' },
   { code: 'hi', label: 'common.hindi' },
   { code: 'ur', label: 'common.urdu' },

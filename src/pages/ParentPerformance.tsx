@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert, Card, Col, ProgressBar, Row, Tab, Table, Tabs } from 'react-bootstrap';
+import { Alert, Card, Col, ProgressBar, Row, Tab, Tabs } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Attachments } from '../components/Attachments';
 import { ChildPage } from '../components/ChildPage';
 import { ExamResultsTable } from '../components/ExamResultsTable';
@@ -34,9 +35,9 @@ const Performance: React.FC<{ childId: string }> = ({ childId }) => {
   return (
     <>
       <Row className="g-3 mb-4">
-        <Col md={4}><StatCard label={t('Average marks')} value={formatPercent(grades.averageMarks)} icon="bi-star" color="warning" /></Col>
-        <Col md={4}><StatCard label={t('Marked work')} value={`${grades.gradedAssignments} / ${grades.totalAssignments}`} icon="bi-check2-square" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Exam results')} value={results.length} icon="bi-clipboard-data" color="info" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Average in exams this year')} value={formatPercent(grades.examAverage)} icon="bi-star" color="warning" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Marked work')} value={`${grades.gradedAssignments} / ${grades.totalAssignments}`} icon="bi-check2-square" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Exam results')} value={results.length} icon="bi-clipboard-data" color="info" /></Col>
       </Row>
       <Card className="border-0 shadow-sm">
         <Card.Body>
@@ -45,7 +46,7 @@ const Performance: React.FC<{ childId: string }> = ({ childId }) => {
             <Tab eventKey="exams" title={t('Exam results')}><ExamResultsTable results={results} /></Tab>
             <Tab eventKey="work" title={t('Homework and quizzes')}>
               {work.length === 0 ? <Empty>{t('Nothing here')}</Empty> : (
-                <Table responsive hover className="align-middle">
+                <ListTable>
                   <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Due date')}</th><th>{t('Marks')}</th><th>{t('Status')}</th></tr></thead>
                   <tbody>
                     {work.map(({ assignment: a, submission: s }) => (
@@ -62,7 +63,7 @@ const Performance: React.FC<{ childId: string }> = ({ childId }) => {
                       </tr>
                     ))}
                   </tbody>
-                </Table>
+                </ListTable>
               )}
             </Tab>
             <Tab eventKey="subjects" title={t('By subject')}>

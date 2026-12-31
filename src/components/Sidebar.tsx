@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Button, Nav } from 'react-bootstrap';
+import { Nav } from 'react-bootstrap';
 import { Link, useLocation } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,18 +9,17 @@ import { getSidebar, isGroup, SidebarItem } from '../navigation/sidebarConfig';
 // Kept outside: every page draws its own menu, and a group should stay open from page to page
 let lastOpened: string | null = null;
 
-export const Sidebar: React.FC = () => {
+/** The pages a person can open. On a wide screen beside the page, on a phone behind "More" in the bar below it. */
+export const Menu: React.FC<{ onOpen?: () => void }> = ({ onOpen }) => {
   const { pathname } = useLocation();
   const { t } = useLang();
   const { user } = useAuth();
   const { rules } = useSchool();
   const entries = useMemo(() => getSidebar(user?.roles, rules), [user?.roles, rules]);
-  const [open, setOpen] = useState(false); // only matters on a phone, where the menu would fill the screen
   const active = (path: string) => pathname === path || (path !== '/dashboard' && pathname.startsWith(`${path}/`));
   const current = entries.find((e) => isGroup(e) && e.items.some((i) => active(i.path)))?.label || null;
   const [opened, setOpened] = useState<string | null>(current || lastOpened);
   useEffect(() => {
-    setOpen(false);
     if (current) setOpened(current);
   }, [pathname, current]);
   useEffect(() => {
@@ -32,6 +31,7 @@ export const Sidebar: React.FC = () => {
       key={item.path}
       as={Link}
       to={item.path}
+      onClick={onOpen}
       className={`mb-1 rounded d-flex align-items-center ${inGroup ? 'ms-3 py-1' : ''} ${active(item.path) ? 'bg-primary text-white' : 'text-reset'}`}
     >
       <i className={`bi ${item.icon} me-2`}></i>
@@ -40,31 +40,30 @@ export const Sidebar: React.FC = () => {
   );
 
   return (
-    <div className="sidebar p-2 p-md-3 border-end bg-body-tertiary">
-      <Button variant="outline-secondary" className="d-md-none w-100 text-start" aria-expanded={open} aria-controls="side-menu" onClick={() => setOpen(!open)}>
-        <i className={`bi ${open ? 'bi-x-lg' : 'bi-list'} me-2`}></i>{t('Menu')}
-      </Button>
-      <Nav id="side-menu" className={`flex-column d-md-flex ${open ? 'mt-2' : 'd-none'}`}>
-        {entries.map((entry) => {
-          if (!isGroup(entry)) return link(entry);
-          const shown = opened === entry.label;
-          return (
-            <div key={entry.label}>
-              <button
-                type="button"
-                className={`nav-link w-100 text-start text-reset mb-1 d-flex align-items-center ${current === entry.label ? 'fw-semibold' : ''}`}
-                aria-expanded={shown}
-                onClick={() => setOpened(shown ? null : entry.label)}
-              >
-                <i className={`bi ${entry.icon} me-2`}></i>
-                <span className="flex-grow-1">{t(entry.label)}</span>
-                <i className={`bi ${shown ? 'bi-chevron-up' : 'bi-chevron-down'} small ms-2`}></i>
-              </button>
-              {shown && entry.items.map((item) => link(item, true))}
-            </div>
-          );
-        })}
-      </Nav>
-    </div>
+    <Nav as="nav" className="flex-column" aria-label={t('Menu')}>
+      {entries.map((entry) => {
+        if (!isGroup(entry)) return link(entry);
+        const shown = opened === entry.label;
+        return (
+          <div key={entry.label}>
+            <button
+              type="button"
+              className={`nav-link w-100 text-start text-reset mb-1 d-flex align-items-center ${current === entry.label ? 'fw-semibold' : ''}`}
+              aria-expanded={shown}
+              onClick={() => setOpened(shown ? null : entry.label)}
+            >
+              <i className={`bi ${entry.icon} me-2`}></i>
+              <span className="flex-grow-1">{t(entry.label)}</span>
+              <i className={`bi ${shown ? 'bi-chevron-up' : 'bi-chevron-down'} small ms-2`}></i>
+            </button>
+            {shown && entry.items.map((item) => link(item, true))}
+          </div>
+        );
+      })}
+    </Nav>
   );
 };
+
+export const Sidebar: React.FC = () => (
+  <div className="sidebar p-3 border-end bg-body-tertiary d-none d-md-block"><Menu /></div>
+);

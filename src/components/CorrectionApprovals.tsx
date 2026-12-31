@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Badge, Button, Card, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
@@ -32,7 +33,7 @@ export const CorrectionApprovals: React.FC<{ as: 'teacher' | 'admin' }> = ({ as 
       {loading && !data ? <Loading /> : !data?.length ? (
         <Empty icon="bi-check2-circle">{t('Nothing is waiting')}</Empty>
       ) : (
-        <Table responsive hover className="mb-0 align-middle">
+        <ListTable>
           <thead><tr><th>{t('Name')}</th><th>{t('Date')}</th><th>{t('Marked as')}</th><th>{t('Should be')}</th><th>{t('Reason')}</th><th></th></tr></thead>
           <tbody>
             {data.map((c) => (
@@ -49,7 +50,7 @@ export const CorrectionApprovals: React.FC<{ as: 'teacher' | 'admin' }> = ({ as 
               </tr>
             ))}
           </tbody>
-        </Table>
+        </ListTable>
       )}
     </Card>
   );

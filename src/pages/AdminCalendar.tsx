@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Form, Modal, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { CalendarBadge } from '../components/CalendarParts';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
@@ -69,7 +70,7 @@ export const AdminCalendar: React.FC = () => {
     >
       <Card className="border-0 shadow-sm">
         {!data?.length ? <Empty icon="bi-calendar3">{t('Nothing planned')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Title')}</th><th>{t('Date')}</th><th>{t('Type')}</th><th></th></tr></thead>
             <tbody>
               {data.map((x) => (
@@ -88,7 +89,7 @@ export const AdminCalendar: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

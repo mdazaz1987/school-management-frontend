@@ -66,9 +66,9 @@ export const StudentAccount: React.FC = () => {
       {account && (
         <>
           <Row className="g-3 mb-3 d-print-none">
-            <Col md={4}><StatCard label={t('Due up to today')} value={<>{money(due)}{fine > 0 && <div className="small text-danger fs-6 fw-normal">{t('Late fine in it')}: {money(fine)}</div>}</>} icon="bi-exclamation-circle" color={due > 0 ? 'danger' : 'success'} /></Col>
-            <Col md={4}><StatCard label={t('Due later')} value={money(open - due)} icon="bi-hourglass" color="warning" /></Col>
-            <Col md={4}><StatCard label={t('Paid')} value={money(sumOf(fees, (f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
+            <Col xs={6} md={4}><StatCard label={t('Due up to today')} value={<>{money(due)}{fine > 0 && <div className="small text-danger fs-6 fw-normal">{t('Late fine in it')}: {money(fine)}</div>}</>} icon="bi-exclamation-circle" color={due > 0 ? 'danger' : 'success'} /></Col>
+            <Col xs={6} md={4}><StatCard label={t('Due later')} value={money(open - due)} icon="bi-hourglass" color="warning" /></Col>
+            <Col xs={6} md={4}><StatCard label={t('Paid')} value={money(sumOf(fees, (f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
           </Row>
           {account.family.siblings.length > 0 && (
             <Alert variant="light" className="border d-print-none">

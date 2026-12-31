@@ -81,148 +81,88 @@
 
 /* ============================================
    COLOR THEMES
+   Each is dark enough for white text on it and for links on a light page
    ============================================ */
 
-/* Blue Theme (Default) */
-[data-color-theme="school"] {
-  --bs-primary: var(--school-color, #0d6efd);
-  --bs-primary-rgb: var(--school-color-rgb, 13, 110, 253);
-  --bs-link-color-rgb: var(--school-color-rgb, 13, 110, 253);
+:root { --ui: #0b5ed7; }
+[data-color-theme="school"] { --ui: var(--school-ui, #0b5ed7); }
+[data-color-theme="purple"] { --ui: #6f42c1; }
+[data-color-theme="maroon"] { --ui: #800020; }
+[data-color-theme="green"] { --ui: #146c43; }
+[data-color-theme="orange"] { --ui: #b34a00; }
+
+:root {
+  --ui-text: var(--ui); /* links and icons */
+  --bs-link-color: var(--ui-text);
+  --bs-link-hover-color: var(--ui-text);
 }
 
-[data-color-theme="school"] .navbar-primary {
-  background-color: var(--school-color, #0d6efd) !important;
+[data-bs-theme="dark"] {
+  --ui-text: color-mix(in srgb, var(--ui) 45%, white);
+  --bs-link-color: var(--ui-text);
+  --bs-link-hover-color: var(--ui-text);
 }
 
-[data-color-theme="school"] .btn-primary {
-  --bs-btn-bg: var(--school-color, #0d6efd);
-  --bs-btn-border-color: var(--school-color, #0d6efd);
-  --bs-btn-hover-bg: color-mix(in srgb, var(--school-color, #0d6efd) 85%, black);
-  --bs-btn-hover-border-color: color-mix(in srgb, var(--school-color, #0d6efd) 85%, black);
-  --bs-btn-active-bg: color-mix(in srgb, var(--school-color, #0d6efd) 80%, black);
-  --bs-btn-disabled-bg: var(--school-color, #0d6efd);
-  --bs-btn-disabled-border-color: var(--school-color, #0d6efd);
+a:not([class]), .link-primary, .btn-link {
+  color: var(--ui-text);
 }
 
-[data-color-theme="school"] .btn-outline-primary {
-  --bs-btn-color: var(--school-color, #0d6efd);
-  --bs-btn-border-color: var(--school-color, #0d6efd);
-  --bs-btn-hover-bg: var(--school-color, #0d6efd);
-  --bs-btn-hover-border-color: var(--school-color, #0d6efd);
-  --bs-btn-active-bg: var(--school-color, #0d6efd);
+.text-primary {
+  color: var(--ui-text) !important;
 }
 
-[data-color-theme="blue"] .bg-primary,
-[data-color-theme="blue"] .navbar-primary {
-  background-color: #0d6efd !important;
+.bg-primary:not(.bg-opacity-10) {
+  background-color: var(--ui) !important;
 }
 
-[data-color-theme="blue"] .btn-primary {
-  background-color: #0d6efd;
-  border-color: #0d6efd;
+.bg-primary.bg-opacity-10 {
+  background-color: color-mix(in srgb, var(--ui) 10%, transparent) !important;
 }
 
-[data-color-theme="blue"] .badge.bg-primary {
-  background-color: #0d6efd !important;
+.navbar-primary {
+  background-color: var(--ui) !important;
+  --bs-navbar-color: #fff;
+  --bs-navbar-hover-color: #fff;
 }
 
-/* Purple Theme */
-[data-color-theme="purple"] .bg-primary,
-[data-color-theme="purple"] .navbar-primary {
-  background-color: #6f42c1 !important;
+[data-bs-theme="dark"] .navbar-primary {
+  background-color: color-mix(in srgb, var(--ui) 60%, black) !important;
 }
 
-[data-color-theme="purple"] .btn-primary {
-  background-color: #6f42c1;
-  border-color: #6f42c1;
+.btn-primary {
+  --bs-btn-bg: var(--ui);
+  --bs-btn-border-color: var(--ui);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--ui) 85%, black);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--ui) 85%, black);
+  --bs-btn-active-bg: color-mix(in srgb, var(--ui) 80%, black);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--ui) 80%, black);
+  --bs-btn-disabled-bg: var(--ui);
+  --bs-btn-disabled-border-color: var(--ui);
 }
 
-[data-color-theme="purple"] .badge.bg-primary {
-  background-color: #6f42c1 !important;
+.btn-outline-primary {
+  --bs-btn-color: var(--ui-text);
+  --bs-btn-border-color: var(--ui-text);
+  --bs-btn-hover-bg: var(--ui);
+  --bs-btn-hover-border-color: var(--ui);
+  --bs-btn-active-bg: var(--ui);
+  --bs-btn-active-border-color: var(--ui);
+  --bs-btn-disabled-color: var(--ui-text);
+  --bs-btn-disabled-border-color: var(--ui-text);
 }
 
-[data-color-theme="purple"] .text-primary {
-  color: #6f42c1 !important;
+.nav-pills, .dropdown-menu, .list-group {
+  --bs-nav-pills-link-active-bg: var(--ui);
+  --bs-dropdown-link-active-bg: var(--ui);
+  --bs-list-group-active-bg: var(--ui);
+  --bs-list-group-active-border-color: var(--ui);
 }
 
-/* Maroon Theme */
-[data-color-theme="maroon"] .bg-primary,
-[data-color-theme="maroon"] .navbar-primary {
-  background-color: #800020 !important;
+/* White on these two of Bootstrap cannot be read */
+.badge.bg-info, .badge.bg-warning {
+  color: #212529 !important;
 }
 
-[data-color-theme="maroon"] .btn-primary {
-  background-color: #800020;
-  border-color: #800020;
-}
-
-[data-color-theme="maroon"] .badge.bg-primary {
-  background-color: #800020 !important;
-}
-
-[data-color-theme="maroon"] .text-primary {
-  color: #800020 !important;
-}
-
-/* Green Theme */
-[data-color-theme="green"] .bg-primary,
-[data-color-theme="green"] .navbar-primary {
-  background-color: #198754 !important;
-}
-
-[data-color-theme="green"] .btn-primary {
-  background-color: #198754;
-  border-color: #198754;
-}
-
-[data-color-theme="green"] .badge.bg-primary {
-  background-color: #198754 !important;
-}
-
-[data-color-theme="green"] .text-primary {
-  color: #198754 !important;
-}
-
-/* Orange Theme */
-[data-color-theme="orange"] .bg-primary,
-[data-color-theme="orange"] .navbar-primary {
-  background-color: #fd7e14 !important;
-}
-
-[data-color-theme="orange"] .btn-primary {
-  background-color: #fd7e14;
-  border-color: #fd7e14;
-}
-
-[data-color-theme="orange"] .badge.bg-primary {
-  background-color: #fd7e14 !important;
-}
-
-[data-color-theme="orange"] .text-primary {
-  color: #fd7e14 !important;
-}
-
-/* Dark theme navbar adjustments */
-[data-bs-theme="dark"] .navbar {
-  background-color: #212529 !important;
-}
-
-[data-bs-theme="dark"][data-color-theme="blue"] .navbar {
-  background-color: #084298 !important;
-}
-
-[data-bs-theme="dark"][data-color-theme="purple"] .navbar {
-  background-color: #4a2c7a !important;
-}
-
-[data-bs-theme="dark"][data-color-theme="maroon"] .navbar {
-  background-color: #5a0015 !important;
-}
-
-[data-bs-theme="dark"][data-color-theme="green"] .navbar {
-  background-color: #0d5233 !important;
-}
-
-[data-bs-theme="dark"][data-color-theme="orange"] .navbar {
-  background-color: #cc6510 !important;
-}
+[data-bs-theme="light"] .btn-outline-secondary { --bs-btn-color: #565e64; }
+[data-bs-theme="light"] .btn-outline-danger { --bs-btn-color: #b02a37; }
+[data-bs-theme="light"] .btn-outline-success { --bs-btn-color: #146c43; }

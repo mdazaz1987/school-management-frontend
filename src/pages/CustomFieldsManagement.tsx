@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Modal, Row } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
 import { Empty, Page } from '../components/Page';
@@ -79,7 +80,7 @@ export const CustomFieldsManagement: React.FC = () => {
     >
       <Card className="border-0 shadow-sm">
         {fields.length === 0 ? <Empty icon="bi-ui-checks">{t('No own fields yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Name')}</th><th>{t('Form')}</th><th>{t('Type')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {fields.map((f, i) => (
@@ -98,7 +99,7 @@ export const CustomFieldsManagement: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <Modal show={!!draft} onHide={() => setDraft(null)}>

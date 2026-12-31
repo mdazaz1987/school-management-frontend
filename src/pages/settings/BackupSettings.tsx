@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Button, Form, Modal, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Form, Modal, Spinner } from 'react-bootstrap';
+import { ListTable } from '../../components/ListTable';
 import { Section } from '../../components/Fields';
 import { Empty, Loading } from '../../components/Page';
 import { useAuth } from '../../contexts/AuthContext';
@@ -71,7 +72,7 @@ export const BackupSettings: React.FC = () => {
         )}
       >
         {!newest ? <Empty icon="bi-archive">{t('No backup yet. The first one is made soon.')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead>
               <tr>
                 <th>{t('Date')}</th><th>{t('Kind')}</th><th>{t('Records')}</th><th>{t('Files')}</th><th>{t('Size')}</th><th></th>
@@ -97,7 +98,7 @@ export const BackupSettings: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Section>
       <p className="text-muted small">

@@ -92,6 +92,7 @@ export const Notifications: React.FC = () => {
                     <Button
                       size="sm"
                       variant="outline-secondary"
+                      className="text-nowrap"
                       onClick={run(() => (n.isRead ? notificationService.markAsUnread(n.id) : notificationService.markAsRead(n.id)))}
                     >
                       {t(n.isRead ? 'Mark as unread' : 'Mark as read')}

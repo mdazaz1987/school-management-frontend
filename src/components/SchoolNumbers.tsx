@@ -90,10 +90,10 @@ export const SchoolNumbers: React.FC<{ children?: ReactNode }> = ({ children }) 
         </Card>
       )}
       <Row className="g-3 mb-4">
-        <Col sm={6} xl={3}><StatCard label={t('nav.students')} value={data.stats.totalStudents} icon="bi-people" onClick={() => navigate('/students')} /></Col>
-        <Col sm={6} xl={3}><StatCard label={t('nav.teachers')} value={data.stats.totalTeachers} icon="bi-person-badge" color="success" onClick={() => navigate('/teachers')} /></Col>
-        <Col sm={6} xl={3}><StatCard label={t('nav.classes')} value={data.stats.totalClasses} icon="bi-door-open" color="info" onClick={() => navigate('/classes')} /></Col>
-        <Col sm={6} xl={3}><StatCard label={t('nav.subjects')} value={data.subjects} icon="bi-book" color="warning" onClick={office ? () => navigate('/subjects') : undefined} /></Col>
+        <Col xs={6} xl={3}><StatCard label={t('nav.students')} value={data.stats.totalStudents} icon="bi-people" onClick={() => navigate('/students')} /></Col>
+        <Col xs={6} xl={3}><StatCard label={t('nav.teachers')} value={data.stats.totalTeachers} icon="bi-person-badge" color="success" onClick={() => navigate('/teachers')} /></Col>
+        <Col xs={6} xl={3}><StatCard label={t('nav.classes')} value={data.stats.totalClasses} icon="bi-door-open" color="info" onClick={() => navigate('/classes')} /></Col>
+        <Col xs={6} xl={3}><StatCard label={t('nav.subjects')} value={data.subjects} icon="bi-book" color="warning" onClick={office ? () => navigate('/subjects') : undefined} /></Col>
       </Row>
       <Row className="g-3 mb-4">
         <Col lg>

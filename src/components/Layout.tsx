@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { ColorTheme, useTheme } from '../contexts/ThemeContext';
 import { NotificationBell } from './NotificationBell';
+import { PhoneBar } from './PhoneBar';
 import { Avatar } from './Avatar';
 import { LanguageMenu } from './LanguageMenu';
 import { useSchool } from '../contexts/SchoolContext';
@@ -34,19 +35,18 @@ export const Layout: React.FC<{ children: ReactNode }> = ({ children }) => {
 
   return (
     <div>
-      <Navbar className="navbar-primary mb-3 d-print-none" variant="dark" expand="lg">
+      <Navbar className="navbar-primary mb-md-3 d-print-none" variant="dark" expand="md">
         <Container fluid>
-          <Navbar.Brand as={Link} to="/dashboard" className="d-flex align-items-center gap-2">
+          <Navbar.Brand as={Link} to="/dashboard" className="d-flex align-items-center gap-2 flex-shrink-1" style={{ minWidth: 0 }}>
             {school?.logo ? (
               <img src={resolveUrl(school.logo)} alt="" style={{ height: 32 }} />
             ) : (
               <i className="bi bi-mortarboard-fill"></i>
             )}
-            <span>{appName}</span>
+            <span className="text-truncate">{appName}</span>
           </Navbar.Brand>
-          <Navbar.Toggle aria-controls="top-menu" />
-          <Navbar.Collapse id="top-menu">
-            <Nav className="ms-auto align-items-lg-center">
+          <div className="d-flex align-items-center ms-auto">
+            <Nav className="d-none d-md-flex align-items-center order-1">
               {schools.length > 1 && (
                 <NavDropdown
                   id="school-dropdown"
@@ -60,7 +60,6 @@ export const Layout: React.FC<{ children: ReactNode }> = ({ children }) => {
                   ))}
                 </NavDropdown>
               )}
-              <NotificationBell />
               <LanguageMenu />
               <NavDropdown
                 id="theme-dropdown"
@@ -115,10 +114,12 @@ export const Layout: React.FC<{ children: ReactNode }> = ({ children }) => {
                 </NavDropdown.Item>
               </NavDropdown>
             </Nav>
-          </Navbar.Collapse>
+            <NotificationBell />
+          </div>
         </Container>
       </Navbar>
-      <Container fluid>{children}</Container>
+      <Container fluid className="page-body">{children}</Container>
+      <PhoneBar />
     </div>
   );
 };

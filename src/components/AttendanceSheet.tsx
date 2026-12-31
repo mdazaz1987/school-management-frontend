@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, ButtonGroup, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, ButtonGroup, Card, Col, Form, Row } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -109,7 +110,7 @@ export const AttendanceSheet: React.FC<AttendanceSheetProps> = ({ classes, initi
       <Card className="border-0 shadow-sm mb-3">
         <Card.Body>
           <Row className="g-3">
-            <Col md={4}>
+            <Col xs={6} md={4}>
               <Form.Group controlId="attendanceClass">
                 <Form.Label>{t('Class')}</Form.Label>
                 <Form.Select value={classId} onChange={(e) => setClassId(e.target.value)}>
@@ -118,7 +119,7 @@ export const AttendanceSheet: React.FC<AttendanceSheetProps> = ({ classes, initi
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col md={3}>
+            <Col xs={6} md={3}>
               <Form.Group controlId="attendanceDate">
                 <Form.Label>{t('Date')}</Form.Label>
                 <Form.Control type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
@@ -150,17 +151,17 @@ export const AttendanceSheet: React.FC<AttendanceSheetProps> = ({ classes, initi
               ))}
               {open > 0 && <Badge bg="light" text="dark">{t('Not marked')}: {open}</Badge>}
             </div>
-            {mayMark && open > 0 && <Button size="sm" variant="outline-success" onClick={markRest}>{t('Mark the rest present')}</Button>}
+            {mayMark && open > 0 && <Button size="sm" variant="outline-success" onClick={markRest}>{t(open === data.students.length ? 'Mark all present' : 'Mark the rest present')}</Button>}
           </Card.Header>
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Status')}</th><th>{t('Remarks')}</th></tr></thead>
+          <ListTable>
+            <thead><tr><th data-minor>{t('Roll number')}</th><th data-title>{t('Name')}</th><th data-wide>{t('Status')}</th><th data-wide>{t('Remarks')}</th></tr></thead>
             <tbody>
               {students.map((s) => (
                 <tr key={s.id}>
                   <td>{s.rollNumber || '-'}</td>
-                  <td>{fullName(s)}</td>
+                  <td>{s.rollNumber && <span className="d-md-none text-muted">{s.rollNumber}. </span>}{fullName(s)}</td>
                   <td>
-                    <ButtonGroup size="sm">
+                    <ButtonGroup size="sm" className="mark-buttons">
                       {STATUSES.map((x) => (
                         <Button
                           key={x.value}
@@ -171,21 +172,23 @@ export const AttendanceSheet: React.FC<AttendanceSheetProps> = ({ classes, initi
                           disabled={!mayMark}
                           onClick={() => set(s.id, { status: x.value })}
                         >
-                          {x.short}
+                          <span className="d-none d-md-inline">{x.short}</span>
+                          <span className="d-md-none">{t(readable(x.value))}</span>
                         </Button>
                       ))}
                     </ButtonGroup>
                   </td>
-                  <td>
+                  {/* On a phone the remark appears once there is something to explain */}
+                  <td data-hide={(marks[s.id]?.status || 'PRESENT') === 'PRESENT' && !marks[s.id]?.remarks ? true : undefined}>
                     <Form.Control size="sm" aria-label={`${t('Remarks')} ${fullName(s)}`} disabled={!mayMark} value={marks[s.id]?.remarks || ''} onChange={(e) => set(s.id, { remarks: e.target.value })} />
                   </td>
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
           {mayMark && (
-            <Card.Footer className="bg-white d-flex justify-content-between align-items-center gap-3">
-              <small className="text-muted">{t('Parents of absent students are told automatically.')}</small>
+            <Card.Footer className="save-bar bg-white d-flex justify-content-between align-items-center gap-3">
+              <small className="text-muted">{changed.length > 0 && <strong className="d-block d-md-none">{t('{count} not saved yet', { count: changed.length })}</strong>}{t('Parents of absent students are told automatically.')}</small>
               <Button onClick={save} disabled={saving || changed.length === 0}>{saving ? t('Saving...') : t('Save attendance')}</Button>
             </Card.Footer>
           )}
