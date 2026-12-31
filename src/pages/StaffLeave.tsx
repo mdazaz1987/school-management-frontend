@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Card, Form } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { LeaveTable } from '../components/LeaveTable';
 import { Empty, Page } from '../components/Page';
@@ -68,7 +69,7 @@ export const StaffLeave: React.FC = () => {
           <small className="text-muted">{t('Working days of approved leave in the academic year {year}.', { year: rules?.academicYear || '' })}</small>
         </Card.Header>
         {!data?.length ? <Empty icon="bi-person-badge">{t('No teachers')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Teacher')}</th><th>{t('Privilege Leave')}</th><th>{t('Sick Leave')}</th><th>{t('Other leave with pay')}</th><th>{t('Without pay')}</th><th>{t('Waiting')}</th></tr></thead>
             <tbody>
               {data.map((x) => (
@@ -82,7 +83,7 @@ export const StaffLeave: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       {decides && <AllLeave version={version} onChanged={reload} />}

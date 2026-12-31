@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Modal, Nav, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Modal, Nav, Row } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { ChildPage } from '../components/ChildPage';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
@@ -111,7 +112,7 @@ export const FamilyRequests: React.FC<{ studentId: string; kinds: RequestKind[];
       </Card.Header>
       {error && <Alert variant="danger" className="m-3" dismissible onClose={() => setError('')}>{error}</Alert>}
       {loading && !data ? <Loading /> : !shown.length ? <Empty>{t(certificatesOnly ? 'No certificates yet. Ask for one here; you can print it when the office has approved it.' : 'No requests yet')}</Empty> : (
-        <Table responsive hover className="mb-0 align-middle">
+        <ListTable>
           <tbody>
             {shown.map((r) => (
               <tr key={r.id}>
@@ -126,7 +127,7 @@ export const FamilyRequests: React.FC<{ studentId: string; kinds: RequestKind[];
               </tr>
             ))}
           </tbody>
-        </Table>
+        </ListTable>
       )}
       {adding && <RequestDialog studentId={studentId} kinds={kinds} onHide={() => setAdding(false)} onSaved={() => { setAdding(false); reload(); }} />}
       {printing && <RequestPaper request={printing} onDone={() => setPrinting(null)} />}
@@ -243,7 +244,7 @@ export const Requests: React.FC = () => {
       </Nav>
       <Card className="border-0 shadow-sm">
         {shown.length === 0 ? <Empty icon="bi-check2-circle">{t('Nothing here')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Student')}</th><th>{t('Request')}</th><th>{t('Asked by')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {shown.map((r) => (
@@ -265,7 +266,7 @@ export const Requests: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       {adding && <RequestDialog kinds={['GATE_PASS', 'CERTIFICATE']} onHide={() => setAdding(false)} onSaved={() => { setAdding(false); setTab('waiting'); reload(); }} />}
@@ -308,7 +309,7 @@ export const TeacherGatePasses: React.FC = () => {
     <Page title={t('Gate passes')} error={error} loading={loading}>
       <Card className="border-0 shadow-sm">
         {!data?.length ? <Empty icon="bi-box-arrow-right">{t('Nobody leaves early')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Student')}</th><th>{t('Request')}</th><th>{t('Status')}</th></tr></thead>
             <tbody>
               {data.map((r) => (
@@ -319,7 +320,7 @@ export const TeacherGatePasses: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
     </Page>

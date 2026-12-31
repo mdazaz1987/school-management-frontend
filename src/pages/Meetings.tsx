@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Modal, Row } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { ChildPage } from '../components/ChildPage';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CheckList, useFields } from '../components/Fields';
@@ -93,7 +94,7 @@ const Appointments: React.FC<{ meeting: Meeting; showTeacher?: boolean }> = ({ m
     <>
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {!data?.length ? <p className="text-muted mb-0">{t('No appointments yet')}</p> : (
-        <Table responsive hover size="sm" className="mb-0 align-middle">
+        <ListTable>
           <thead><tr><th>{t('Time')}</th>{showTeacher && <th>{t('Teacher')}</th>}<th>{t('Student')}</th><th>{t('Parent')}</th><th></th></tr></thead>
           <tbody>
             {data.map((b) => (
@@ -106,7 +107,7 @@ const Appointments: React.FC<{ meeting: Meeting; showTeacher?: boolean }> = ({ m
               </tr>
             ))}
           </tbody>
-        </Table>
+        </ListTable>
       )}
       <ConfirmDialog show={!!cancelling} title={t('Cancel this appointment?')} confirm={t('Cancel appointment')} onHide={() => setCancelling(null)} onConfirm={cancel}>
         {t('The other side is told about it.')}

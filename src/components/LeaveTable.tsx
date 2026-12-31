@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Form, Table } from 'react-bootstrap';
+import { Button, Form } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { Leave, leaveService, withPay } from '../services/leaveService';
@@ -37,7 +38,7 @@ export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCance
   const { today } = useSchool();
   if (leaves.length === 0) return <Empty icon="bi-calendar-x">{t('No leave requests')}</Empty>;
   return (
-    <Table responsive hover className="mb-0 align-middle">
+    <ListTable>
       <thead>
         <tr>
           {showName && <th>{t('Name')}</th>}
@@ -78,6 +79,6 @@ export const LeaveTable: React.FC<{ leaves: Leave[]; showName?: boolean; onCance
           </tr>
         ))}
       </tbody>
-    </Table>
+    </ListTable>
   );
 };

@@ -198,3 +198,36 @@ export function getSidebar(roles: UserRole[] = [], rules: SchoolRules | null = n
     return items.length > 1 ? [{ ...entry, items }] : items;
   });
 }
+
+/** The pages of the bar at the bottom of a phone, for each kind of work: what is opened most often, in order. */
+const PHONE_TABS: Record<string, SidebarItem[]> = {
+  ADMIN: [
+    { path: '/students', label: 'nav.students', icon: 'bi-people' },
+    { path: '/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+    { path: '/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+  ],
+  TEACHER: [
+    { path: '/teacher/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+    { path: '/exams', label: 'Marks', icon: 'bi-journal-check' },
+    { path: '/diary', label: 'Diary', icon: 'bi-journal-text' },
+    { path: '/teacher/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
+  ],
+  STUDENT: [
+    { path: '/student/assignments', label: 'Homework', icon: 'bi-file-text' },
+    { path: '/student/exams', label: 'Results', icon: 'bi-journal-check' },
+    { path: '/student/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
+  ],
+  PARENT: [
+    { path: '/parent/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
+    { path: '/parent/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
+    { path: '/messages', label: 'Messages', icon: 'bi-chat-dots' },
+    { path: '/parent/performance', label: 'Results', icon: 'bi-star' },
+  ],
+};
+
+/** At most four pages for the bar on a phone; everything else is in the menu behind "More". */
+export function getPhoneTabs(roles: UserRole[] = [], rules: SchoolRules | null = null): SidebarItem[] {
+  const own = PHONE_TABS[mainRole(roles) || ''];
+  const all = own ? [{ ...dashboard, label: 'Home', icon: 'bi-house-door' }, ...own] : deskWork(roles).filter((e): e is SidebarItem => !isGroup(e));
+  return all.filter((i) => pageIsOn(rules, i.path)).slice(0, 4);
+}

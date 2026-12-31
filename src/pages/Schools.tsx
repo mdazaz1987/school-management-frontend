@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form, Modal, Row } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useFields } from '../components/Fields';
 import { Empty, Page } from '../components/Page';
@@ -59,7 +60,7 @@ export const Schools: React.FC = () => {
     >
       <Card className="border-0 shadow-sm">
         {!data?.length ? <Empty icon="bi-buildings">{t('No schools yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Name')}</th><th>{t('Login page')}</th><th>{t('City')}</th><th>{t('Phone')}</th><th></th></tr></thead>
             <tbody>
               {data.map((s) => (
@@ -79,7 +80,7 @@ export const Schools: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <p className="text-muted small mt-3">{t('Open a school to change its settings and to create its administrator under User accounts.')}</p>

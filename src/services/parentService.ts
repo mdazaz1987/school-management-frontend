@@ -34,6 +34,8 @@ export interface GradesSummary {
   pendingGrading: number;
   /** Percent; null while nothing is marked. */
   averageMarks?: number | null;
+  /** Percent over the published exams of this academic year; null while there are none. */
+  examAverage?: number | null;
   subjectGrades: Array<{ subject: string; totalMarks: number; maxMarks: number; percentage?: number | null; assignmentCount: number }>;
 }
 

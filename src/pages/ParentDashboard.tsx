@@ -59,7 +59,7 @@ export const ParentDashboard: React.FC = () => {
                 <Row className="g-2">
                   {fact(t('Attendance'), formatPercent(c.attendancePercentage), `/parent/attendance?child=${c.studentId}`,
                     c.attendancePercentage != null && !!rules && c.attendancePercentage < rules.minAttendancePercentage)}
-                  {fact(t('Average marks'), formatPercent(c.averageGrade), `/parent/performance?child=${c.studentId}`)}
+                  {fact(t('Average in exams'), formatPercent(c.averageGrade), `/parent/performance?child=${c.studentId}`)}
                   {fact(t('Fees to pay'), money(c.pendingFees), `/parent/fees?child=${c.studentId}`, (c.pendingFees || 0) > 0)}
                   {fact(t('Work to hand in'), c.pendingAssignments, `/parent/performance?child=${c.studentId}`)}
                 </Row>

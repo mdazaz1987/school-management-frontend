@@ -1,6 +1,7 @@
 import React from 'react';
-import { Alert, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Card, Col, Form, Row } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -34,9 +35,9 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
   return (
     <>
       <Row className="g-3 mb-4">
-        <Col md={4}><StatCard label={t(later ? 'To pay this month' : 'Still to pay')} value={<>{money(now)}{later && <div className="small text-muted fs-6 fw-normal">{t('Due later')}: {money(due - now)}</div>}</>} icon="bi-exclamation-circle" color={now > 0 ? 'danger' : 'success'} /></Col>
-        <Col md={4}><StatCard label={t('Paid')} value={money(paid)} icon="bi-check-circle" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Overdue')} value={fees.filter((f) => f.status === 'OVERDUE').length} icon="bi-clock" color="warning" /></Col>
+        <Col xs={6} md={4}><StatCard label={t(later ? 'To pay this month' : 'Still to pay')} value={<>{money(now)}{later && <div className="small text-muted fs-6 fw-normal">{t('Due later')}: {money(due - now)}</div>}</>} icon="bi-exclamation-circle" color={now > 0 ? 'danger' : 'success'} /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Paid')} value={money(paid)} icon="bi-check-circle" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Overdue')} value={fees.filter((f) => f.status === 'OVERDUE').length} icon="bi-clock" color="warning" /></Col>
       </Row>
       {due > 0 && (
         <Alert variant="info">
@@ -57,7 +58,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
         {fees.length === 0 ? (
           <Empty icon="bi-cash-coin">{t('No fees')}</Empty>
         ) : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead>
               <tr>
                 <th>{t('Fee')}</th><th>{t('Due date')}</th><th className="text-end">{t('Amount')}</th><th className="text-end">{t('Paid')}</th>
@@ -84,7 +85,7 @@ export const FeeOverview: React.FC<{ studentId: string }> = ({ studentId }) => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
     </>

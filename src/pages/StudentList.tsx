@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Avatar } from '../components/Avatar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
@@ -81,8 +82,8 @@ export const StudentList: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {!data?.content.length ? <Empty icon="bi-people">{t('No students')}</Empty> : (
           <>
-            <Table responsive hover className="mb-0 align-middle">
-              <thead><tr><th>{t('Admission number')}</th><th>{t('Name')}</th><th>{t('Class')}</th><th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
+            <ListTable>
+              <thead><tr><th>{t('Admission number')}</th><th data-title>{t('Name')}</th><th>{t('Class')}</th><th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
               <tbody>
                 {data.content.map((s) => (
                   <tr key={s.id}>
@@ -94,7 +95,7 @@ export const StudentList: React.FC = () => {
                       </div>
                     </td>
                     <td>{s.className || '-'}</td>
-                    <td><div>{s.phone || '-'}</div><div className="small text-muted">{s.email}</div></td>
+                    <td><div>{s.phone || '-'}</div><div className="small text-muted d-none d-md-block">{s.email}</div></td>
                     <td><Badge bg={s.isActive ? 'success' : 'secondary'}>{t(s.isActive ? 'Active' : 'Inactive')}</Badge></td>
                     <td className="text-end text-nowrap">
                       <Button size="sm" variant="outline-primary" className="me-2" onClick={() => navigate(`/students/${s.id}`)}>{t('View')}</Button>
@@ -106,7 +107,7 @@ export const StudentList: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </ListTable>
             <Pager page={page} pages={data.totalPages} onChange={setPage} />
           </>
         )}

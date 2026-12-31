@@ -1,5 +1,5 @@
 import { SchoolRules } from '../types';
-import { getSidebar, isGroup, SidebarEntry } from './sidebarConfig';
+import { getPhoneTabs, getSidebar, isGroup, SidebarEntry } from './sidebarConfig';
 
 const paths = (entries: SidebarEntry[]) => entries.flatMap((e) => (isGroup(e) ? e.items : [e])).map((i) => i.path);
 const rules = (off: string[], messages = true) => ({ disabledFeatures: off, parentMessagesEnabled: messages } as unknown as SchoolRules);
@@ -67,4 +67,19 @@ test('hostel and transport are in the menu only of a school that switched them o
   expect(paths(getSidebar(['ADMIN'], on))).toEqual(expect.arrayContaining(['/hostels', '/transport']));
   expect(paths(getSidebar(['TEACHER', 'PRINCIPAL'], on))).toEqual(expect.arrayContaining(['/hostels', '/transport']));
   expect(paths(getSidebar(['TEACHER'], on)).join(' ')).not.toMatch(/hostels|transport/);
+});
+
+test('the bar on a phone has at most four pages, all of them also in the menu', () => {
+  (['ADMIN', 'TEACHER', 'STUDENT', 'PARENT', 'ACCOUNTANT', 'RECEPTIONIST', 'HR'] as const).forEach((role) => {
+    const tabs = getPhoneTabs([role]).map((i) => i.path);
+    expect(tabs.length).toBeGreaterThan(1);
+    expect(tabs.length).toBeLessThanOrEqual(4);
+    expect(paths(getSidebar([role]))).toEqual(expect.arrayContaining(tabs));
+  });
+});
+
+test('another page takes the place of one the school has switched off', () => {
+  const tabs = getPhoneTabs(['PARENT'], rules([], false)).map((i) => i.path);
+  expect(tabs).not.toContain('/messages');
+  expect(tabs).toHaveLength(4);
 });

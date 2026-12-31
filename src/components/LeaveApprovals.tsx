@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
@@ -53,7 +54,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({ title, service, 
       {loading && !data ? <Loading /> : leaves.length === 0 ? (
         <Empty icon="bi-check2-circle">{t('Nothing is waiting')}</Empty>
       ) : (
-        <Table responsive hover className="mb-0 align-middle">
+        <ListTable>
           <thead><tr><th>{t('Name')}</th><th>{t('Days')}</th><th>{t('Leave Type')}</th><th>{t('Reason')}</th><th></th></tr></thead>
           <tbody>
             {leaves.map((l) => (
@@ -72,7 +73,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({ title, service, 
               </tr>
             ))}
           </tbody>
-        </Table>
+        </ListTable>
       )}
       <ReasonDialog
         show={!!rejecting}

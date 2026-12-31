@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
+import { ListTable } from './ListTable';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
@@ -46,7 +47,7 @@ export const AttendanceDay: React.FC<AttendanceDayProps> = ({ date, onDate, onOp
             <Card className="border-0 shadow-sm mb-4">
               <Card.Header className="bg-white"><h5 className="mb-0">{t('Attendance still to be taken')}</h5></Card.Header>
               {open.length === 0 ? <Card.Body className="text-success"><i className="bi bi-check-circle me-2"></i>{t('Every class has taken its attendance.')}</Card.Body> : (
-                <Table responsive hover className="mb-0 align-middle">
+                <ListTable>
                   <thead><tr><th>{t('Class')}</th><th>{t('Status')}</th><th>{t('Who takes it')}</th><th></th></tr></thead>
                   <tbody>
                     {open.map((c) => (
@@ -62,7 +63,7 @@ export const AttendanceDay: React.FC<AttendanceDayProps> = ({ date, onDate, onOp
                       </tr>
                     ))}
                   </tbody>
-                </Table>
+                </ListTable>
               )}
             </Card>
           )}
@@ -72,8 +73,8 @@ export const AttendanceDay: React.FC<AttendanceDayProps> = ({ date, onDate, onOp
             {data.missing.length === 0 ? (
               <Empty icon="bi-emoji-smile">{t(sum('marked') ? 'Nobody is marked absent' : 'No attendance has been taken on this day')}</Empty>
             ) : (
-              <Table responsive hover className="mb-0 align-middle">
-                <thead><tr><th>{t('Class')}</th><th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Status')}</th><th>{t('Phone')}</th><th>{t('Remarks')}</th></tr></thead>
+              <ListTable>
+                <thead><tr><th>{t('Class')}</th><th>{t('Roll number')}</th><th data-title>{t('Name')}</th><th>{t('Status')}</th><th>{t('Phone')}</th><th>{t('Remarks')}</th></tr></thead>
                 <tbody>
                   {data.missing.map((s) => (
                     <tr key={s.studentId}>
@@ -86,7 +87,7 @@ export const AttendanceDay: React.FC<AttendanceDayProps> = ({ date, onDate, onOp
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </ListTable>
             )}
           </Card>
         </>

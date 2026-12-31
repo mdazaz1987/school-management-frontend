@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Form, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Form } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ClassChooser } from '../components/ClassChooser';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
@@ -67,8 +68,8 @@ export const ClassList: React.FC = () => {
       )}
       <Card className="border-0 shadow-sm">
         {classes.length === 0 ? <Empty icon="bi-door-open">{t('No classes yet')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Class')}</th><th>{t('Class teacher')}</th><th>{t('Students')}</th><th>{t('Academic year')}</th><th>{t('Fee')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th>{t('Class')}</th><th>{t('Class teacher')}</th><th>{t('Students')}</th><th data-minor>{t('Academic year')}</th><th>{t('Fee')}</th><th></th></tr></thead>
             <tbody>
               {classes.map((c) => (
                 <tr key={c.id}>
@@ -88,7 +89,7 @@ export const ClassList: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <ClassChooser show={office && choosing} onHide={() => setChoosing(false)} onDone={() => navigate('/subjects', { state: { choose: true } })} />

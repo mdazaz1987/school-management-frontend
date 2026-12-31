@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Modal, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from './ListTable';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
@@ -166,7 +167,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ title, addLabel, types, empt
       {data?.classes.length === 0 && <Alert variant="info">{t('No class is assigned to you yet. Ask the school office.')}</Alert>}
       <Card className="border-0 shadow-sm">
         {!data?.work.length ? <Empty icon="bi-file-text">{emptyText}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead>
               <tr>
                 <th>{t('Title')}</th><th>{t('Class')}</th><th>{t('Subject')}</th>
@@ -196,7 +197,7 @@ export const WorkPage: React.FC<WorkPageProps> = ({ title, addLabel, types, empt
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Modal, Table } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { Certificate } from '../components/Certificate';
 import { Empty, Loading, Page } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
@@ -182,7 +183,7 @@ export const StudentQuizzes: React.FC = () => {
         {!data?.quizzes.length ? (
           <Empty icon="bi-clipboard-check">{t('No quizzes or tests')}</Empty>
         ) : (
-          <Table responsive hover className="mb-0 align-middle">
+          <ListTable>
             <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Type')}</th><th>{t('Due date')}</th><th>{t('Attempts')}</th><th></th></tr></thead>
             <tbody>
               {data.quizzes.map((q) => {
@@ -204,7 +205,7 @@ export const StudentQuizzes: React.FC = () => {
                 );
               })}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
 

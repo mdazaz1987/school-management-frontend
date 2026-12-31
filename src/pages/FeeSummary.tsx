@@ -60,9 +60,9 @@ export const FeeSummary: React.FC = () => {
     >
       <FeeTabs />
       <Row className="g-3 mb-3 d-print-none">
-        <Col md={4}><StatCard label={t('Received today')} value={money(cameIn(today))} icon="bi-cash-coin" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Received this month')} value={money(cameIn(today.slice(0, 7)))} icon="bi-calendar-month" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Late already')} value={money(sumOf(groupFees(all, () => '', today), (g) => g.late))} icon="bi-exclamation-circle" color="danger" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Received today')} value={money(cameIn(today))} icon="bi-cash-coin" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Received this month')} value={money(cameIn(today.slice(0, 7)))} icon="bi-calendar-month" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Late already')} value={money(sumOf(groupFees(all, () => '', today), (g) => g.late))} icon="bi-exclamation-circle" color="danger" /></Col>
       </Row>
       {years.length > 1 && (
         <Form.Select className="mb-3 d-print-none" aria-label={t('Academic year')} style={{ maxWidth: 220 }} value={year} onChange={(e) => setPicked(e.target.value)}>

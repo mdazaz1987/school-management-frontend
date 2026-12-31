@@ -24,10 +24,10 @@ export const Page: React.FC<PageProps> = ({
   return (
     <Layout>
       <Row>
-        <Col md={2} className="px-0 d-print-none">
+        <Col md={3} lg={2} className="px-0 d-none d-md-block d-print-none">
           <Sidebar />
         </Col>
-        <Col md={10} className="page-content py-2">
+        <Col md={9} lg={10} className="page-content py-2">
           <div className="page-heading mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
               <h2 className="mb-1">{title}</h2>

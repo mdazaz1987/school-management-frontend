@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Badge, Button, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Facts, Section } from '../components/Fields';
 import { MoveStudents } from '../components/MoveStudents';
@@ -100,10 +101,10 @@ export const ClassDetail: React.FC = () => {
             </div>
           }>
             {data.students.length === 0 ? <Empty icon="bi-people">{t('There are no students in this class')}</Empty> : (
-              <Table responsive hover className="mb-0 align-middle">
+              <ListTable>
                 <thead><tr>
                   {office && <th><Form.Check aria-label={t('Select all')} checked={picked.length === data.students.length} onChange={(e) => setChosen(e.target.checked ? data.students.map((s) => s.id) : [])} /></th>}
-                  <th>{t('Roll number')}</th><th>{t('Name')}</th><th>{t('Admission number')}</th><th></th>
+                  <th>{t('Roll number')}</th><th data-title>{t('Name')}</th><th>{t('Admission number')}</th><th></th>
                 </tr></thead>
                 <tbody>
                   {data.students.map((s) => (
@@ -117,7 +118,7 @@ export const ClassDetail: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+              </ListTable>
             )}
           </Section>
           <Section

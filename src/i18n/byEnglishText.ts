@@ -1626,4 +1626,13 @@ export const byEnglishText: Record<string, [string, string]> = {
   'Only the office prints it; the family collects it there': ['इसे सिर्फ़ ऑफिस प्रिंट करेगा; परिवार वहीं से लेगा', 'اسے صرف دفتر پرنٹ کرے گا؛ خاندان وہیں سے لے گا'],
   'Ask for a certificate': ['प्रमाण पत्र माँगें', 'سرٹیفکیٹ مانگیں'],
   'No certificates yet. Ask for one here; you can print it when the office has approved it.': ['अभी कोई प्रमाण पत्र नहीं है। यहाँ से माँगें; ऑफिस की मंज़ूरी के बाद आप इसे प्रिंट कर सकते हैं।', 'ابھی کوئی سرٹیفکیٹ نہیں ہے۔ یہاں سے مانگیں؛ دفتر کی منظوری کے بعد آپ اسے پرنٹ کر سکتے ہیں۔'],
+  'Home': ['होम', 'ہوم'],
+  'More': ['और', 'مزید'],
+  'Diary': ['डायरी', 'ڈائری'],
+  'Main pages': ['मुख्य पेज', 'اہم صفحات'],
+  'Average in exams': ['परीक्षाओं का औसत', 'امتحانات کا اوسط'],
+  'Average in exams this year': ['इस वर्ष की परीक्षाओं का औसत', 'اس سال کے امتحانات کا اوسط'],
+  '{count} not saved yet': ['{count} अभी सेव नहीं हुए', '{count} ابھی محفوظ نہیں ہوئے'],
+  'Mark all present': ['सबको उपस्थित करें', 'سب کو حاضر کریں'],
+  'A student passes from {pass}%, but the grade {grade} starts at {min}%. Results in between show a grade that does not fit "Pass" or "Fail". Use the same number for both.': ['छात्र {pass}% पर पास होता है, पर ग्रेड {grade} {min}% से शुरू होता है। बीच के परिणामों में ग्रेड "पास" या "फेल" से मेल नहीं खाता। दोनों के लिए एक ही संख्या रखें।', 'طالب علم {pass}% پر پاس ہوتا ہے، مگر گریڈ {grade} {min}% سے شروع ہوتا ہے۔ درمیان کے نتائج میں گریڈ "پاس" یا "فیل" سے میل نہیں کھاتا۔ دونوں کے لیے ایک ہی عدد رکھیں۔'],
 };

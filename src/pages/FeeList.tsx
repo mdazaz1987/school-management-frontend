@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeeParts } from '../components/FeeParts';
 import { FeeTabs } from '../components/FeeTabs';
@@ -120,9 +121,9 @@ export const FeeList: React.FC = () => {
         </Alert>
       )}
       <Row className="g-3 mb-3">
-        <Col md={4}><StatCard label={t('Total')} value={money(sum((f) => f.netAmount))} icon="bi-receipt" /></Col>
-        <Col md={4}><StatCard label={t('Paid')} value={money(sum((f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
-        <Col md={4}><StatCard label={t('Still open')} value={money(sum((f) => f.balance))} icon="bi-hourglass" color="warning" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Total')} value={money(sum((f) => f.netAmount))} icon="bi-receipt" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Paid')} value={money(sum((f) => f.paidAmount || 0))} icon="bi-check-circle" color="success" /></Col>
+        <Col xs={6} md={4}><StatCard label={t('Still open')} value={money(sum((f) => f.balance))} icon="bi-hourglass" color="warning" /></Col>
       </Row>
       <Row className="g-2 mb-3">
         <Col md={6}><Form.Control type="search" aria-label={t('Search')} placeholder={t('Student or receipt number')} value={search} onChange={filter(setSearch)} /></Col>
@@ -142,7 +143,7 @@ export const FeeList: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {fees.length === 0 ? <Empty icon="bi-cash-coin">{t('No fees')}</Empty> : (
           <>
-            <Table responsive hover className="mb-0 align-middle">
+            <ListTable>
               <thead><tr><th>{t('Student')}</th><th>{t('Fee')}</th><th>{t('Due date')}</th><th className="text-end">{t('Amount')}</th><th className="text-end">{t('Balance')}</th><th>{t('Status')}</th><th></th></tr></thead>
               <tbody>
                 {fees.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((f) => (
@@ -166,7 +167,7 @@ export const FeeList: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </ListTable>
             <Pager page={page} pages={Math.ceil(fees.length / PAGE_SIZE)} onChange={setPage} />
           </>
         )}

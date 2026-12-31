@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
+import { Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { Avatar } from '../components/Avatar';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Empty, Page } from '../components/Page';
@@ -66,8 +67,8 @@ export const TeacherList: React.FC = () => {
       </Row>
       <Card className="border-0 shadow-sm">
         {teachers.length === 0 ? <Empty icon="bi-person-badge">{t('No teachers')}</Empty> : (
-          <Table responsive hover className="mb-0 align-middle">
-            <thead><tr><th>{t('Employee ID')}</th><th>{t('Name')}</th>{seesSubjects && <th>{t('Subjects')}</th>}<th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
+          <ListTable>
+            <thead><tr><th data-minor>{t('Employee ID')}</th><th data-title>{t('Name')}</th>{seesSubjects && <th>{t('Subjects')}</th>}<th>{t('Contact')}</th><th>{t('Status')}</th><th></th></tr></thead>
             <tbody>
               {teachers.map((x) => (
                 <tr key={x.id}>
@@ -91,7 +92,7 @@ export const TeacherList: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </Table>
+          </ListTable>
         )}
       </Card>
       <ConfirmDialog show={!!leaving} title={t('Deactivate {name}?', { name: fullName(leaving) })} confirm={t('Deactivate')} onHide={() => setLeaving(null)} onConfirm={() => leaving && setActive(leaving, false)}>

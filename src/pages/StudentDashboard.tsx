@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Card, Col, ListGroup, Row, Table } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
+import { ListTable } from '../components/ListTable';
 import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveTable } from '../components/LeaveTable';
@@ -73,16 +74,16 @@ export const StudentDashboard: React.FC = () => {
           <MessagesCard />
 
           <Row className="g-3 mb-4">
-            <Col sm={6} xl={3}>
+            <Col xs={6} xl={3}>
               <StatCard label={t('Attendance')} value={formatPercent(d.attendancePercentage)} icon="bi-calendar-check" color={low ? 'danger' : 'success'} onClick={() => navigate('/student/attendance')} />
             </Col>
-            <Col sm={6} xl={3}>
-              <StatCard label={t('Average marks')} value={formatPercent(d.averageGrade)} icon="bi-star" onClick={() => navigate('/student/exams')} />
+            <Col xs={6} xl={3}>
+              <StatCard label={t('Average in exams')} value={formatPercent(d.averageGrade)} icon="bi-star" onClick={() => navigate('/student/exams')} />
             </Col>
-            <Col sm={6} xl={3}>
+            <Col xs={6} xl={3}>
               <StatCard label={t('Work to hand in')} value={d.pendingCount} icon="bi-file-text" color="warning" onClick={() => navigate('/student/assignments')} />
             </Col>
-            <Col sm={6} xl={3}>
+            <Col xs={6} xl={3}>
               <StatCard label={t('Upcoming exams')} value={d.upcomingExams} icon="bi-clipboard-check" color="info" onClick={() => navigate('/student/exams')} />
             </Col>
           </Row>
@@ -125,7 +126,7 @@ export const StudentDashboard: React.FC = () => {
                 {pending.length === 0 ? (
                   <Empty icon="bi-check2-circle">{t('Nothing to hand in')}</Empty>
                 ) : (
-                  <Table hover responsive className="mb-0 align-middle">
+                  <ListTable>
                     <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Due date')}</th><th></th></tr></thead>
                     <tbody>
                       {pending.map((a) => {
@@ -145,7 +146,7 @@ export const StudentDashboard: React.FC = () => {
                         );
                       })}
                     </tbody>
-                  </Table>
+                  </ListTable>
                 )}
               </Card>
             </Col>

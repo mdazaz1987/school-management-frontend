@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Badge, Button, Card, Col, Form, Modal, Row, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Col, Form, Modal, Row } from 'react-bootstrap';
+import { ListTable } from '../components/ListTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Credential, CredentialsModal } from '../components/CredentialsModal';
 import { useFields } from '../components/Fields';
@@ -99,7 +100,7 @@ export const UserAccounts: React.FC = () => {
       <Card className="border-0 shadow-sm">
         {!data?.content.length ? <Empty icon="bi-people">{t('Nobody found')}</Empty> : (
           <>
-            <Table responsive hover className="mb-0 align-middle">
+            <ListTable>
               <thead><tr><th>{t('Name')}</th><th>{t('Signs in with')}</th><th>{t('Role')}</th><th>{t('Status')}</th><th></th></tr></thead>
               <tbody>
                 {data.content.map((u) => (
@@ -121,7 +122,7 @@ export const UserAccounts: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-            </Table>
+            </ListTable>
             <Pager page={page} pages={data.totalPages} onChange={setPage} />
           </>
         )}
