@@ -20,6 +20,7 @@ import { useLoad } from '../hooks/useLoad';
 import apiService, { errorText } from '../services/api';
 import { customFieldService } from '../services/customFieldService';
 import { examService } from '../services/examService';
+import { studentLoginService } from '../services/studentLoginService';
 import { studentService } from '../services/studentService';
 import { missingNumbers } from '../utils/admissionPapers';
 import { isOn } from '../utils/features';
@@ -36,6 +37,7 @@ export const StudentDetail: React.FC = () => {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [message, setMessage] = useState('');
   const [linking, setLinking] = useState<{ type: ParentType; name: string }>();
+  const [closing, setClosing] = useState(false);
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const admits = office || hasRole('RECEPTIONIST');
   const staff = office || hasRole('TEACHER');
@@ -51,6 +53,7 @@ export const StudentDetail: React.FC = () => {
   }, [id, admits, staff]);
   const s = data?.student;
   const p = s?.parentInfo;
+  const hasParentLogin = !!(s?.fatherUserId || s?.motherUserId || s?.guardianUserId || s?.parentId);
   const missing = s && admits ? missingNumbers(rules, s, !!data?.aadhaar) : [];
 
   const act = async (work: () => Promise<any>) => {
@@ -139,6 +142,23 @@ export const StudentDetail: React.FC = () => {
                   ]} />
                 </Section>
               </Col>
+              {admits && s.ownLogin !== undefined && (
+                <Col lg={6}>
+                  <Section
+                    title="Logins"
+                    actions={office && s.isActive && (s.ownLogin
+                      ? hasParentLogin && <Button size="sm" variant="outline-secondary" onClick={() => setClosing(true)}>{t('Close the student login')}</Button>
+                      : <Button size="sm" variant="outline-primary" onClick={() => act(async () => setCredentials([await studentLoginService.openOne(id)]))}>{t('Give the student their own login')}</Button>)}
+                  >
+                    <p className={hasParentLogin || s.ownLogin ? 'mb-0' : 'mb-0 text-danger'}>
+                      {t(!s.ownLogin ? (hasParentLogin ? 'Parent and student use one login: that of the parent.' : 'Nobody can sign in for this student. Add a login for a parent.')
+                        : !hasParentLogin ? 'Only the student has a login. No parent has one yet.'
+                          : s.sharedLogin ? 'The student also has a login of their own; the parent can do everything too.'
+                            : 'The student has a login of their own, next to that of the parent.')}
+                    </p>
+                  </Section>
+                </Col>
+              )}
               {admits && (
                 <Col lg={6}>
                   <Section title="Government IDs">
@@ -181,6 +201,16 @@ export const StudentDetail: React.FC = () => {
         onConfirm={() => { const { type } = linking!; setLinking(undefined); act(() => addParentLogin(type)); }}
       >
         {t('This mobile number or email already has a login. Whoever uses it will see this student. If that is someone else, correct the number first.')}
+      </ConfirmDialog>
+      <ConfirmDialog
+        show={closing}
+        variant="primary"
+        title={t('Close the login of {name}?', { name: s ? fullName(s) : '' })}
+        confirm={t('Close the login')}
+        onHide={() => setClosing(false)}
+        onConfirm={() => { setClosing(false); act(() => studentLoginService.closeOne(id)); }}
+      >
+        {t('The student then uses the login of the parent. Homework, marks and quizzes all stay.')}
       </ConfirmDialog>
       <CredentialsModal show={credentials.length > 0} credentials={credentials} onHide={() => setCredentials([])} />
     </Page>

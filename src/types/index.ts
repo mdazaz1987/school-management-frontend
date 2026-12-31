@@ -130,7 +130,13 @@ export interface SchoolRules {
   feePlans: FeePlan[];
   /** The IDs and documents of a student that are asked for at admission. */
   admissionPapers: AdmissionPaper[];
+  /** Whether students have a login of their own; SHARED is the login of a parent for both. */
+  studentLogins: StudentLoginRule;
+  /** Of classNames, for CLASSES. */
+  studentLoginClasses: string[];
 }
+
+export type StudentLoginRule = 'SHARED' | 'ALL' | 'CLASSES';
 
 export type Asked = 'NO' | 'OPTIONAL' | 'REQUIRED';
 export interface AdmissionPaper {
@@ -272,6 +278,13 @@ export interface School {
 export interface Student {
   /** The login of the student. */
   userId?: string;
+  fatherUserId?: string;
+  motherUserId?: string;
+  guardianUserId?: string;
+  /** The student can sign in. */
+  ownLogin?: boolean;
+  /** The login of a parent does the work of the student too. */
+  sharedLogin?: boolean;
   id: string;
   admissionNumber: string;
   firstName: string;

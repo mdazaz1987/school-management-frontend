@@ -2,14 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Modal, Table } from 'react-bootstrap';
 import { ListTable } from '../components/ListTable';
 import { Certificate } from '../components/Certificate';
-import { Empty, Loading, Page } from '../components/Page';
+import { ChildPage } from '../components/ChildPage';
+import { OwnLoginNote } from '../components/OwnLoginNote';
+import { OwnPage } from '../components/OwnPage';
+import { Empty, Loading } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
-import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText, resolveUrl } from '../services/api';
 import { QuizAttempt, QuizListItem, QuizResult, QuizStats, studentQuizService } from '../services/studentQuizService';
-import { studentService } from '../services/studentService';
+import { Student } from '../types';
 import { formatDate, formatDateTime, formatPercent, fullName } from '../utils/format';
 
 type Answers = Record<string, number[]>;
@@ -122,13 +124,10 @@ const QuizRunner: React.FC<{
   );
 };
 
-export const StudentQuizzes: React.FC = () => {
-  const { user } = useAuth();
+/** The quizzes of one student. Without `mayWork` only the results can be looked at. */
+const Quizzes: React.FC<{ student: Student; mayWork: boolean }> = ({ student, mayWork }) => {
   const { t } = useLang();
-  const { data, loading, error, setError, reload } = useLoad(async () => {
-    const me = await studentService.getMe();
-    return { me, quizzes: await studentQuizService.list(me.id) };
-  }, [user?.id]);
+  const { data: quizzes, loading, error, setError, reload } = useLoad(() => studentQuizService.list(student.id), [student.id]);
   const [running, setRunning] = useState<{ quizId: string; attempt: QuizAttempt } | null>(null);
   const [message, setMessage] = useState('');
   const [shown, setShown] = useState<{ quiz: QuizListItem; results: QuizResult[] | null; stats?: QuizStats } | null>(null);
@@ -137,7 +136,7 @@ export const StudentQuizzes: React.FC = () => {
     setMessage('');
     setError('');
     try {
-      setRunning({ quizId: q.id, attempt: await studentQuizService.start(data!.me.id, q.id) });
+      setRunning({ quizId: q.id, attempt: await studentQuizService.start(student.id, q.id) });
     } catch (e) {
       setError(errorText(e));
     }
@@ -147,8 +146,8 @@ export const StudentQuizzes: React.FC = () => {
     setShown({ quiz, results: null });
     try {
       const [results, stats] = await Promise.all([
-        studentQuizService.getResults(data!.me.id, quiz.id),
-        studentQuizService.getStats(data!.me.id, quiz.id),
+        studentQuizService.getResults(student.id, quiz.id),
+        studentQuizService.getStats(student.id, quiz.id),
       ]);
       setShown({ quiz, results, stats });
     } catch (e) {
@@ -160,33 +159,35 @@ export const StudentQuizzes: React.FC = () => {
   const best = shown?.results?.length ? shown.results.reduce((a, b) => (b.score > a.score ? b : a)) : null;
   const stats = shown?.stats;
 
-  if (running && data) {
+  if (running) {
     return (
-      <Page title={t('nav.quizzes_tests')}>
-        <QuizRunner
-          {...running}
-          studentId={data.me.id}
-          onLeave={() => setRunning(null)}
-          onDone={(text) => {
-            setRunning(null);
-            setMessage(text);
-            reload();
-          }}
-        />
-      </Page>
+      <QuizRunner
+        {...running}
+        studentId={student.id}
+        onLeave={() => setRunning(null)}
+        onDone={(text) => {
+          setRunning(null);
+          setMessage(text);
+          reload();
+        }}
+      />
     );
   }
+  if (loading) return <Loading />;
 
   return (
-    <Page title={t('nav.quizzes_tests')} error={error} onCloseError={() => setError('')} success={message} onCloseSuccess={() => setMessage('')} loading={loading}>
+    <>
+      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
+      {message && <Alert variant="success" dismissible onClose={() => setMessage('')}>{message}</Alert>}
+      {!mayWork && <OwnLoginNote />}
       <Card className="border-0 shadow-sm">
-        {!data?.quizzes.length ? (
+        {!quizzes?.length ? (
           <Empty icon="bi-clipboard-check">{t('No quizzes or tests')}</Empty>
         ) : (
           <ListTable>
             <thead><tr><th>{t('Title')}</th><th>{t('Subject')}</th><th>{t('Type')}</th><th>{t('Due date')}</th><th>{t('Attempts')}</th><th></th></tr></thead>
             <tbody>
-              {data.quizzes.map((q) => {
+              {quizzes.map((q) => {
                 const usedUp = !!q.maxAttempts && q.attempts >= q.maxAttempts;
                 return (
                   <tr key={q.id}>
@@ -197,9 +198,11 @@ export const StudentQuizzes: React.FC = () => {
                     <td>{q.maxAttempts ? `${q.attempts} / ${q.maxAttempts}` : q.attempts}</td>
                     <td className="text-end text-nowrap">
                       {q.attempts > 0 && <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => openResults(q)}>{t('Results')}</Button>}
-                      <Button size="sm" disabled={usedUp || q.closed} onClick={() => start(q)}>
-                        {t(q.closed ? 'Closed' : usedUp ? 'Done' : q.attempts > 0 ? 'Try again' : 'Start')}
-                      </Button>
+                      {mayWork && (
+                        <Button size="sm" disabled={usedUp || q.closed} onClick={() => start(q)}>
+                          {t(q.closed ? 'Closed' : usedUp ? 'Done' : q.attempts > 0 ? 'Try again' : 'Start')}
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -248,16 +251,23 @@ export const StudentQuizzes: React.FC = () => {
           )}
         </Modal.Footer>
       </Modal>
-      {shown && best && best.passed !== false && data && (
+      {shown && best && best.passed !== false && (
         <Certificate
-          studentName={fullName(data.me)}
-          className={data.me.className}
+          studentName={fullName(student)}
+          className={student.className}
           title={shown.quiz.title}
           subject={shown.quiz.subject}
           date={formatDate(best.submittedAt)}
           result={`${best.score} / ${best.totalPoints}`}
         />
       )}
-    </Page>
+    </>
   );
+};
+
+export const StudentQuizzes: React.FC = () => <OwnPage title="nav.quizzes_tests">{(me) => <Quizzes student={me} mayWork />}</OwnPage>;
+
+export const ParentQuizzes: React.FC = () => {
+  const { t } = useLang();
+  return <ChildPage title={t('nav.quizzes_tests')}>{(child) => <Quizzes student={child} mayWork={child.sharedLogin !== false} />}</ChildPage>;
 };

@@ -144,6 +144,9 @@ const parent: SidebarEntry[] = [
   { path: '/parent/children', label: 'nav.my_children', icon: 'bi-people' },
   { label: 'Learning', icon: 'bi-book', items: [
     { path: '/parent/diary', label: 'Class diary', icon: 'bi-journal-text' },
+    { path: '/parent/assignments', label: 'nav.assignments', icon: 'bi-file-text' },
+    { path: '/parent/study-materials', label: 'nav.study_materials', icon: 'bi-book' },
+    { path: '/parent/quizzes', label: 'nav.quizzes_tests', icon: 'bi-clipboard-check' },
     { path: '/parent/performance', label: 'nav.performance', icon: 'bi-star' },
     { path: '/parent/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
   ] },
@@ -219,10 +222,10 @@ const PHONE_TABS: Record<string, SidebarItem[]> = {
     { path: '/student/timetable', label: 'nav.timetable', icon: 'bi-calendar3' },
   ],
   PARENT: [
+    { path: '/parent/assignments', label: 'Homework', icon: 'bi-file-text' },
     { path: '/parent/attendance', label: 'nav.attendance', icon: 'bi-calendar-check' },
     { path: '/parent/fees', label: 'nav.fees', icon: 'bi-cash-coin' },
     { path: '/messages', label: 'Messages', icon: 'bi-chat-dots' },
-    { path: '/parent/performance', label: 'Results', icon: 'bi-star' },
   ],
 };
 

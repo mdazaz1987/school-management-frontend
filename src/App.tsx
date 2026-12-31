@@ -52,10 +52,10 @@ import { TeacherDetail } from './pages/TeacherDetail';
 import { Notifications } from './pages/Notifications';
 import { CreateNotification } from './pages/CreateNotification';
 import { AttendancePage } from './pages/Attendance';
-import { StudentAssignments } from './pages/StudentAssignments';
+import { ParentAssignments, StudentAssignments } from './pages/StudentAssignments';
 import { StudentExams } from './pages/StudentExams';
-import { StudentQuizzes } from './pages/StudentQuizzes';
-import { StudentStudyMaterials } from './pages/StudentStudyMaterials';
+import { ParentQuizzes, StudentQuizzes } from './pages/StudentQuizzes';
+import { ParentStudyMaterials, StudentStudyMaterials } from './pages/StudentStudyMaterials';
 import { StudentAttendance } from './pages/StudentAttendance';
 import { StudentTimetable } from './pages/StudentTimetable';
 import { StudentFees } from './pages/StudentFees';
@@ -268,6 +268,9 @@ const pages: { path: string; page: React.ReactElement; roles?: UserRole[] }[] = 
   { path: '/parent/dashboard', page: <ParentDashboard />, roles: PARENT },
   { path: '/parent/children', page: <ParentChildren />, roles: PARENT },
   { path: '/parent/attendance', page: <ParentAttendance />, roles: PARENT },
+  { path: '/parent/assignments', page: <ParentAssignments />, roles: PARENT },
+  { path: '/parent/study-materials', page: <ParentStudyMaterials />, roles: PARENT },
+  { path: '/parent/quizzes', page: <ParentQuizzes />, roles: PARENT },
   { path: '/parent/performance', page: <ParentPerformance />, roles: PARENT },
   { path: '/parent/timetable', page: <ParentTimetable />, roles: PARENT },
   { path: '/parent/fees', page: <ParentFees />, roles: PARENT },

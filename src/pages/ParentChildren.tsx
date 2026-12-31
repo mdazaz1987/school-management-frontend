@@ -44,7 +44,7 @@ export const ParentChildren: React.FC = () => {
                   ))}
                 </dl>
                 <div className="d-flex flex-wrap gap-2">
-                  {[['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['timetable', 'nav.timetable'], ['fees', 'nav.fees'], ['leave', 'Leave'], ['diary', 'Class diary'], ['documents', 'Documents'], ['meetings', 'Parent-teacher meetings'], ['requests', 'Requests'], ['health', 'Health']].filter(([page]) => pageIsOn(rules, `/parent/${page}`)).map(([page, label]) => (
+                  {[['assignments', 'nav.assignments'], ['quizzes', 'nav.quizzes_tests'], ['study-materials', 'nav.study_materials'], ['attendance', 'nav.attendance'], ['performance', 'nav.performance'], ['timetable', 'nav.timetable'], ['fees', 'nav.fees'], ['leave', 'Leave'], ['diary', 'Class diary'], ['documents', 'Documents'], ['meetings', 'Parent-teacher meetings'], ['requests', 'Requests'], ['health', 'Health']].filter(([page]) => pageIsOn(rules, `/parent/${page}`)).map(([page, label]) => (
                     <Button key={page} size="sm" variant="outline-primary" onClick={() => navigate(`/parent/${page}?child=${c.id}`)}>{t(label)}</Button>
                   ))}
                 </div>

@@ -21,7 +21,7 @@ const PAGES: [RegExp, Feature][] = [
   [/^\/messages(\/|$)/, 'messages'],
   [/^\/((teacher|parent)\/)?meetings(\/|$)/, 'meetings'],
   [/^\/((student|parent)\/)?requests(\/|$)|^\/teacher\/gate-passes(\/|$)/, 'requests'],
-  [/^\/(student\/(quizzes|study-materials)|teacher\/(quiz-test|study-materials))(\/|$)/, 'onlineLearning'],
+  [/^\/((student|parent)\/(quizzes|study-materials)|teacher\/(quiz-test|study-materials))(\/|$)/, 'onlineLearning'],
   [/^\/(student|parent)\/health(\/|$)/, 'health'],
   [/^\/(admin\/)?gallery(\/|$)/, 'gallery'],
   [/^\/(payroll|teacher\/salary)(\/|$)/, 'payroll'],
