@@ -2,7 +2,7 @@ import React from 'react';
 import { useLang } from '../contexts/LangContext';
 import { AttendanceMonth } from '../services/attendanceService';
 import { DayKind, dayKinds, daysBefore, daysOfMonth } from '../utils/attendanceYear';
-import { formatDate, formatMonth, formatPercent, parseDate } from '../utils/format';
+import { dateText, formatDate, formatMonth, formatPercent, parseDate } from '../utils/format';
 
 const KINDS: { kind: DayKind; label: string }[] = [
   { kind: 'PRESENT', label: 'Present' },
@@ -15,7 +15,7 @@ const KINDS: { kind: DayKind; label: string }[] = [
 ];
 
 // 1 January 2024 was a Monday
-const WEEK = Array.from({ length: 7 }, (_, i) => parseDate(`2024-01-0${i + 1}`)!.toLocaleDateString(undefined, { weekday: 'narrow' }));
+const week = () => Array.from({ length: 7 }, (_, i) => dateText(parseDate(`2024-01-0${i + 1}`), { weekday: 'narrow' }));
 
 interface YearCalendarProps {
   months: string[];
@@ -42,7 +42,7 @@ export const YearCalendar: React.FC<YearCalendarProps> = ({ months, summary, kin
               <span className="text-muted">{formatPercent(summary.find((s) => s.month === month)?.attendancePercentage, '')}</span>
             </button>
             <div className="year-days">
-              {WEEK.map((d, i) => <span key={i} className="text-muted" aria-hidden>{d}</span>)}
+              {week().map((d, i) => <span key={i} className="text-muted" aria-hidden>{d}</span>)}
               {daysOfMonth(month).map((day, i) => {
                 const kind = kindOf(day);
                 const text = [formatDate(day), label(kind) && t(label(kind)!)].filter(Boolean).join(': ');

@@ -1651,4 +1651,5 @@ export const byEnglishText: Record<string, [string, string]> = {
   'Nobody is on leave today': ['आज कोई छुट्टी पर नहीं है', 'آج کوئی چھٹی پر نہیں'],
   'Calendar': ['कैलेंडर', 'کیلنڈر'],
   'Notices': ['सूचनाएँ', 'اطلاعات'],
+  'Important': ['ज़रूरी', 'اہم'],
 };

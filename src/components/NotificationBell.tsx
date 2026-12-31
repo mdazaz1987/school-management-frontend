@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, Dropdown, ListGroup } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../contexts/LangContext';
 import { NOTIFICATIONS_CHANGED, notificationService } from '../services/notificationService';
 import { Notification } from '../types';
 import { formatDateTime } from '../utils/format';
+import { groupNotices, NoticeGroup } from '../utils/notices';
+import { GroupCount, useNoticeText } from './NoticeRows';
 
 export const TYPE_ICONS: Record<Notification['type'], string> = {
   ASSIGNMENT: 'bi-journal-text',
@@ -31,15 +33,22 @@ export function useOpenLink() {
 
 export const NotificationBell: React.FC = () => {
   const { t } = useLang();
+  const text = useNoticeText();
   const navigate = useNavigate();
   const openLink = useOpenLink();
   const [show, setShow] = useState(false);
-  const [recent, setRecent] = useState<Notification[] | null>(null);
+  const [recent, setRecent] = useState<NoticeGroup[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const counted = useRef(0);
 
   const count = useCallback(() => {
     // A failed check shows nothing: the page itself says when the server cannot be reached
-    notificationService.getUnreadCount().then(setUnread).catch(() => undefined);
+    notificationService.getUnreadCount().then(async (all) => {
+      if (all === counted.current) return;
+      // Homework of one day counts once, as it is one line in the list
+      setUnread(all > 1 ? groupNotices((await notificationService.getMyNotifications()).filter((n) => !n.isRead)).length : all);
+      counted.current = all;
+    }).catch(() => undefined);
   }, []);
   useEffect(() => {
     count();
@@ -53,11 +62,12 @@ export const NotificationBell: React.FC = () => {
 
   const toggle = (open: boolean) => {
     setShow(open);
-    if (open) notificationService.getMyNotifications().then((list) => setRecent(list.slice(0, 10))).catch(() => setRecent([]));
+    if (open) notificationService.getMyNotifications().then((list) => setRecent(groupNotices(list).slice(0, 10))).catch(() => setRecent([]));
   };
-  const open = (n: Notification) => {
+  const open = (group: NoticeGroup) => {
+    const n = group.first;
     setShow(false);
-    if (!n.isRead) notificationService.markAsRead(n.id).catch(() => undefined);
+    if (!n.isRead) Promise.all(group.all.map((one) => notificationService.markAsRead(one.id))).catch(() => undefined);
     if (n.link) openLink(n.link);
     else navigate('/notifications');
   };
@@ -75,7 +85,7 @@ export const NotificationBell: React.FC = () => {
             <button
               type="button"
               className="btn btn-link btn-sm p-0"
-              onClick={() => notificationService.markAllAsRead().then(() => setRecent((r) => r && r.map((n) => ({ ...n, isRead: true })))).catch(() => undefined)}
+              onClick={() => notificationService.markAllAsRead().then(() => setRecent((r) => r && r.map((g) => ({ ...g, first: { ...g.first, isRead: true } })))).catch(() => undefined)}
             >
               {t('Mark all as read')}
             </button>
@@ -83,12 +93,12 @@ export const NotificationBell: React.FC = () => {
         </div>
         {!recent?.length ? <p className="text-center text-muted py-4 mb-0">{t(recent ? 'No notifications' : 'Loading...')}</p> : (
           <ListGroup variant="flush">
-            {recent.map((n) => (
-              <ListGroup.Item key={n.id} action onClick={() => open(n)} className="d-flex">
+            {recent.map((group) => ({ group, n: group.first })).map(({ group, n }) => (
+              <ListGroup.Item key={n.id} action onClick={() => open(group)} className="d-flex">
                 <i className={`bi ${TYPE_ICONS[n.type] || 'bi-info-circle'} text-primary me-2`}></i>
                 <span className="flex-grow-1" style={{ minWidth: 0 }}>
-                  <span className={`d-block ${n.isRead ? '' : 'fw-bold'}`}>{n.title}</span>
-                  <small className="d-block text-muted text-truncate">{n.message}</small>
+                  <span className={`d-block ${n.isRead ? '' : 'fw-bold'}`}>{text(n).title}<GroupCount group={group} /></span>
+                  <small className="d-block text-muted text-truncate">{text(n).message}</small>
                   <small className="text-muted">{formatDateTime(n.createdAt)}</small>
                 </span>
               </ListGroup.Item>

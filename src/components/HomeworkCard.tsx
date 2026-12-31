@@ -6,7 +6,7 @@ import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { diaryService } from '../services/diaryService';
 import { isOn } from '../utils/features';
-import { addDays, formatDate, parseDate } from '../utils/format';
+import { addDays, dateText, formatDate, parseDate } from '../utils/format';
 
 /** The homework of the last day the class diary was written, for the dashboards. Nothing shows without any. */
 export const HomeworkCard: React.FC<{ classId?: string; to: string; title?: string }> = ({ classId, to, title }) => {
@@ -23,7 +23,7 @@ export const HomeworkCard: React.FC<{ classId?: string; to: string; title?: stri
       <Card.Header className="bg-white d-flex justify-content-between align-items-center gap-2">
         <div>
           <h5 className="mb-0">{t('Homework')}{title && `: ${title}`}</h5>
-          <small className="text-muted">{day === today ? t('Today') : `${parseDate(day)?.toLocaleDateString(undefined, { weekday: 'long' })}, ${formatDate(day)}`}</small>
+          <small className="text-muted">{day === today ? t('Today') : `${dateText(parseDate(day), { weekday: 'long' })}, ${formatDate(day)}`}</small>
         </div>
         <Link to={to} className="small">{t('Class diary')}</Link>
       </Card.Header>

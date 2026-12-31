@@ -4,7 +4,7 @@ import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { DiaryEntry, diaryService } from '../services/diaryService';
-import { addDays, formatDate, parseDate } from '../utils/format';
+import { addDays, dateText, formatDate, parseDate } from '../utils/format';
 import { Empty, Loading } from './Page';
 
 const DAYS_SHOWN = 7;
@@ -29,7 +29,7 @@ export const DiaryView: React.FC<{ classId: string; version?: number; buttons?: 
       {loading && !data ? <Loading /> : !error && days.length === 0 && <Empty icon="bi-journal-text">{t('Nothing has been written for these days')}</Empty>}
       {days.map((day) => (
         <Card key={day} className="border-0 shadow-sm mb-3">
-          <Card.Header className="bg-white"><h5 className="mb-0">{parseDate(day)?.toLocaleDateString(undefined, { weekday: 'long' })}, {formatDate(day)}</h5></Card.Header>
+          <Card.Header className="bg-white"><h5 className="mb-0">{dateText(parseDate(day), { weekday: 'long' })}, {formatDate(day)}</h5></Card.Header>
           <Card.Body>
             {data!.filter((e) => e.date === day).map((e, i) => (
               <div key={e.id} className={i ? 'border-top pt-3 mt-3' : ''}>

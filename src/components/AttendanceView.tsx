@@ -10,7 +10,7 @@ import { correctionService } from '../services/correctionService';
 import { FamilyLeave, leaveService } from '../services/leaveService';
 import { Attendance } from '../types';
 import { dayKinds, yearMonths } from '../utils/attendanceYear';
-import { formatDate, formatPercent, isoDay, monthOfDay, parseDate, readable } from '../utils/format';
+import { dateText, formatDate, formatPercent, isoDay, monthOfDay, parseDate, readable } from '../utils/format';
 import { AttendanceMonths } from './AttendanceMonths';
 import { LeaveApprovals } from './LeaveApprovals';
 import { LeaveTable } from './LeaveTable';
@@ -151,7 +151,7 @@ export const AttendanceView: React.FC<AttendanceViewProps> = ({ studentId, leave
               {records.map((r) => (
                 <tr key={r.id}>
                   <td>{formatDate(r.date)}</td>
-                  <td>{parseDate(r.date)?.toLocaleDateString(undefined, { weekday: 'long' })}</td>
+                  <td>{dateText(parseDate(r.date), { weekday: 'long' })}</td>
                   <td>{r.status === 'EXCUSED' ? <Badge bg="info">{t('Leave')}</Badge> : <StatusBadge status={r.status} />}</td>
                   <td>{r.remarks || '-'}</td>
                   <td className="text-end">
