@@ -5,16 +5,19 @@ import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page } from '../components/Page';
+import { LessonsToday, WorkToHandIn } from '../components/StudentDay';
 import { GroupCount, NoticeTexts, useNoticeText } from '../components/NoticeRows';
 import { useAuth } from '../contexts/AuthContext';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
+import apiService from '../services/api';
 import { leaveService } from '../services/leaveService';
 import { notificationService } from '../services/notificationService';
 import { parentService } from '../services/parentService';
+import { studentService } from '../services/studentService';
 import { isOn } from '../utils/features';
-import { formatDateTime, formatPercent } from '../utils/format';
+import { formatDateTime, formatPercent, fullName } from '../utils/format';
 import { groupNotices } from '../utils/notices';
 
 export const ParentDashboard: React.FC = () => {
@@ -29,7 +32,15 @@ export const ParentDashboard: React.FC = () => {
       notificationService.getMyNotifications().catch(() => []),
       parentService.getMyChildren().catch(() => []),
     ]);
-    return { dashboard, news, classOf: new Map(children.map((c) => [c.id, c.classId])) };
+    const days = await Promise.all(children.map(async (c) => {
+      const [work, timetable, attendance] = await Promise.all([
+        studentService.getStudentDashboard(c.id).catch(() => null),
+        apiService.get<any>(`/students/${c.id}/portal/timetable`).catch(() => null),
+        apiService.get<any>(`/students/${c.id}/portal/attendance/today`).catch(() => null),
+      ]);
+      return { child: c, pending: work?.pendingAssignments || [], periods: (timetable?.entries || []) as any[], attendance: attendance?.status };
+    }));
+    return { dashboard, news, days };
   }, [user?.id]);
 
   const fact = (label: string, value: React.ReactNode, path: string, warn = false) => (
@@ -64,11 +75,17 @@ export const ParentDashboard: React.FC = () => {
                     c.attendancePercentage != null && !!rules && c.attendancePercentage < rules.minAttendancePercentage)}
                   {fact(t('Average in exams'), formatPercent(c.averageGrade), `/parent/performance?child=${c.studentId}`)}
                   {fact(t('Fees to pay'), money(c.pendingFees), `/parent/fees?child=${c.studentId}`, (c.pendingFees || 0) > 0)}
-                  {fact(t('Work to hand in'), c.pendingAssignments, `/parent/performance?child=${c.studentId}`)}
+                  {fact(t('Work to hand in'), c.pendingAssignments, `/parent/assignments?child=${c.studentId}`)}
                 </Row>
                 <div className="d-flex flex-wrap gap-3 small mt-3">
                   {!!c.upcomingExams && <Link to={`/parent/performance?child=${c.studentId}&tab=upcoming`}><i className="bi bi-clipboard-check me-1"></i>{t('Upcoming exams')}: {c.upcomingExams}</Link>}
                   <Link to={`/parent/timetable?child=${c.studentId}`}><i className="bi bi-calendar3 me-1"></i>{t('nav.timetable')}</Link>
+                  {isOn(rules, 'onlineLearning') && (
+                    <>
+                      <Link to={`/parent/quizzes?child=${c.studentId}`}><i className="bi bi-patch-question me-1"></i>{t('nav.quizzes_tests')}</Link>
+                      <Link to={`/parent/study-materials?child=${c.studentId}`}><i className="bi bi-book me-1"></i>{t('nav.study_materials')}</Link>
+                    </>
+                  )}
                   {isOn(rules, 'diary') && <Link to={`/parent/diary?child=${c.studentId}`}><i className="bi bi-journal-text me-1"></i>{t('Class diary')}</Link>}
                 </div>
               </Card.Body>
@@ -76,9 +93,18 @@ export const ParentDashboard: React.FC = () => {
           </Col>
         ))}
       </Row>
-      {data?.dashboard.children.map((c) => (
-        <HomeworkCard key={c.studentId} classId={data.classOf.get(c.studentId)} to={`/parent/diary?child=${c.studentId}`} title={data.dashboard.children.length > 1 ? c.studentName : undefined} />
-      ))}
+      {data?.days.map(({ child, pending, periods, attendance }) => {
+        const name = data.days.length > 1 ? fullName(child) : undefined;
+        return (
+          <React.Fragment key={child.id}>
+            <Row className="g-3 mb-4">
+              <Col lg={4}><LessonsToday periods={periods} attendance={attendance} name={name} /></Col>
+              <Col lg={8}><WorkToHandIn pending={pending} base="/parent" studentId={child.id} name={name} mayWork={child.sharedLogin !== false} /></Col>
+            </Row>
+            <HomeworkCard classId={child.classId} to={`/parent/diary?child=${child.id}`} title={name} />
+          </React.Fragment>
+        );
+      })}
       <Row className="g-3">
         <Col lg={7}>
           <Card className="border-0 shadow-sm h-100">

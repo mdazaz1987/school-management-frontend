@@ -3,31 +3,34 @@ import { Alert, Button, Card, Form, Modal, Nav } from 'react-bootstrap';
 import { useSearchParams } from 'react-router-dom';
 import { ListTable } from '../components/ListTable';
 import { Attachments, fileLabel } from '../components/Attachments';
-import { Empty, Page } from '../components/Page';
+import { Empty, Loading } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
-import { useAuth } from '../contexts/AuthContext';
+import { ChildPage } from '../components/ChildPage';
+import { OwnPage } from '../components/OwnPage';
+import { OwnLoginNote } from '../components/OwnLoginNote';
 import { useLang } from '../contexts/LangContext';
 import { useSchool } from '../contexts/SchoolContext';
 import { useLoad } from '../hooks/useLoad';
 import { errorText } from '../services/api';
 import { studentService } from '../services/studentService';
+import { Student } from '../types';
 import { daysUntil, formatDate, formatDateTime } from '../utils/format';
 
 type Tab = 'open' | 'submitted' | 'graded';
-interface Work {
+interface Item {
   id: string;
   assignment: any;
   submission?: any;
   tab: Tab;
 }
 
-export const StudentAssignments: React.FC = () => {
-  const { user } = useAuth();
+/** The work of one student. Without `mayWork` it can only be looked at. */
+const Work: React.FC<{ student: Student; mayWork: boolean }> = ({ student, mayWork }) => {
   const { rules } = useSchool();
   const { t } = useLang();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('open');
-  const [selected, setSelected] = useState<Work | null>(null);
+  const [selected, setSelected] = useState<Item | null>(null);
   const [text, setText] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
@@ -35,19 +38,18 @@ export const StudentAssignments: React.FC = () => {
   const [message, setMessage] = useState('');
 
   const { data, loading, error, reload } = useLoad(async () => {
-    const me = await studentService.getMe();
-    const [assignments, submissions] = await Promise.all([studentService.getAssignments(me.id), studentService.getSubmissions(me.id)]);
-    const work: Work[] = assignments
+    const [assignments, submissions] = await Promise.all([studentService.getAssignments(student.id), studentService.getSubmissions(student.id)]);
+    const work: Item[] = assignments
       // Study material and quizzes have their own pages
       .filter((a) => !['PRESENTATION', 'QUIZ', 'EXAM'].includes(a.type))
       .map((a) => {
         const submission = submissions.filter((s) => s.assignmentId === a.id).pop();
         return { id: a.id, assignment: a, submission, tab: !submission ? 'open' : submission.status === 'GRADED' ? 'graded' : 'submitted' };
       });
-    return { studentId: me.id, work };
-  }, [user?.id]);
+    return { work };
+  }, [student.id]);
 
-  const open = (w: Work) => {
+  const open = (w: Item) => {
     setSelected(w);
     setText(w.submission?.content || '');
     setFiles([]);
@@ -60,7 +62,7 @@ export const StudentAssignments: React.FC = () => {
     const w = wanted && data?.work.find((x) => x.id === wanted);
     if (w) {
       open(w);
-      setParams({}, { replace: true });
+      setParams((p) => { p.delete('open'); return p; }, { replace: true });
     }
   }, [wanted, data, setParams]);
 
@@ -70,7 +72,7 @@ export const StudentAssignments: React.FC = () => {
     setSaving(true);
     setSaveError('');
     try {
-      await studentService.submitAssignment(data.studentId, selected.id, text, files);
+      await studentService.submitAssignment(student.id, selected.id, text, files);
       setSelected(null);
       setMessage(t('Your work has been handed in.'));
       reload();
@@ -86,8 +88,12 @@ export const StudentAssignments: React.FC = () => {
   const a = selected?.assignment;
   const hadFiles: string[] = selected?.submission?.attachments || [];
 
+  if (loading) return <Loading />;
   return (
-    <Page title={t('My Assignments')} error={error} loading={loading} success={message} onCloseSuccess={() => setMessage('')}>
+    <>
+      {error && <Alert variant="danger">{error}</Alert>}
+      {message && <Alert variant="success" dismissible onClose={() => setMessage('')}>{message}</Alert>}
+      {!mayWork && <OwnLoginNote />}
       <Card className="border-0 shadow-sm">
         <Card.Header className="bg-white">
           <Nav variant="tabs" activeKey={tab} onSelect={(k) => setTab(k as Tab)} className="card-header-tabs">
@@ -122,8 +128,8 @@ export const StudentAssignments: React.FC = () => {
                     <td>{w.submission?.marksObtained ?? '-'} / {w.assignment.maxMarks || '-'}</td>
                     <td><StatusBadge status={w.submission?.status || (overdue ? 'OVERDUE' : 'PENDING')} /></td>
                     <td className="text-end">
-                      <Button size="sm" variant={w.tab === 'open' ? 'primary' : 'outline-primary'} onClick={() => open(w)}>
-                        {t(w.tab === 'open' ? 'Hand in' : 'View')}
+                      <Button size="sm" variant={mayWork && w.tab === 'open' ? 'primary' : 'outline-primary'} onClick={() => open(w)}>
+                        {t(mayWork && w.tab === 'open' ? 'Hand in' : 'View')}
                       </Button>
                     </td>
                   </tr>
@@ -153,6 +159,12 @@ export const StudentAssignments: React.FC = () => {
                   {selected.submission.feedback && <p><strong>{t('Feedback')}:</strong> {selected.submission.feedback}</p>}
                   {selected.submission.content && <p style={{ whiteSpace: 'pre-wrap' }}><strong>{t('Your answer')}:</strong> {selected.submission.content}</p>}
                 </>
+              ) : !mayWork ? (
+                <>
+                  {!selected.submission && <p className="text-muted mb-0">{t('Not handed in yet')}</p>}
+                  {selected.submission && <p className="text-muted small">{t('Handed in on')} {formatDateTime(selected.submission.submittedAt)}</p>}
+                  {selected.submission?.content && <p style={{ whiteSpace: 'pre-wrap' }}>{selected.submission.content}</p>}
+                </>
               ) : (
                 <>
                   {selected.submission && <p className="text-muted small">{t('Handed in on')} {formatDateTime(selected.submission.submittedAt)}</p>}
@@ -176,7 +188,7 @@ export const StudentAssignments: React.FC = () => {
             </Modal.Body>
             <Modal.Footer>
               <Button variant="secondary" onClick={() => setSelected(null)}>{t('Close')}</Button>
-              {selected.tab !== 'graded' && (
+              {mayWork && selected.tab !== 'graded' && (
                 <Button type="submit" disabled={saving || (!text.trim() && files.length === 0 && hadFiles.length === 0)}>
                   {t(selected.submission ? 'Hand in again' : 'Hand in')}
                 </Button>
@@ -185,6 +197,13 @@ export const StudentAssignments: React.FC = () => {
           </Form>
         )}
       </Modal>
-    </Page>
+    </>
   );
+};
+
+export const StudentAssignments: React.FC = () => <OwnPage title="My Assignments">{(me) => <Work student={me} mayWork />}</OwnPage>;
+
+export const ParentAssignments: React.FC = () => {
+  const { t } = useLang();
+  return <ChildPage title={t('nav.assignments')}>{(child) => <Work student={child} mayWork={child.sharedLogin !== false} />}</ChildPage>;
 };

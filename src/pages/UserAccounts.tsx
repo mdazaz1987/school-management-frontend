@@ -108,11 +108,11 @@ export const UserAccounts: React.FC = () => {
                     <td>{fullName(u) || u.fullName || '-'}</td>
                     <td>{[u.loginMobile, u.email].filter(Boolean).map((n) => <div key={n}>{n}</div>)}{!u.loginMobile && !u.email && u.username}</td>
                     <td>{(u.roles?.length ? u.roles : [u.role]).map((r) => t(readable(r))).join(', ')}</td>
-                    <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge></td>
+                    <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge>{u.signInClosed && <div className="small text-muted">{t('Uses the login of the parent')}</div>}</td>
                     <td className="text-end text-nowrap">
                       {u.id === user?.id ? <span className="text-muted">{t('You')}</span> : isSuper(u) && !hasRole('SUPER_ADMIN') ? null : (
                         <>
-                          <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setResetting(u)}>{t('New password')}</Button>
+                          {!u.signInClosed && <Button size="sm" variant="outline-primary" className="me-2" onClick={() => setResetting(u)}>{t('New password')}</Button>}
                           <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => run(() => adminService.setUserActive(u.id, !u.active))}>{t(u.active ? 'Deactivate' : 'Activate')}</Button>
                           <Button size="sm" variant="outline-secondary" className="me-2" title={t('Edit')} aria-label={t('Edit')} onClick={() => { setFormError(''); setDraft({ id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.loginMobile || u.phone, role: u.role, parent: isParent(u) }); }}><i className="bi bi-pencil"></i></Button>
                           <Button size="sm" variant="outline-danger" title={t('Delete')} aria-label={t('Delete')} onClick={() => setDeleting(u)}><i className="bi bi-trash"></i></Button>

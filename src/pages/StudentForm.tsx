@@ -22,6 +22,7 @@ import { Facilities, FeeItem, Student, StudentCreateRequest } from '../types';
 import { askedNumbers, isNeeded, missingCopies, NUMBER_FIELDS } from '../utils/admissionPapers';
 import { classLabel, isoDay } from '../utils/format';
 import { hasStreams, previousClass } from '../utils/schoolLevels';
+import { studentsSignIn } from '../utils/studentLogins';
 
 export const GENDERS = [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }];
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -115,6 +116,10 @@ export const StudentForm: React.FC = () => {
   const newClass = (form.classId || '') !== (data?.student?.classId || '');
   const withStream = hasStreams(data?.classes.find((c) => c.id === form.classId));
 
+  // Parent and student share the login of the parent, unless the school wants it otherwise or no parent gets one
+  const planned = studentsSignIn(rules, data?.classes.find((c) => c.id === form.classId));
+  const ownLogin = planned || !parentLogin;
+
   const parentEmail: string = (parentLogin && form[`${parentLogin}Email`]?.trim()) || '';
   const parentPhone: string = (parentLogin && form[`${parentLogin}Phone`]?.trim()) || '';
   useEffect(() => {
@@ -174,7 +179,7 @@ export const StudentForm: React.FC = () => {
       } else {
         const result = await studentService.createStudentWithCredentials({
           student: { ...values, schoolId: user?.schoolId },
-          studentPassword: password || undefined,
+          studentPassword: (ownLogin && password) || undefined,
           createParentAccount: !!parentLogin,
           parentAccountType: parentLogin || undefined,
           parentPassword: parentPassword || undefined,
@@ -255,7 +260,7 @@ export const StudentForm: React.FC = () => {
             <Row>
               {input('firstName', 'First name', { md: 4, required: true })}
               {input('lastName', 'Last name', { md: 4 })}
-              {input('email', 'Email', { md: 4, type: 'email', hint: 'Can stay empty. The student can always sign in with the admission number.' })}
+              {input('email', 'Email', { md: 4, type: 'email', hint: (id ? data.student?.ownLogin !== false : ownLogin) ? 'Can stay empty. The student can always sign in with the admission number.' : 'Can stay empty.' })}
               {input('dateOfBirth', 'Date of birth', { md: 4, type: 'date', max: today })}
               {select('gender', 'Gender', GENDERS, { md: 4, empty: 'Choose' })}
               {select('bloodGroup', 'Blood group', BLOOD_GROUPS, { md: 4, empty: 'Not known' })}
@@ -359,13 +364,10 @@ export const StudentForm: React.FC = () => {
           {!id && !savedId && (
             <>
               <Section title="Logins" hint="Without a password here, one is made up and shown to you after saving.">
+                <p>{t(planned ? 'In this class the student has a login of their own, next to that of the parent.'
+                  : parentLogin ? 'Parent and student use one login: that of the parent.'
+                    : 'Without a login for a parent, the student gets one and signs in with the admission number.')}</p>
                 <Row>
-                  <Col md={6}>
-                    <Form.Group className="mb-3" controlId="studentPassword">
-                      <Form.Label>{t('Password of the student')}</Form.Label>
-                      <Form.Control type="text" autoComplete="off" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                    </Form.Group>
-                  </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3" controlId="parentLogin">
                       <Form.Label>{t('Login for a parent')}</Form.Label>
@@ -382,6 +384,14 @@ export const StudentForm: React.FC = () => {
                       <Form.Group className="mb-3" controlId="parentPassword">
                         <Form.Label>{t('Password of the parent')}</Form.Label>
                         <Form.Control type="text" autoComplete="off" minLength={8} value={parentPassword} onChange={(e) => setParentPassword(e.target.value)} />
+                      </Form.Group>
+                    </Col>
+                  )}
+                  {ownLogin && (
+                    <Col md={6}>
+                      <Form.Group className="mb-3" controlId="studentPassword">
+                        <Form.Label>{t('Password of the student')}</Form.Label>
+                        <Form.Control type="text" autoComplete="off" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
                       </Form.Group>
                     </Col>
                   )}

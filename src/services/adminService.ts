@@ -33,6 +33,8 @@ export interface UserAccount {
   /** A parent signs in with it. */
   loginMobile?: string;
   active: boolean;
+  /** Of a student who uses the login of a parent. */
+  signInClosed?: boolean;
   createdAt?: string;
 }
 
