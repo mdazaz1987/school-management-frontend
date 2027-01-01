@@ -9,11 +9,15 @@ export interface User {
   phoneNumber?: string;
   address?: string;
   profilePhoto?: string;
+  /** The password is still the admission number. */
+  passwordIsNumber?: boolean;
   isActive: boolean;
   createdAt: string;
 }
 
-export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'HR' | 'STUDENT' | 'PARENT';
+export type UserRole = 'SUPER_ADMIN' | 'SCHOOL_ADMIN' | 'ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'ACCOUNTANT' | 'RECEPTIONIST' | 'HR' | 'STUDENT' | 'PARENT'
+  /** Besides PARENT: the login of a student that parent and student use together. */
+  | 'FAMILY';
 
 export interface LoginRequest {
   /** Or the admission number of a student. */
@@ -285,6 +289,8 @@ export interface Student {
   ownLogin?: boolean;
   /** The login of a parent does the work of the student too. */
   sharedLogin?: boolean;
+  /** Student and parent have separate logins in the class of this student. */
+  separateLogins?: boolean;
   id: string;
   admissionNumber: string;
   firstName: string;

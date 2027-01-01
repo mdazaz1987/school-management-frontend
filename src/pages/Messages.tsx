@@ -66,13 +66,13 @@ const Chat: React.FC<{ with: Conversation; onChanged: () => void }> = ({ with: c
 
   const heading = !c.asTeacher ? c.teacherName
     : !c.parentsRead ? c.studentName
-    : t(c.studentReads ? '{name} and parents' : 'Parents of {name}', { name: c.studentName });
+    : t(c.studentReads || c.oneLogin ? '{name} and parents' : 'Parents of {name}', { name: c.studentName });
   const isMine = (m: ChatMessage) => (c.asTeacher ? m.fromTeacher : c.asStudent ? m.fromStudent : !m.fromTeacher && !m.fromStudent);
   const readBy = (m: ChatMessage) => {
     if (!c.asTeacher) return m.readAt ? t('Read') : '';
     if (m.readAt && m.studentReadAt) return t('Read by the student and a parent');
     if (m.studentReadAt) return t('Read by the student');
-    return m.readAt ? t('Read by a parent') : '';
+    return m.readAt ? t(c.oneLogin ? 'Read' : 'Read by a parent') : '';
   };
 
   return (
@@ -83,7 +83,7 @@ const Chat: React.FC<{ with: Conversation; onChanged: () => void }> = ({ with: c
       </Card.Header>
       <Card.Body className="chat">
         {!messages && !error && <Loading />}
-        {messages?.length === 0 && <p className="text-muted text-center">{t('No messages yet. The parents read everything written here, the student only what is sent to the student too.')}</p>}
+        {messages?.length === 0 && <p className="text-muted text-center">{t(c.oneLogin ? 'No messages yet. Parent and student read here with the same login.' : 'No messages yet. The parents read everything written here, the student only what is sent to the student too.')}</p>}
         {messages?.map((m) => {
           const mine = isMine(m);
           return (

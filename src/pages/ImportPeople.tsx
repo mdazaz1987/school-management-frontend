@@ -120,7 +120,7 @@ export const ImportPeople: React.FC<{ kind: ImportKind }> = ({ kind }) => {
     const students = kind === 'students';
     return [
       [t('Name'), t('Role'), ...(students ? [t('Class'), t('Admission number')] : []), t('Signs in with'), t('Password'), t('Sign-in page')],
-      ...list.map((l) => [l.name, t(readable(l.role)), ...(students ? [l.group || '', l.admissionNumber || ''] : []), l.role === 'STUDENT' ? l.admissionNumber || '' : l.mobile || l.email || '', l.password || '', school ? loginUrl(school) : window.location.origin]),
+      ...list.map((l) => [l.name, t(readable(l.role)), ...(students ? [l.group || '', l.admissionNumber || ''] : []), l.role !== 'PARENT' && l.admissionNumber ? l.admissionNumber : l.mobile || l.email || '', l.password || '', school ? loginUrl(school) : window.location.origin]),
     ];
   };
 

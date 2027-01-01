@@ -7,6 +7,7 @@ import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveTable } from '../components/LeaveTable';
 import { StudentLeaveDialog } from '../components/StudentLeaveDialog';
 import { MessagesCard } from '../components/MessagesCard';
+import { PasswordHint } from '../components/PasswordHint';
 import { Empty, Page, StatCard } from '../components/Page';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../contexts/AuthContext';
@@ -60,6 +61,7 @@ export const StudentDashboard: React.FC = () => {
       onCloseSuccess={() => setMessage('')}
       loading={loading}
     >
+      <PasswordHint />
       {d && (
         <>
           <MessagesCard />

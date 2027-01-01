@@ -185,7 +185,8 @@ function menuOf(roles: UserRole[]): SidebarEntry[] {
     case 'STUDENT':
       return student;
     case 'PARENT':
-      return parent;
+      // The login of one student has no list of children
+      return roles.includes('FAMILY') ? parent.map((e) => (isGroup(e) || e.path !== '/parent/children' ? e : { ...e, label: 'My details', icon: 'bi-person-vcard' })) : parent;
     default:
       return [];
   }

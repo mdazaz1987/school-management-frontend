@@ -116,12 +116,11 @@ export const StudentForm: React.FC = () => {
   const newClass = (form.classId || '') !== (data?.student?.classId || '');
   const withStream = hasStreams(data?.classes.find((c) => c.id === form.classId));
 
-  // Parent and student share the login of the parent, unless the school wants it otherwise or no parent gets one
+  // Parent and student use the login of the student, unless the school keeps them apart in this class
   const planned = studentsSignIn(rules, data?.classes.find((c) => c.id === form.classId));
-  const ownLogin = planned || !parentLogin;
 
-  const parentEmail: string = (parentLogin && form[`${parentLogin}Email`]?.trim()) || '';
-  const parentPhone: string = (parentLogin && form[`${parentLogin}Phone`]?.trim()) || '';
+  const parentEmail: string = (planned && parentLogin && form[`${parentLogin}Email`]?.trim()) || '';
+  const parentPhone: string = (planned && parentLogin && form[`${parentLogin}Phone`]?.trim()) || '';
   useEffect(() => {
     setParentKnown(undefined);
     if (id || (!parentEmail && !parentPhone)) return;
@@ -179,8 +178,8 @@ export const StudentForm: React.FC = () => {
       } else {
         const result = await studentService.createStudentWithCredentials({
           student: { ...values, schoolId: user?.schoolId },
-          studentPassword: (ownLogin && password) || undefined,
-          createParentAccount: !!parentLogin,
+          studentPassword: password || undefined,
+          createParentAccount: planned && !!parentLogin,
           parentAccountType: parentLogin || undefined,
           parentPassword: parentPassword || undefined,
           sendEmailToParents: true,
@@ -227,7 +226,7 @@ export const StudentForm: React.FC = () => {
       <h6 className="text-muted">{t(title)}</h6>
       <Row>
         {input(`${who}Name` as keyof FormData, 'Name', { md: 3 })}
-        {input(`${who}Phone` as keyof FormData, 'Mobile number', { md: 3, type: 'tel', required: !id && parentLogin === who && !parentEmail, hint: !id && parentLogin === who ? 'The parent can sign in with it.' : undefined })}
+        {input(`${who}Phone` as keyof FormData, 'Mobile number', { md: 3, type: 'tel', required: !id && planned && parentLogin === who && !parentEmail, hint: !id && planned && parentLogin === who ? 'The parent can sign in with it.' : undefined })}
         {input(`${who}Email` as keyof FormData, 'Email', { md: 3, type: 'email' })}
         {who === 'guardian' ? input('guardianRelation', 'Relation', { md: 3 }) : input(`${who}Occupation` as keyof FormData, 'Occupation', { md: 3 })}
       </Row>
@@ -260,7 +259,7 @@ export const StudentForm: React.FC = () => {
             <Row>
               {input('firstName', 'First name', { md: 4, required: true })}
               {input('lastName', 'Last name', { md: 4 })}
-              {input('email', 'Email', { md: 4, type: 'email', hint: (id ? data.student?.ownLogin !== false : ownLogin) ? 'Can stay empty. The student can always sign in with the admission number.' : 'Can stay empty.' })}
+              {input('email', 'Email', { md: 4, type: 'email', hint: 'Can stay empty. The student can always sign in with the admission number.' })}
               {input('dateOfBirth', 'Date of birth', { md: 4, type: 'date', max: today })}
               {select('gender', 'Gender', GENDERS, { md: 4, empty: 'Choose' })}
               {select('bloodGroup', 'Blood group', BLOOD_GROUPS, { md: 4, empty: 'Not known' })}
@@ -363,12 +362,10 @@ export const StudentForm: React.FC = () => {
           </Section>
           {!id && !savedId && (
             <>
-              <Section title="Logins" hint="Without a password here, one is made up and shown to you after saving.">
-                <p>{t(planned ? 'In this class the student has a login of their own, next to that of the parent.'
-                  : parentLogin ? 'Parent and student use one login: that of the parent.'
-                    : 'Without a login for a parent, the student gets one and signs in with the admission number.')}</p>
+              <Section title="Logins" hint="Without a password here, the admission number is also the password of the student. It can be changed at any time.">
+                <p>{t(planned ? 'In this class student and parent have separate logins.' : 'Parent and student use one login: that of the student. It opens everything, also fees, leave and messages.')}</p>
                 <Row>
-                  <Col md={6}>
+                  {planned && <Col md={6}>
                     <Form.Group className="mb-3" controlId="parentLogin">
                       <Form.Label>{t('Login for a parent')}</Form.Label>
                       <Form.Select value={parentLogin} onChange={(e) => setParentLogin(e.target.value as ParentType | '')}>
@@ -378,8 +375,8 @@ export const StudentForm: React.FC = () => {
                         <option value="">{t('None')}</option>
                       </Form.Select>
                     </Form.Group>
-                  </Col>
-                  {office && parentLogin && !parentKnown && (
+                  </Col>}
+                  {planned && office && parentLogin && !parentKnown && (
                     <Col md={6}>
                       <Form.Group className="mb-3" controlId="parentPassword">
                         <Form.Label>{t('Password of the parent')}</Form.Label>
@@ -387,14 +384,12 @@ export const StudentForm: React.FC = () => {
                       </Form.Group>
                     </Col>
                   )}
-                  {ownLogin && (
-                    <Col md={6}>
-                      <Form.Group className="mb-3" controlId="studentPassword">
-                        <Form.Label>{t('Password of the student')}</Form.Label>
-                        <Form.Control type="text" autoComplete="off" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                      </Form.Group>
-                    </Col>
-                  )}
+                  <Col md={6}>
+                    <Form.Group className="mb-3" controlId="studentPassword">
+                      <Form.Label>{t('Password of the student')}</Form.Label>
+                      <Form.Control type="text" autoComplete="off" minLength={8} placeholder={t('The admission number')} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    </Form.Group>
+                  </Col>
                 </Row>
                 {parentKnown && <Alert variant="info" className="mb-0">{t('This parent already has a login, in the name of {name}. The student is added to it. If that is someone else, check the mobile number and the email.', { name: parentKnown })}</Alert>}
               </Section>

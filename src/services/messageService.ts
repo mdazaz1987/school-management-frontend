@@ -11,6 +11,8 @@ export interface Conversation {
   /** Who of the family has a login. */
   studentReads: boolean;
   parentsRead: boolean;
+  /** Parent and student use the same login. */
+  oneLogin: boolean;
   canWrite: boolean;
   lastText?: string | null;
   lastAt?: string | null;

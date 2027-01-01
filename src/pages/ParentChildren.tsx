@@ -11,14 +11,14 @@ import { pageIsOn } from '../utils/features';
 import { formatDate, fullName, readable } from '../utils/format';
 
 export const ParentChildren: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasRole } = useAuth();
   const { t } = useLang();
   const { rules } = useSchool();
   const navigate = useNavigate();
   const { data, loading, error } = useLoad(() => parentService.getMyChildren(), [user?.id]);
 
   return (
-    <Page title={t('nav.my_children')} error={error} loading={loading}>
+    <Page title={t(hasRole('FAMILY') ? 'My details' : 'nav.my_children')} error={error} loading={loading}>
       {data?.length === 0 && <Empty icon="bi-people">{t('No child is linked to your account. Ask the school office to link it.')}</Empty>}
       <Row className="g-3">
         {data?.map((c) => (

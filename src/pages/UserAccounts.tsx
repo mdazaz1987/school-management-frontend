@@ -71,7 +71,7 @@ export const UserAccounts: React.FC = () => {
     setResetting(null);
     await run(async () => {
       const result = await adminService.resetPassword(account.id);
-      setCredentials([{ name: fullName(account), email: account.email || (account.loginMobile ? undefined : account.username), mobile: account.loginMobile, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
+      setCredentials([{ name: fullName(account), email: account.email || (account.loginMobile || result.admissionNumber ? undefined : account.username), mobile: account.loginMobile, admissionNumber: result.admissionNumber, role: account.role, password: result.temporaryPassword, emailed: result.emailed }]);
     });
   };
 
@@ -108,7 +108,7 @@ export const UserAccounts: React.FC = () => {
                     <td>{fullName(u) || u.fullName || '-'}</td>
                     <td>{[u.loginMobile, u.email].filter(Boolean).map((n) => <div key={n}>{n}</div>)}{!u.loginMobile && !u.email && u.username}</td>
                     <td>{(u.roles?.length ? u.roles : [u.role]).map((r) => t(readable(r))).join(', ')}</td>
-                    <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge>{u.signInClosed && <div className="small text-muted">{t('Uses the login of the parent')}</div>}</td>
+                    <td><Badge bg={u.active ? 'success' : 'secondary'}>{t(u.active ? 'Active' : 'Inactive')}</Badge>{u.signInClosed && <div className="small text-muted">{t('Switched off: the login of the student is used')}</div>}</td>
                     <td className="text-end text-nowrap">
                       {u.id === user?.id ? <span className="text-muted">{t('You')}</span> : isSuper(u) && !hasRole('SUPER_ADMIN') ? null : (
                         <>
@@ -156,7 +156,7 @@ export const UserAccounts: React.FC = () => {
         </Form>
       </Modal>
       <ConfirmDialog show={!!resetting} variant="primary" title={t('New password for {name}?', { name: fullName(resetting) })} confirm={t('Make a new password')} onHide={() => setResetting(null)} onConfirm={reset}>
-        {t('The old password stops working at once.')}
+        {t('The old password stops working at once.')}{resetting?.role === 'STUDENT' && ` ${t('The student ID (admission number) becomes the password again.')}`}
       </ConfirmDialog>
       <ConfirmDialog
         show={!!deleting}

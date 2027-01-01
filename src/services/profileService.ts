@@ -13,6 +13,8 @@ export const profileService = {
 
   updateProfile: (data: ProfileUpdateData) => apiService.put<any>('/profile', data),
 
+  changeEmail: (email: string, currentPassword: string) => apiService.put<any>('/profile/email', { email, currentPassword }),
+
   uploadPhoto: (file: File) => uploadFile<{ success: boolean; message: string; photoUrl: string }>('/profile/photo', file),
 
   getPhotoUrl(filename: string | null | undefined): string | null {
