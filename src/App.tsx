@@ -127,6 +127,10 @@ const Protected: React.FC<{ roles?: UserRole[]; children: React.ReactElement }> 
     );
   }
   if (roles && !hasRole(...roles)) {
+    // Links in older notices: the same login may have got the pages of a parent since, or lost them
+    const twin = pathname.startsWith('/student/') && hasRole('PARENT') ? pathname.replace('/student/', '/parent/').replace(/exams$/, 'performance')
+      : pathname.startsWith('/parent/') && hasRole('STUDENT') ? pathname.replace('/parent/', '/student/').replace(/performance$/, 'exams') : '';
+    if (twin) return <Navigate to={twin} replace />;
     return (
       <Page title={t('No access')}>
         <Alert variant="warning">{t('Your account cannot open this page.')}</Alert>

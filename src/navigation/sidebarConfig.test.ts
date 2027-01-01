@@ -31,6 +31,12 @@ test('a parent has everything a student has', () => {
     .forEach((page) => expect(parent).toContain(`/parent/${page}`));
 });
 
+test('the one login of parent and student has the whole menu of a parent, about one student', () => {
+  const family = getSidebar(['PARENT', 'FAMILY']);
+  expect(paths(family)).toEqual(paths(getSidebar(['PARENT'])));
+  expect(family.find((e) => !isGroup(e) && e.path === '/parent/children')?.label).toBe('My details');
+});
+
 test('a group with one page left becomes that page', () => {
   const menu = getSidebar(['ADMIN'], rules(['requests']));
   expect(menu.some((e) => !isGroup(e) && e.path === '/admin/approvals')).toBe(true);

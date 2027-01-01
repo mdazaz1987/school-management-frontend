@@ -5,6 +5,7 @@ import { CalendarWidget } from '../components/CalendarWidget';
 import { HomeworkCard } from '../components/HomeworkCard';
 import { LeaveApprovals } from '../components/LeaveApprovals';
 import { Empty, Page } from '../components/Page';
+import { PasswordHint } from '../components/PasswordHint';
 import { LessonsToday, WorkToHandIn } from '../components/StudentDay';
 import { GroupCount, NoticeTexts, useNoticeText } from '../components/NoticeRows';
 import { useAuth } from '../contexts/AuthContext';
@@ -54,6 +55,7 @@ export const ParentDashboard: React.FC = () => {
 
   return (
     <Page title={t('Welcome, {name}', { name: user?.firstName || '' })} error={error} loading={loading}>
+      <PasswordHint />
       <LeaveApprovals title={t('Leave requests waiting for you')} service={leaveService.parent} hideWhenEmpty />
       {data && data.dashboard.children.length === 0 && (
         <Card className="border-0 shadow-sm mb-4"><Empty icon="bi-people">{t('No child is linked to your account. Ask the school office to link it.')}</Empty></Card>

@@ -9,16 +9,16 @@ import { useLang } from '../../contexts/LangContext';
 import { useLoad } from '../../hooks/useLoad';
 import { errorText } from '../../services/api';
 import { importService } from '../../services/importService';
-import { LoginPerson, NewStudentLogin, studentLoginService } from '../../services/studentLoginService';
+import { LoginPerson, MadeLogins, NewLogin, studentLoginService } from '../../services/studentLoginService';
 import { School, SchoolRules, StudentLoginRule } from '../../types';
 import { saveBlob } from '../../utils/format';
 import { SaveBar } from './SaveBar';
 import { useSaver } from './useSaver';
 
 const CHOICES: { value: StudentLoginRule; label: string; hint: string }[] = [
-  { value: 'SHARED', label: 'One login for parent and student', hint: 'The login of the parent does everything: fees, leave and messages, and also homework and quizzes.' },
-  { value: 'CLASSES', label: 'Students of some classes have their own login', hint: 'In these classes the student hands in homework and takes quizzes, and the parent looks on. All others share one login.' },
-  { value: 'ALL', label: 'Every student has their own login', hint: 'The student hands in homework and takes quizzes, and the parent looks on.' },
+  { value: 'SHARED', label: 'One login for parent and student', hint: 'Each student has a login, and the parents use it too. It opens everything: homework, results, fees, leave and messages. Parents have no login of their own.' },
+  { value: 'CLASSES', label: 'Separate logins in some classes', hint: 'In these classes student and parent each have a login with their own pages. In all others they use the login of the student.' },
+  { value: 'ALL', label: 'Separate logins in all classes', hint: 'Student and parent each have a login with their own pages.' },
 ];
 
 /** Whether parent and student share one login, and what is left to do for the logins there are. */
@@ -53,7 +53,7 @@ export const LoginSettings: React.FC<{ school: School; rules: SchoolRules; save:
           ))}
           {choice === 'CLASSES' && (
             <div style={{ maxWidth: 420 }}>
-              <CheckList id="loginClass" label="Classes with their own login" options={rules.classNames.map((c) => ({ value: c, label: c }))} selected={classes} onChange={setClasses} />
+              <CheckList id="loginClass" label="Classes with separate logins" options={rules.classNames.map((c) => ({ value: c, label: c }))} selected={classes} onChange={setClasses} />
             </div>
           )}
         </Section>
@@ -74,11 +74,11 @@ const People: React.FC<{ people: LoginPerson[] }> = ({ people }) => (
 const LoginsToDo: React.FC<{ school: School }> = ({ school }) => {
   const { t } = useLang();
   const { data, loading, error, setError, reload } = useLoad(() => studentLoginService.overview(), []);
-  const [closing, setClosing] = useState(false);
+  const [asking, setAsking] = useState<'start' | 'close' | null>(null);
   const [busy, setBusy] = useState(false);
-  const [made, setMade] = useState<NewStudentLogin[]>([]);
+  const [made, setMade] = useState<NewLogin[]>([]);
   const [taken, setTaken] = useState(true);
-  const [total, setTotal] = useState(0);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = async (work: () => Promise<any>) => {
     setBusy(true);
@@ -89,80 +89,99 @@ const LoginsToDo: React.FC<{ school: School }> = ({ school }) => {
       setError(errorText(e));
     } finally {
       setBusy(false);
+      setProgress(null);
       reload();
     }
   };
-  const open = () => run(async () => {
-    const before = taken ? [] : made;
-    if (taken) setMade([]);
-    setTotal(before.length + (data?.toOpen || 0));
+  const inParts = async (total: number, part: () => Promise<MadeLogins>, each?: (logins: NewLogin[]) => void) => {
+    setProgress({ done: 0, total });
     for (let left = 1; left > 0;) {
-      const result = await studentLoginService.open();
+      const result = await part();
       left = result.left;
-      setTaken(false);
-      setMade((all) => [...all, ...result.logins]);
+      each?.(result.logins);
+      setProgress({ done: total - Math.min(left, total), total });
     }
+  };
+  const start = () => run(() => inParts(data!.toStart, studentLoginService.start));
+  const makeParents = () => run(() => {
+    if (taken) setMade([]);
+    return inParts(data!.noParent.length, studentLoginService.makeParents, (logins) => {
+      if (logins.length) setTaken(false);
+      setMade((all) => [...all, ...logins]);
+    });
   });
   const download = () => run(async () => {
     saveBlob(await importService.table([
-      [t('Name'), t('Class'), t('Admission number'), t('Password'), t('Sign-in page')],
-      ...made.map((l) => [l.name, l.className || '', l.admissionNumber || l.email || '', l.password || '', loginUrl(school)]),
-    ]), 'student-logins.xlsx');
+      [t('Name'), t('Class'), t('Signs in with'), t('Password'), t('Sign-in page')],
+      ...made.map((l) => [l.name, l.className || '', l.mobile || l.email || '', l.password || '', loginUrl(school)]),
+    ]), 'parent-logins.xlsx');
     setTaken(true);
   });
 
   if (loading && !data) return <Loading />;
-  const opening = busy && made.length > 0 && made.length < total;
-  const fine = data && !data.toClose && !data.noParent.length && !data.nobody.length && !data.toOpen && !made.length;
+  const fine = data && !data.toStart && !data.parentsToClose && !data.parentsWaiting && !data.parentsToOpen && !data.noParent.length && !made.length;
   return (
     <Section title="Logins there are now">
       {error && <Alert variant="danger">{error}</Alert>}
       {fine && <p className="mb-0 text-success"><i className="bi bi-check-circle me-2"></i>{t('All logins fit this setting.')}</p>}
-      {!!data?.toClose && (
+      {progress && (
+        <>
+          <p>{t('Please keep this page open.')}</p>
+          <ProgressBar animated className="mb-3" now={progress.done} max={progress.total} label={`${progress.done} / ${progress.total}`} style={{ height: 24 }} />
+        </>
+      )}
+      {!progress && !!data?.toStart && (
         <Alert variant="info">
-          <p>{t('{count} students still have a login of their own. It goes on working until you close it here. Tell the parents first.', { count: data.toClose })}</p>
-          <Button disabled={busy} onClick={() => setClosing(true)}>{t('Close {count} student logins', { count: data.toClose })}</Button>
+          <p>{t('{count} students have never signed in. Here you can set their student ID (admission number) as their password.', { count: data.toStart })}</p>
+          <Button disabled={busy} onClick={() => setAsking('start')}>{t('Set the student ID as the password of {count} students', { count: data.toStart })}</Button>
         </Alert>
       )}
-      {!!data?.noParent.length && (
+      {!!data?.parentsToClose && (
         <Alert variant="warning">
-          {t('These students keep their own login, because none of their parents can sign in yet. Open the student and add a login for a parent.')}
+          <p>{t('{count} parents still have a login of their own. It goes on working until you switch it off here. Tell the parents the student ID of each child first.', { count: data.parentsToClose })}</p>
+          {data.neverUsed > 0 && <p>{t('{count} of them have a child whose login nobody has used yet.', { count: data.neverUsed })}</p>}
+          <Button disabled={busy} onClick={() => setAsking('close')}>{t('Switch off {count} parent logins', { count: data.parentsToClose })}</Button>
+        </Alert>
+      )}
+      {!!data?.parentsWaiting && <Alert variant="info">{t('{count} parent logins stay on, because a child of theirs cannot sign in yet.', { count: data.parentsWaiting })}</Alert>}
+      {!!data?.parentsToOpen && (
+        <Alert variant="info">
+          <p>{t('{count} parent logins are switched off, but are needed again for separate logins. The old passwords go on working.', { count: data.parentsToOpen })}</p>
+          <Button disabled={busy} onClick={() => run(studentLoginService.openParents)}>{t('Switch on {count} parent logins', { count: data.parentsToOpen })}</Button>
+        </Alert>
+      )}
+      {!progress && !!data?.noParent.length && (
+        <Alert variant="info">
+          <p>{t('For these students no parent has a login yet. One is made from the mobile number or email of the parent. Where that is missing or belongs to someone with another name, open the student.')}</p>
+          <Button disabled={busy} onClick={makeParents}>{t('Make the parent logins')}</Button>
           <People people={data.noParent} />
         </Alert>
       )}
-      {!!data?.nobody.length && (
-        <Alert variant="danger">
-          {t('Nobody can sign in for these students. Open the student and add a login for a parent.')}
-          <People people={data.nobody} />
-        </Alert>
-      )}
-      {!!data?.toOpen && !opening && (
-        <Alert variant="info">
-          <p>{t('{count} students should have their own login and have none yet. Until then their parents do everything.', { count: data.toOpen })}</p>
-          <Button disabled={busy} onClick={open}>{t('Make {count} student logins', { count: data.toOpen })}</Button>
-        </Alert>
-      )}
-      {opening && (
-        <>
-          <p>{t('Adding. Please keep this page open.')}</p>
-          <ProgressBar animated now={made.length} max={total} label={`${made.length} / ${total}`} style={{ height: 24 }} />
-        </>
-      )}
-      {!opening && made.length > 0 && (
+      {!progress && made.length > 0 && (
         <Alert variant={taken ? 'success' : 'warning'} className="mb-0">
           <p>{t('Download the new logins now. The passwords cannot be shown again. Each person chooses their own password when they first sign in.')}</p>
           <Button variant={taken ? 'outline-success' : 'primary'} disabled={busy} onClick={download}><i className="bi bi-key me-2"></i>{t('Download {count} logins', { count: made.length })}</Button>
         </Alert>
       )}
       <ConfirmDialog
-        show={closing}
+        show={asking === 'start'}
         variant="primary"
-        title={t('Close {count} student logins?', { count: data?.toClose || 0 })}
-        confirm={t('Close the logins')}
-        onHide={() => setClosing(false)}
-        onConfirm={() => { setClosing(false); run(studentLoginService.close); }}
+        title={t('Set the student ID as the password?')}
+        confirm={t('Yes, do it')}
+        onHide={() => setAsking(null)}
+        onConfirm={() => { setAsking(null); start(); }}
       >
-        {t('These students then use the login of their parent. Their homework, marks and quizzes all stay. You can open a login again on the page of the student.')}
+        {t('Only students who have never signed in are changed. A password they were given on paper stops working. Anyone who knows a student ID can then sign in, until the family chooses its own password.')}
+      </ConfirmDialog>
+      <ConfirmDialog
+        show={asking === 'close'}
+        variant="primary"
+        title={t('Switch off {count} parent logins?', { count: data?.parentsToClose || 0 })}
+        confirm={t('Switch them off')}
+        onHide={() => setAsking(null)}
+        onConfirm={() => { setAsking(null); run(studentLoginService.closeParents); }}
+      >
+        {t('These parents then sign in with the student ID of each child. Nothing is deleted. Teachers whose child is at the school keep their login.')}
       </ConfirmDialog>
     </Section>
   );

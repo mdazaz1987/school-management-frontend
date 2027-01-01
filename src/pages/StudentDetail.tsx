@@ -37,7 +37,7 @@ export const StudentDetail: React.FC = () => {
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [message, setMessage] = useState('');
   const [linking, setLinking] = useState<{ type: ParentType; name: string }>();
-  const [closing, setClosing] = useState(false);
+  const [starting, setStarting] = useState(false);
   const office = hasRole('ADMIN', 'SCHOOL_ADMIN', 'SUPER_ADMIN');
   const admits = office || hasRole('RECEPTIONIST');
   const staff = office || hasRole('TEACHER');
@@ -91,14 +91,14 @@ export const StudentDetail: React.FC = () => {
           {admits && s && (
             <>
               <Button onClick={() => navigate(`/students/${id}/edit`)}><i className="bi bi-pencil me-2"></i>{t('Edit')}</Button>
-              <Dropdown>
+              {s.separateLogins && <Dropdown>
                 <Dropdown.Toggle variant="outline-primary">{t('Login for a parent')}</Dropdown.Toggle>
                 <Dropdown.Menu>
                   <Dropdown.Item disabled={!p?.fatherEmail && !p?.fatherPhone} onClick={() => parentLogin('father')}>{t('Father')}</Dropdown.Item>
                   <Dropdown.Item disabled={!p?.motherEmail && !p?.motherPhone} onClick={() => parentLogin('mother')}>{t('Mother')}</Dropdown.Item>
                   <Dropdown.Item disabled={!p?.guardianEmail && !p?.guardianPhone} onClick={() => parentLogin('guardian')}>{t('Guardian')}</Dropdown.Item>
                 </Dropdown.Menu>
-              </Dropdown>
+              </Dropdown>}
               {office && <Button variant={s.isActive ? 'outline-danger' : 'outline-success'} onClick={() => act(() => studentService.updateStatus(id, !s.isActive))}>{t(s.isActive ? 'Deactivate' : 'Activate')}</Button>}
             </>
           )}
@@ -146,15 +146,12 @@ export const StudentDetail: React.FC = () => {
                 <Col lg={6}>
                   <Section
                     title="Logins"
-                    actions={office && s.isActive && (s.ownLogin
-                      ? hasParentLogin && <Button size="sm" variant="outline-secondary" onClick={() => setClosing(true)}>{t('Close the student login')}</Button>
-                      : <Button size="sm" variant="outline-primary" onClick={() => act(async () => setCredentials([await studentLoginService.openOne(id)]))}>{t('Give the student their own login')}</Button>)}
+                    actions={office && s.isActive && <Button size="sm" variant="outline-primary" onClick={() => setStarting(true)}>{t(s.ownLogin ? 'Set the password back' : 'Switch the login on')}</Button>}
                   >
-                    <p className={hasParentLogin || s.ownLogin ? 'mb-0' : 'mb-0 text-danger'}>
-                      {t(!s.ownLogin ? (hasParentLogin ? 'Parent and student use one login: that of the parent.' : 'Nobody can sign in for this student. Add a login for a parent.')
-                        : !hasParentLogin ? 'Only the student has a login. No parent has one yet.'
-                          : s.sharedLogin ? 'The student also has a login of their own; the parent can do everything too.'
-                            : 'The student has a login of their own, next to that of the parent.')}
+                    <p className={s.ownLogin ? 'mb-0' : 'mb-0 text-danger'}>
+                      {t(!s.ownLogin ? 'The login of this student is switched off.'
+                        : !s.separateLogins ? 'Parent and student use one login: that of the student. It opens everything, also fees, leave and messages.'
+                          : hasParentLogin ? 'In this class student and parent have separate logins.' : 'Only the student has a login. No parent has one yet.')}
                     </p>
                   </Section>
                 </Col>
@@ -203,14 +200,14 @@ export const StudentDetail: React.FC = () => {
         {t('This mobile number or email already has a login. Whoever uses it will see this student. If that is someone else, correct the number first.')}
       </ConfirmDialog>
       <ConfirmDialog
-        show={closing}
+        show={starting}
         variant="primary"
-        title={t('Close the login of {name}?', { name: s ? fullName(s) : '' })}
-        confirm={t('Close the login')}
-        onHide={() => setClosing(false)}
-        onConfirm={() => { setClosing(false); act(() => studentLoginService.closeOne(id)); }}
+        title={t('New password for {name}?', { name: s ? fullName(s) : '' })}
+        confirm={t('Yes, do it')}
+        onHide={() => setStarting(false)}
+        onConfirm={() => { setStarting(false); act(async () => setCredentials([await studentLoginService.startOne(id)])); }}
       >
-        {t('The student then uses the login of the parent. Homework, marks and quizzes all stay.')}
+        {t('The student then signs in with the student ID (admission number), which is also the password.')} {t('The old password stops working at once.')}
       </ConfirmDialog>
       <CredentialsModal show={credentials.length > 0} credentials={credentials} onHide={() => setCredentials([])} />
     </Page>

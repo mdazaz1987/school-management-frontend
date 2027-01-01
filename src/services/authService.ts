@@ -66,6 +66,7 @@ export const authService = {
       roles: cleanRoles(me.authorities),
       schoolId: me.schoolId ?? stored.schoolId,
       profilePhoto: profile.profilePhoto,
+      passwordIsNumber: !!me.passwordIsNumber,
     };
     localStorage.setItem('user', JSON.stringify(user));
     return { user: withActiveSchool(user), passwordChangeRequired: !!me.passwordChangeRequired };

@@ -3,22 +3,29 @@ import { Credential } from '../components/CredentialsModal';
 
 export interface LoginPerson { id: string; name: string; className?: string }
 export interface LoginOverview {
-  /** Students with a login of their own though they share that of a parent. */
-  toClose: number;
-  /** The same, but no parent can sign in yet: these keep theirs. */
+  /** Students who have never signed in and do not have their admission number as the password yet. */
+  toStart: number;
+  /** Logins of parents that are no longer needed: every child of theirs can sign in. */
+  parentsToClose: number;
+  /** Of these, those with a child whose login nobody has used yet. */
+  neverUsed: number;
+  /** Logins of parents that stay open, because a child of theirs cannot sign in yet. */
+  parentsWaiting: number;
+  /** Switched-off logins of parents that are needed again. */
+  parentsToOpen: number;
+  /** Students with separate logins, but without one for a parent. */
   noParent: LoginPerson[];
-  /** Neither the student nor a parent can sign in. */
-  nobody: LoginPerson[];
-  /** Students who should have a login of their own and have none. */
-  toOpen: number;
 }
-export type NewStudentLogin = Credential & { className?: string };
+export type NewLogin = Credential & { className?: string };
+export interface MadeLogins { logins: NewLogin[]; left: number }
 
 export const studentLoginService = {
   overview: () => apiService.get<LoginOverview>('/admin/student-logins'),
-  close: () => apiService.post<LoginOverview>('/admin/student-logins/close', {}),
-  /** Makes a few logins; ask again until `left` is 0. */
-  open: () => apiService.post<{ logins: NewStudentLogin[]; left: number }>('/admin/student-logins/open', {}),
-  openOne: (studentId: string) => apiService.post<NewStudentLogin>(`/admin/student-logins/${studentId}/open`, {}),
-  closeOne: (studentId: string) => apiService.post(`/admin/student-logins/${studentId}/close`, {}),
+  /** A few at a time; ask again until `left` is 0. */
+  start: () => apiService.post<MadeLogins>('/admin/student-logins/start', {}),
+  startOne: (studentId: string) => apiService.post<NewLogin>(`/admin/student-logins/${studentId}/start`, {}),
+  closeParents: () => apiService.post<LoginOverview>('/admin/student-logins/parents/close', {}),
+  openParents: () => apiService.post<LoginOverview>('/admin/student-logins/parents/open', {}),
+  /** A few at a time, like `start`. */
+  makeParents: () => apiService.post<MadeLogins>('/admin/student-logins/parents/make', {}),
 };

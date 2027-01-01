@@ -32,11 +32,14 @@ export const CredentialsModal: React.FC<{ show: boolean; onHide: () => void; cre
     setResult((await copyText(text)) ? 'copied' : 'failed');
   };
 
+  const byNumber = (c: Credential) => !!c.admissionNumber && c.password === c.admissionNumber;
+
   return (
     <Modal show={show} onHide={onHide} onShow={() => setResult(null)} size="lg" backdrop="static">
       <Modal.Header closeButton><Modal.Title>{t('New logins')}</Modal.Title></Modal.Header>
       <Modal.Body>
-        <Alert variant="warning">{t('Write these passwords down or copy them now. They cannot be shown again. Each person chooses their own password when they first sign in.')}</Alert>
+        {credentials.some(byNumber) && <Alert variant="info">{t('The student ID (admission number) is the login and also the first password. The family can change the password at any time.')}</Alert>}
+        {!credentials.every(byNumber) && <Alert variant="warning">{t('Write these passwords down or copy them now. They cannot be shown again. Each person chooses their own password when they first sign in.')}</Alert>}
         <Table responsive className="align-middle">
           <thead><tr><th>{t('Name')}</th><th>{t('Role')}</th><th>{t('Signs in with')}</th><th>{t('Password')}</th><th>{t('E-mail sent')}</th></tr></thead>
           <tbody>

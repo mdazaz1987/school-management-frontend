@@ -65,7 +65,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isAuthenticated: !!user,
         isLoading,
         mustChangePassword,
-        passwordChanged: () => setMustChangePassword(false),
+        passwordChanged: () => { setMustChangePassword(false); setUser((u) => u && { ...u, passwordIsNumber: false }); },
         login,
         logout,
         hasRole,

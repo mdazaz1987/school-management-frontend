@@ -50,6 +50,8 @@ export interface UserAccountInput {
 
 export interface ResetResult {
   emailed: boolean;
+  /** Of a student, who signs in with it. */
+  admissionNumber?: string | null;
   temporaryPassword?: string;
   message?: string;
 }

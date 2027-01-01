@@ -67,7 +67,7 @@ export const Login: React.FC = () => {
   const form = (
     <Form onSubmit={submit}>
       <Form.Group className="mb-3" controlId="email">
-        <Form.Label>{main ? t('Email') : t('Mobile number, admission number or email')}</Form.Label>
+        <Form.Label>{main ? t('Email') : t('Student ID (admission number), mobile number or email')}</Form.Label>
         <Form.Control
           type="text" size="lg" required autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" value={email}
           onChange={(e) => setEmail(e.target.value)}
